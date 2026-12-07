@@ -1,0 +1,310 @@
+import { describe, expect, it } from "vitest";
+import { createTestD1 } from "../helpers/mock-d1";
+import { registerUser } from "@/src/modules/auth/service";
+import {
+  createAccount,
+  getAccountById,
+  transferBetweenAccounts,
+} from "@/src/modules/accounts/repository";
+import {
+  createTransaction,
+  deleteTransaction,
+  listCategories,
+  listTransactions,
+  updateTransaction,
+} from "@/src/modules/transactions/repository";
+import {
+  copyBudgetsFromPreviousMonth,
+  listBudgetsForMonth,
+  upsertBudget,
+} from "@/src/modules/budgets/repository";
+import { createDebt, getDebtById, recordDebtPayment } from "@/src/modules/debts/repository";
+import { createSavingsGoal, listSavingsGoals } from "@/src/modules/savings/repository";
+import {
+  createRecurringRule,
+  executeRecurringRule,
+  listDueReminders,
+} from "@/src/modules/recurring/service";
+import {
+  createPaydayChecklist,
+  executePaydayChecklistItem,
+  listPaydayChecklists,
+} from "@/src/modules/planner/service";
+import { getAnalyticsOverview } from "@/src/modules/analytics/service";
+import {
+  exportUserBackupJson,
+  importTransactionsBatch,
+  restoreUserBackupJson,
+} from "@/src/modules/portability/service";
+
+describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, and portability", () => {
+  it("keeps balances 100% consistent across transfer, edit, delete, debt payoff, 1-to-1 savings, and Payday execution", async () => {
+    const d1 = createTestD1();
+    const { user } = await registerUser(d1, {
+      email: "budi@finrest.test",
+      password: "PasswordBudi123",
+      displayName: "Budi Santoso",
+    });
+
+    const categories = await listCategories(d1, user.id);
+    const salaryCat = categories.find((c) => c.name === "Gaji")!;
+    const foodCat = categories.find((c) => c.name === "Makanan Pokok & Belanja Dapur")!;
+
+    const gajiAcc = await createAccount(d1, user.id, {
+      name: "BCA Gaji",
+      bankName: "BCA",
+      accountNumber: "8820123456",
+      accountHolder: "Budi Santoso",
+      role: "operational",
+      initialBalance: 2_000_000,
+      color: "#065F46",
+    });
+
+    const efAcc = await createAccount(d1, user.id, {
+      name: "Jago Dana Darurat",
+      bankName: "Bank Jago",
+      accountNumber: "1029888777",
+      accountHolder: "Budi Santoso",
+      role: "emergency",
+      initialBalance: 1_000_000,
+      color: "#047857",
+    });
+
+    // 1. Income, expense, edit, delete reconciliation
+    await createTransaction(d1, user.id, {
+      type: "income",
+      amount: 12_000_000,
+      adminFee: 0,
+      interestAmount: 0,
+      date: "2026-12-01",
+      accountId: gajiAcc.id,
+      categoryId: salaryCat.id,
+      note: "Gaji Desember",
+      tags: [],
+    });
+
+    const foodTx = await createTransaction(d1, user.id, {
+      type: "expense",
+      amount: 1_500_000,
+      adminFee: 0,
+      interestAmount: 0,
+      date: "2026-12-03",
+      accountId: gajiAcc.id,
+      categoryId: foodCat.id,
+      note: "Belanja bulanan",
+      tags: [],
+    });
+
+    await updateTransaction(d1, user.id, foodTx.id, { amount: 2_000_000 });
+    expect((await getAccountById(d1, user.id, gajiAcc.id))?.currentBalance).toBe(12_000_000);
+
+    const tempTx = await createTransaction(d1, user.id, {
+      type: "expense",
+      amount: 300_000,
+      adminFee: 0,
+      interestAmount: 0,
+      date: "2026-12-04",
+      accountId: gajiAcc.id,
+      categoryId: foodCat.id,
+      note: "Salah input",
+      tags: [],
+    });
+    await deleteTransaction(d1, user.id, tempTx.id);
+    expect((await getAccountById(d1, user.id, gajiAcc.id))?.currentBalance).toBe(12_000_000);
+
+    // 2. Inter-account transfer with admin fee stays neutral on income/expense
+    await transferBetweenAccounts(d1, user.id, {
+      fromAccountId: gajiAcc.id,
+      toAccountId: efAcc.id,
+      amount: 500_000,
+      adminFee: 2_500,
+      date: "2026-12-05",
+      note: "Topup darurat",
+    });
+    expect((await getAccountById(d1, user.id, gajiAcc.id))?.currentBalance).toBe(11_497_500);
+    expect((await getAccountById(d1, user.id, efAcc.id))?.currentBalance).toBe(1_500_000);
+
+    const decList = await listTransactions(d1, user.id, {
+      fromDate: "2026-12-01",
+      toDate: "2026-12-31",
+    });
+    expect(decList.summary.totalIncome).toBe(12_000_000);
+    expect(decList.summary.totalExpense).toBe(2_002_500);
+
+    // 3. Budgets: 80% / 100% status and copy previous month
+    await upsertBudget(d1, user.id, {
+      categoryId: foodCat.id,
+      month: "2026-11",
+      limitAmount: 2_200_000,
+    });
+    const copied = await copyBudgetsFromPreviousMonth(d1, user.id, "2026-12");
+    expect(copied.copiedCount).toBe(1);
+    const budgetDec = await listBudgetsForMonth(d1, user.id, "2026-12");
+    expect(budgetDec.items[0]?.status).toBe("warning");
+    expect(budgetDec.warningCount).toBe(1);
+
+    // 4. Strict 1-to-1 savings goals (DB partial unique index + inline account creation)
+    const efGoal = await createSavingsGoal(d1, user.id, {
+      name: "Dana Darurat",
+      goalType: "emergency",
+      accountId: efAcc.id,
+      targetAmount: 24_000_000,
+      allocationMode: "fixed",
+      allocationValue: 1_500_000,
+      priority: "high",
+    });
+    expect(efGoal.accountNumber).toBe("1029888777");
+
+    // Reusing efAcc for a second active goal MUST be rejected.
+    await expect(
+      createSavingsGoal(d1, user.id, {
+        name: "Liburan",
+        goalType: "general",
+        accountId: efAcc.id,
+        targetAmount: 10_000_000,
+        allocationMode: "fixed",
+        allocationValue: 500_000,
+        priority: "low",
+      })
+    ).rejects.toThrow();
+
+    // Creating a second goal with an inline dedicated new account succeeds atomically.
+    const dpGoal = await createSavingsGoal(d1, user.id, {
+      name: "DP Rumah",
+      goalType: "general",
+      newAccount: {
+        name: "Blu DP Rumah",
+        bankName: "Blu by BCA Digital",
+        accountNumber: "0099112233",
+        accountHolder: "Budi Santoso",
+        initialBalance: 3_000_000,
+        color: "#0F766E",
+      },
+      targetAmount: 100_000_000,
+      targetDate: "2028-12-01",
+      allocationMode: "fixed",
+      allocationValue: 2_000_000,
+      priority: "high",
+    });
+    expect(dpGoal.accountNumber).toBe("0099112233");
+    expect(await listSavingsGoals(d1, user.id)).toHaveLength(2);
+
+    // 5. Debt + Payday Checklist atomic execution & double-execute protection
+    const ccDebt = await createDebt(d1, user.id, {
+      name: "Kartu Kredit Bank A",
+      creditor: "Bank A",
+      debtType: "credit_card",
+      principalAmount: 6_000_000,
+      remainingAmount: 6_000_000,
+      annualInterestRate: 24,
+      interestType: "effective",
+      minimumPayment: 1_000_000,
+      dueDay: 10,
+      defaultSourceAccountId: gajiAcc.id,
+      paymentBankName: "Bank A VA",
+      paymentAccountNumber: "880012349999",
+      customPriority: 1,
+    });
+
+    const checklist = await createPaydayChecklist(d1, user.id, {
+      month: "2026-12",
+      sourceAccountId: gajiAcc.id,
+      incomeAmount: 12_000_000,
+      essentialExpenseAmount: 3_000_000,
+      debtStrategy: "avalanche",
+    });
+    expect(checklist.split.phase).toBe(1);
+
+    const savedChecklists = await listPaydayChecklists(d1, user.id);
+    const items = savedChecklists[0]!.items;
+    expect(items.length).toBeGreaterThanOrEqual(2);
+
+    const efItem = items.find((i) => i.savingsGoalId === efGoal.id)!;
+    await executePaydayChecklistItem(d1, user.id, efItem.id, "2026-12-06");
+    expect((await getAccountById(d1, user.id, efAcc.id))?.currentBalance).toBe(
+      1_500_000 + efItem.amount
+    );
+
+    // Re-executing an already completed checklist item must fail.
+    await expect(
+      executePaydayChecklistItem(d1, user.id, efItem.id, "2026-12-06")
+    ).rejects.toThrow();
+
+    // 6. Recurring rules & due reminders
+    const rule = await createRecurringRule(d1, user.id, {
+      title: "Tagihan Internet",
+      type: "expense",
+      amount: 350_000,
+      accountId: gajiAcc.id,
+      categoryId: foodCat.id,
+      frequency: "monthly",
+      nextRunDate: "2026-12-08",
+      autoPost: false,
+      note: "WiFi rumah",
+    });
+    const remindersBefore = await listDueReminders(d1, user.id, "2026-12-07");
+    expect(remindersBefore.some((r) => r.source === "recurring")).toBe(true);
+    expect(remindersBefore.some((r) => r.source === "debt" && r.sourceId === ccDebt.id)).toBe(true);
+
+    const execRec = await executeRecurringRule(d1, user.id, rule.id);
+    expect(execRec.nextRunDate).toBe("2027-01-08");
+
+    // Paying off the debt flips status to paid_off and removes it from current month reminders
+    await recordDebtPayment(d1, user.id, ccDebt.id, {
+      sourceAccountId: gajiAcc.id,
+      amount: 6_000_000,
+      interestAmount: 0,
+      adminFee: 0,
+      date: "2026-12-07",
+      note: "Pelunasan penuh",
+    });
+    expect((await getDebtById(d1, user.id, ccDebt.id))?.status).toBe("paid_off");
+
+    // 7. Analytics overview & health score
+    const overview = await getAnalyticsOverview(d1, user.id, { month: "2026-12", monthsRange: 6 });
+    expect(overview.trends).toHaveLength(6);
+    expect(overview.kpi.totalDebt).toBe(0);
+    expect(overview.healthScore.totalScore).toBeGreaterThanOrEqual(0);
+    expect(overview.healthScore.totalScore).toBeLessThanOrEqual(100);
+
+    // 8. Import duplicate detection & JSON backup/restore
+    const imp1 = await importTransactionsBatch(d1, user.id, {
+      rows: [
+        {
+          date: "2026-12-07",
+          type: "expense",
+          amount: 75_000,
+          accountId: gajiAcc.id,
+          categoryId: foodCat.id,
+          note: "Makan siang",
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(imp1.importedCount).toBe(1);
+
+    const imp2 = await importTransactionsBatch(d1, user.id, {
+      rows: [
+        {
+          date: "2026-12-07",
+          type: "expense",
+          amount: 75_000,
+          accountId: gajiAcc.id,
+          categoryId: foodCat.id,
+          note: "Makan siang",
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(imp2.importedCount).toBe(0);
+    expect(imp2.skippedDuplicateCount).toBe(1);
+
+    const backup = await exportUserBackupJson(d1, user.id);
+    expect(backup.schema_version).toBe(1);
+    expect(JSON.stringify(backup)).not.toContain("password_hash");
+
+    const restored = await restoreUserBackupJson(d1, user.id, backup);
+    expect(restored.restoredAccounts).toBe(backup.accounts.length);
+    expect(restored.restoredTransactions).toBe(backup.transactions.length);
+  });
+});
