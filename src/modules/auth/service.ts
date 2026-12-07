@@ -1,0 +1,422 @@
+import {
+  generateRandomToken,
+  hashPassword,
+  sha256Hex,
+  verifyPassword,
+} from "@/src/lib/security/crypto";
+import type { DependentStatus } from "@/src/lib/finance/savings-planner";
+import { DEFAULT_USER_CATEGORIES } from "./defaults";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+  paydayDate: number;
+  dependentStatus: DependentStatus;
+  emergencyMonthsTarget: number;
+  privacyModeDefault: boolean;
+  createdAt: string;
+}
+
+export interface SessionContext {
+  sessionId: string;
+  user: AuthUser;
+}
+
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+const RESET_TOKEN_TTL_MS = 1000 * 60 * 30;
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 1000 * 60 * 15;
+
+export class AuthError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+interface UserRow {
+  id: string;
+  email: string;
+  password_hash: string;
+  password_salt: string;
+  display_name: string;
+  payday_date: number;
+  dependent_status: string;
+  emergency_months_target: number;
+  privacy_mode_default: number;
+  created_at: string;
+}
+
+function mapUserRow(row: UserRow): AuthUser {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.display_name,
+    paydayDate: Number(row.payday_date),
+    dependentStatus: row.dependent_status as DependentStatus,
+    emergencyMonthsTarget: Number(row.emergency_months_target),
+    privacyModeDefault: Boolean(row.privacy_mode_default),
+    createdAt: row.created_at,
+  };
+}
+
+export async function registerUser(
+  d1: D1Database,
+  input: { email: string; password: string; displayName: string },
+  userAgent = ""
+): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string }> {
+  const email = input.email.trim().toLowerCase();
+  const existing = await d1
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+
+  if (existing) {
+    throw new AuthError("Email sudah terdaftar. Langsung masuk ke akun kamu saja.", 409);
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  const userId = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  const sessionToken = generateRandomToken(32);
+  const [passwordDigest, tokenHash] = await Promise.all([
+    hashPassword(input.password),
+    sha256Hex(sessionToken),
+  ]);
+
+  const statements: D1PreparedStatement[] = [
+    d1
+      .prepare(
+        `INSERT INTO users (
+          id, email, password_hash, password_salt, display_name,
+          payday_date, dependent_status, emergency_months_target, privacy_mode_default,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, 25, 'single_no_dependents', 6, 0, ?, ?)`
+      )
+      .bind(
+        userId,
+        email,
+        passwordDigest.hash,
+        passwordDigest.salt,
+        input.displayName.trim(),
+        nowIso,
+        nowIso
+      ),
+    d1
+      .prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(sessionId, userId, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
+  ];
+
+  for (const cat of DEFAULT_USER_CATEGORIES) {
+    statements.push(
+      d1
+        .prepare(
+          `INSERT INTO categories (id, user_id, name, type, is_essential, color, is_default, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
+        )
+        .bind(crypto.randomUUID(), userId, cat.name, cat.type, cat.isEssential, cat.color, nowIso)
+    );
+  }
+
+  await d1.batch(statements);
+
+  return {
+    user: {
+      id: userId,
+      email,
+      displayName: input.displayName.trim(),
+      paydayDate: 25,
+      dependentStatus: "single_no_dependents",
+      emergencyMonthsTarget: 6,
+      privacyModeDefault: false,
+      createdAt: nowIso,
+    },
+    sessionToken,
+    expiresAt,
+  };
+}
+
+export async function loginUser(
+  d1: D1Database,
+  input: { email: string; password: string },
+  userAgent = ""
+): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string }> {
+  const email = input.email.trim().toLowerCase();
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  const attempt = await d1
+    .prepare("SELECT key, attempts, locked_until FROM login_attempts WHERE key = ?")
+    .bind(email)
+    .first<{ key: string; attempts: number; locked_until: string | null }>();
+
+  if (attempt?.locked_until && new Date(attempt.locked_until).getTime() > now.getTime()) {
+    throw new AuthError(
+      "Terlalu banyak percobaan gagal. Coba lagi dalam beberapa menit.",
+      429
+    );
+  }
+
+  const userRow = await d1
+    .prepare("SELECT * FROM users WHERE email = ?")
+    .bind(email)
+    .first<UserRow>();
+
+  const valid = userRow
+    ? await verifyPassword(input.password, userRow.password_hash, userRow.password_salt)
+    : false;
+
+  if (!userRow || !valid) {
+    const nextAttempts = (attempt?.attempts ?? 0) + 1;
+    const lockedUntil =
+      nextAttempts >= MAX_FAILED_ATTEMPTS
+        ? new Date(now.getTime() + LOCKOUT_MS).toISOString()
+        : null;
+    await d1
+      .prepare(
+        `INSERT INTO login_attempts (key, attempts, locked_until, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET
+           attempts = excluded.attempts,
+           locked_until = excluded.locked_until,
+           updated_at = excluded.updated_at`
+      )
+      .bind(email, nextAttempts, lockedUntil, nowIso)
+      .run();
+
+    throw new AuthError("Email atau kata sandi salah.", 401);
+  }
+
+  const sessionId = crypto.randomUUID();
+  const sessionToken = generateRandomToken(32);
+  const tokenHash = await sha256Hex(sessionToken);
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+
+  await d1.batch([
+    d1.prepare("DELETE FROM login_attempts WHERE key = ?").bind(email),
+    d1
+      .prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(sessionId, userRow.id, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
+  ]);
+
+  return {
+    user: mapUserRow(userRow),
+    sessionToken,
+    expiresAt,
+  };
+}
+
+export async function getSessionContext(
+  d1: D1Database,
+  rawToken: string | null | undefined
+): Promise<SessionContext | null> {
+  if (!rawToken || rawToken.length < 32) {
+    return null;
+  }
+  const tokenHash = await sha256Hex(rawToken);
+  const row = await d1
+    .prepare(
+      `SELECT
+         s.id AS session_id,
+         s.expires_at AS session_expires_at,
+         u.id, u.email, u.password_hash, u.password_salt, u.display_name,
+         u.payday_date, u.dependent_status, u.emergency_months_target,
+         u.privacy_mode_default, u.created_at
+       FROM sessions s
+       INNER JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`
+    )
+    .bind(tokenHash)
+    .first<UserRow & { session_id: string; session_expires_at: string }>();
+
+  if (!row) {
+    return null;
+  }
+
+  if (new Date(row.session_expires_at).getTime() <= Date.now()) {
+    await d1.prepare("DELETE FROM sessions WHERE id = ?").bind(row.session_id).run();
+    return null;
+  }
+
+  return {
+    sessionId: row.session_id,
+    user: mapUserRow(row),
+  };
+}
+
+export async function logoutSession(d1: D1Database, rawToken: string): Promise<void> {
+  const tokenHash = await sha256Hex(rawToken);
+  await d1.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+}
+
+export async function logoutAllSessions(
+  d1: D1Database,
+  userId: string,
+  exceptSessionId?: string
+): Promise<void> {
+  if (exceptSessionId) {
+    await d1
+      .prepare("DELETE FROM sessions WHERE user_id = ? AND id != ?")
+      .bind(userId, exceptSessionId)
+      .run();
+    return;
+  }
+  await d1.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+}
+
+export async function updateUserProfile(
+  d1: D1Database,
+  userId: string,
+  input: {
+    displayName: string;
+    paydayDate: number;
+    dependentStatus: DependentStatus;
+    emergencyMonthsTarget: number;
+    privacyModeDefault: boolean;
+  }
+): Promise<AuthUser> {
+  const nowIso = new Date().toISOString();
+  await d1
+    .prepare(
+      `UPDATE users
+       SET display_name = ?,
+           payday_date = ?,
+           dependent_status = ?,
+           emergency_months_target = ?,
+           privacy_mode_default = ?,
+           updated_at = ?
+       WHERE id = ?`
+    )
+    .bind(
+      input.displayName.trim(),
+      input.paydayDate,
+      input.dependentStatus,
+      input.emergencyMonthsTarget,
+      input.privacyModeDefault ? 1 : 0,
+      nowIso,
+      userId
+    )
+    .run();
+
+  const updated = await d1.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first<UserRow>();
+  if (!updated) {
+    throw new AuthError("Akun tidak ditemukan.", 404);
+  }
+  return mapUserRow(updated);
+}
+
+export async function changeUserPassword(
+  d1: D1Database,
+  userId: string,
+  currentSessionId: string,
+  input: { currentPassword: string; newPassword: string }
+): Promise<void> {
+  const userRow = await d1
+    .prepare("SELECT id, password_hash, password_salt FROM users WHERE id = ?")
+    .bind(userId)
+    .first<{ id: string; password_hash: string; password_salt: string }>();
+
+  if (!userRow) {
+    throw new AuthError("Akun tidak ditemukan.", 404);
+  }
+
+  const valid = await verifyPassword(
+    input.currentPassword,
+    userRow.password_hash,
+    userRow.password_salt
+  );
+  if (!valid) {
+    throw new AuthError("Kata sandi saat ini tidak sesuai.", 400);
+  }
+
+  const digest = await hashPassword(input.newPassword);
+  const nowIso = new Date().toISOString();
+
+  await d1.batch([
+    d1
+      .prepare(
+        "UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?"
+      )
+      .bind(digest.hash, digest.salt, nowIso, userId),
+    d1
+      .prepare("DELETE FROM sessions WHERE user_id = ? AND id != ?")
+      .bind(userId, currentSessionId),
+  ]);
+}
+
+export async function createLocalResetToken(
+  d1: D1Database,
+  email: string
+): Promise<{ resetToken: string | null; expiresAt: string | null }> {
+  const normalized = email.trim().toLowerCase();
+  const user = await d1
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .bind(normalized)
+    .first<{ id: string }>();
+
+  if (!user) {
+    return { resetToken: null, expiresAt: null };
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + RESET_TOKEN_TTL_MS).toISOString();
+  const resetToken = generateRandomToken(24);
+  const tokenHash = await sha256Hex(resetToken);
+
+  await d1
+    .prepare(
+      `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, used_at, created_at)
+       VALUES (?, ?, ?, ?, NULL, ?)`
+    )
+    .bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, nowIso)
+    .run();
+
+  return { resetToken, expiresAt };
+}
+
+export async function confirmPasswordReset(
+  d1: D1Database,
+  rawToken: string,
+  newPassword: string
+): Promise<void> {
+  const tokenHash = await sha256Hex(rawToken.trim());
+  const row = await d1
+    .prepare(
+      `SELECT id, user_id, expires_at, used_at
+       FROM password_reset_tokens
+       WHERE token_hash = ?`
+    )
+    .bind(tokenHash)
+    .first<{ id: string; user_id: string; expires_at: string; used_at: string | null }>();
+
+  if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) {
+    throw new AuthError("Token reset tidak valid atau sudah kedaluwarsa.", 400);
+  }
+
+  const digest = await hashPassword(newPassword);
+  const nowIso = new Date().toISOString();
+
+  await d1.batch([
+    d1
+      .prepare(
+        "UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?"
+      )
+      .bind(digest.hash, digest.salt, nowIso, row.user_id),
+    d1
+      .prepare("UPDATE password_reset_tokens SET used_at = ? WHERE id = ?")
+      .bind(nowIso, row.id),
+    d1.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),
+  ]);
+}
