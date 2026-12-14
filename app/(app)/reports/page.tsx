@@ -18,6 +18,7 @@ import type {
 } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { HoldButton } from "@/src/components/reactbits";
 import { ErrorPanel, LoadingPanel, Modal } from "@/src/components/ui/Primitives";
 import {
   FintechMonthPicker,
@@ -491,7 +492,7 @@ export default function ReportsPage() {
               <p>Jumlah pos tabungan: {restoreCandidate.savings_goals.length}</p>
               <p>Jumlah hutang: {restoreCandidate.debts.length}</p>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRestoreCandidate(null)}
@@ -499,14 +500,23 @@ export default function ReportsPage() {
               >
                 Batal
               </button>
-              <button
-                type="button"
+              <HoldButton
+                size="md"
+                holdTime={1200}
                 disabled={busy}
-                onClick={handleConfirmRestore}
-                className="btn-danger rounded-full px-5"
+                backgroundColor="var(--status-danger-bg)"
+                fillColor="var(--expense-solid)"
+                textColor="var(--status-danger)"
+                fillTextColor="#ffffff"
+                doneLabel="Memulihkan..."
+                onHold={() => void handleConfirmRestore()}
+                onTap={() =>
+                  setNotice("Tahan tombol merah selama 1,2 detik untuk konfirmasi pemulihan backup.")
+                }
+                ariaLabel="Tahan untuk memulihkan data akun dari backup"
               >
-                {busy ? "Memulihkan..." : "Ya, Pulihkan Data Akun Saya"}
-              </button>
+                {busy ? "Memulihkan..." : "Tahan: Pulihkan Data Akun"}
+              </HoldButton>
             </div>
           </div>
         )}

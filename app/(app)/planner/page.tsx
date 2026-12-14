@@ -14,6 +14,7 @@ import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { PaydayChecklistRecord } from "@/src/modules/planner/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { GsapProgressBar, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { HoldButton, SpringCheck } from "@/src/components/reactbits";
 import { CheckIcon } from "@/src/components/ui/Icons";
 import { AccountInlineBadge, BankLogoMark } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
@@ -486,11 +487,21 @@ export default function PlannerPage() {
                               )}
                               <div className="space-y-1.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className={`text-sm font-bold ${done ? "line-through opacity-70" : ""}`}
-                                  >
-                                    {item.title}
-                                  </span>
+                                  <SpringCheck
+                                    checked={done || executingItemId === item.id}
+                                    disabled={done || executingItemId === item.id}
+                                    onChange={(next) => {
+                                      if (next && !done && executingItemId !== item.id) {
+                                        void handleMarkDone(item.id, item.title);
+                                      }
+                                    }}
+                                    label={item.title}
+                                    boxSize={22}
+                                    boxRadius={7}
+                                    fontSize={14}
+                                    strike="left"
+                                    ariaLabel={`Tandai selesai ${item.title}`}
+                                  />
                                   <StatusChip
                                     tone={item.itemType === "debt_payment" ? "warning" : "success"}
                                   >
@@ -523,16 +534,28 @@ export default function PlannerPage() {
                                   <span>Sudah Ditransfer</span>
                                 </motion.span>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleMarkDone(item.id, item.title)}
+                                <HoldButton
+                                  size="sm"
+                                  holdTime={700}
+                                  backgroundColor="var(--brand-tint)"
+                                  fillColor="var(--brand-primary)"
+                                  textColor="var(--brand-text-on-tint)"
+                                  fillTextColor="var(--brand-btn-text)"
+                                  doneLabel="Tercatat!"
+                                  doneIcon={<CheckIcon size={14} />}
                                   disabled={executingItemId === item.id}
-                                  className="btn-primary min-h-[40px] rounded-full px-4 text-xs"
+                                  onHold={() => void handleMarkDone(item.id, item.title)}
+                                  onTap={() =>
+                                    setNotice(
+                                      `Tahan tombol selama 0,7 detik (atau klik centang) untuk konfirmasi transfer "${item.title}".`
+                                    )
+                                  }
+                                  ariaLabel={`Tahan untuk konfirmasi transfer ${item.title}`}
                                 >
                                   {executingItemId === item.id
                                     ? "Mencatat..."
-                                    : "Tandai Sudah Ditransfer"}
-                                </button>
+                                    : "Tahan: Sudah Transfer"}
+                                </HoldButton>
                               )}
                             </div>
                           </motion.li>

@@ -1,0 +1,376 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { maskAccountNumber } from "@/src/lib/format/currency";
+import { AnimatedIDR } from "@/src/components/motion/GsapPrimitives";
+import { GlareHover } from "@/src/components/reactbits";
+import { BankLogoMark } from "@/src/components/ui/BankLogos";
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "@/src/components/ui/Icons";
+
+export interface AtmCardTheme {
+  gradient: string;
+  glareColor: string;
+  accentDot: string;
+}
+
+const BANK_CARD_THEMES: Array<{ match: RegExp; theme: AtmCardTheme }> = [
+  {
+    match: /\bbca\b|mybca/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #071A42 0%, #0D3580 54%, #1A56C4 100%)",
+      glareColor: "#93C5FD",
+      accentDot: "#60A5FA",
+    },
+  },
+  {
+    match: /mandiri|livin/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #091B3A 0%, #0F2E60 56%, #1D4A8A 100%)",
+      glareColor: "#FDE68A",
+      accentDot: "#FBBF24",
+    },
+  },
+  {
+    match: /\bbni\b|wondr/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #0A2E36 0%, #0F4C5C 55%, #1E6D7C 100%)",
+      glareColor: "#FDBA74",
+      accentDot: "#FB923C",
+    },
+  },
+  {
+    match: /\bbri\b|brimo/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #072047 0%, #0D3B82 55%, #1D5BBF 100%)",
+      glareColor: "#93C5FD",
+      accentDot: "#38BDF8",
+    },
+  },
+  {
+    match: /jago/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #1E1610 0%, #522910 52%, #B45309 100%)",
+      glareColor: "#FDE68A",
+      accentDot: "#FBBF24",
+    },
+  },
+  {
+    match: /seabank|shopee/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #431407 0%, #9A3412 54%, #EA580C 100%)",
+      glareColor: "#FED7AA",
+      accentDot: "#FDBA74",
+    },
+  },
+  {
+    match: /\bblu\b|bca digital/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #082F49 0%, #0369A1 56%, #0EA5E9 100%)",
+      glareColor: "#BAE6FD",
+      accentDot: "#38BDF8",
+    },
+  },
+  {
+    match: /\bbsi\b|syariah/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #063732 0%, #0B5E54 55%, #0F8A7B 100%)",
+      glareColor: "#99F6E4",
+      accentDot: "#2DD4BF",
+    },
+  },
+  {
+    match: /gopay|gojek/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #082C4A 0%, #026AA7 55%, #00A8E8 100%)",
+      glareColor: "#BAE6FD",
+      accentDot: "#38BDF8",
+    },
+  },
+  {
+    match: /\bovo\b/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #1E1142 0%, #3B1D80 56%, #5B2FC4 100%)",
+      glareColor: "#DDD6FE",
+      accentDot: "#A78BFA",
+    },
+  },
+  {
+    match: /\bdana\b/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #062852 0%, #0B5BBF 56%, #118EEA 100%)",
+      glareColor: "#BAE6FD",
+      accentDot: "#38BDF8",
+    },
+  },
+  {
+    match: /cimb|octo/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #3B0912 0%, #7F1D1D 56%, #B91C1C 100%)",
+      glareColor: "#FECACA",
+      accentDot: "#F87171",
+    },
+  },
+];
+
+const MASTER_NAVY_THEME: AtmCardTheme = {
+  gradient: "linear-gradient(135deg, #071326 0%, #0E2242 52%, #193A69 100%)",
+  glareColor: "#93C5FD",
+  accentDot: "#60A5FA",
+};
+
+export function resolveAtmCardTheme(bankName?: string, isMaster = false): AtmCardTheme {
+  if (isMaster || !bankName) return MASTER_NAVY_THEME;
+  for (const entry of BANK_CARD_THEMES) {
+    if (entry.match.test(bankName)) return entry.theme;
+  }
+  return MASTER_NAVY_THEME;
+}
+
+function formatGroupedAccountNumber(raw: string, privacyMode: boolean): string {
+  const cleaned = raw.trim();
+  if (!cleaned) return "•••• •••• ••••";
+  if (privacyMode) {
+    return maskAccountNumber(cleaned, true);
+  }
+  const digitsOnly = cleaned.replace(/\s+/g, "");
+  if (/^\d{8,}$/.test(digitsOnly)) {
+    return digitsOnly.replace(/(.{4})(?=.)/g, "$1 ");
+  }
+  return cleaned;
+}
+
+function EmvChipSvg({ compact = false }: { compact?: boolean }) {
+  return (
+    <svg
+      width={compact ? 34 : 42}
+      height={compact ? 25 : 31}
+      viewBox="0 0 42 31"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 drop-shadow-sm"
+    >
+      <defs>
+        <linearGradient id="finrestChipMetal" x1="0" y1="0" x2="42" y2="31" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F5E1A4" />
+          <stop offset="48%" stopColor="#D7B263" />
+          <stop offset="100%" stopColor="#F0D78C" />
+        </linearGradient>
+      </defs>
+      <rect x="0.75" y="0.75" width="40.5" height="29.5" rx="6" fill="url(#finrestChipMetal)" stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+      <path d="M14 1v29M28 1v29M1 11h13M28 11h13M1 20h13M28 20h13M14 15.5h14" stroke="rgba(90,62,14,0.48)" strokeWidth="1.1" />
+      <rect x="16" y="10.5" width="10" height="10" rx="2.5" fill="none" stroke="rgba(90,62,14,0.42)" strokeWidth="1" />
+    </svg>
+  );
+}
+
+function ContactlessSvg() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-white/65 shrink-0">
+      <path d="M8.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M15.5 3.5a12 12 0 0 1 0 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export interface AtmBankCardProps {
+  title: string;
+  subtitle?: string;
+  bankName?: string;
+  accountNumber?: string;
+  holderName?: string;
+  balance: number;
+  balanceLabel?: string;
+  badge?: string;
+  secondaryPill?: string;
+  isMaster?: boolean;
+  isArchived?: boolean;
+  privacyMode?: boolean;
+  onTogglePrivacy?: () => void;
+  variant?: "hero" | "compact";
+  footerExtra?: ReactNode;
+  topRightExtra?: ReactNode;
+  className?: string;
+}
+
+export function AtmBankCard({
+  title,
+  subtitle,
+  bankName,
+  accountNumber = "",
+  holderName,
+  balance,
+  balanceLabel = "Saldo Tersedia",
+  badge,
+  secondaryPill,
+  isMaster = false,
+  isArchived = false,
+  privacyMode = false,
+  onTogglePrivacy,
+  variant = "compact",
+  footerExtra,
+  topRightExtra,
+  className = "",
+}: AtmBankCardProps) {
+  const [copied, setCopied] = useState(false);
+  const cardTheme = resolveAtmCardTheme(bankName, isMaster);
+  const isHero = variant === "hero";
+
+  async function handleCopy() {
+    if (!accountNumber.trim()) return;
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <GlareHover
+      className={`rounded-[24px] text-white border border-white/12 ${isHero ? "p-6 sm:p-7" : "p-5"} ${className}`}
+      glareColor={cardTheme.glareColor}
+      glareOpacity={0.2}
+      variant="sheen"
+      mode="hover"
+      transitionDuration={750}
+      style={{
+        background: cardTheme.gradient,
+        boxShadow: isHero
+          ? "0 22px 44px -18px rgba(7, 19, 38, 0.55)"
+          : "0 14px 30px -16px rgba(7, 19, 38, 0.42)",
+        opacity: isArchived ? 0.68 : 1,
+      }}
+    >
+      {/* Subtle geometric ATM background arcs */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 420 240"
+        fill="none"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]"
+        preserveAspectRatio="xMaxYMin slice"
+      >
+        <circle cx="355" cy="40" r="135" stroke="white" strokeWidth="1" />
+        <circle cx="355" cy="40" r="95" stroke="white" strokeWidth="1" />
+        <circle cx="60" cy="230" r="110" fill={cardTheme.accentDot} fillOpacity="0.28" />
+      </svg>
+
+      <div className="relative z-10 flex h-full flex-col justify-between gap-5">
+        {/* Card Header: Bank Brand + Chip + Contactless / Controls */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {isMaster ? (
+              <span
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-extrabold text-base tracking-tight"
+                aria-hidden="true"
+              >
+                F
+              </span>
+            ) : bankName ? (
+              <div className="rounded-xl bg-white/95 p-1 shadow-sm shrink-0">
+                <BankLogoMark bankName={bankName} size="sm" />
+              </div>
+            ) : null}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className={`${isHero ? "text-sm sm:text-base" : "text-sm"} font-bold truncate text-white`}>
+                  {title}
+                </p>
+                {badge && (
+                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-[10.5px] font-semibold text-white/95">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              {subtitle && (
+                <p className="text-xs text-white/70 truncate mt-0.5">{subtitle}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {secondaryPill && (
+              <span className="hidden sm:inline-flex rounded-full bg-white/12 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white/90">
+                {secondaryPill}
+              </span>
+            )}
+            {onTogglePrivacy && (
+              <button
+                type="button"
+                onClick={onTogglePrivacy}
+                aria-label={privacyMode ? "Tampilkan angka saldo" : "Sembunyikan angka saldo"}
+                className="hero-glass-btn inline-flex h-9 w-9 items-center justify-center rounded-full"
+              >
+                {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+              </button>
+            )}
+            {topRightExtra}
+            {!onTogglePrivacy && !topRightExtra && <ContactlessSvg />}
+          </div>
+        </div>
+
+        {/* Middle: EMV Chip + Main Balance */}
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[11px] uppercase tracking-[0.09em] font-semibold text-white/65">
+              {balanceLabel}
+            </p>
+            <div
+              className={`mt-1 font-extrabold tabular-nums-idr tracking-tight leading-none text-white ${
+                isHero ? "text-[1.85rem] sm:text-[2.45rem]" : "text-[1.45rem] sm:text-[1.6rem]"
+              }`}
+            >
+              <AnimatedIDR value={balance} privacyMode={privacyMode} />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <EmvChipSvg compact={!isHero} />
+            {isHero && <ContactlessSvg />}
+          </div>
+        </div>
+
+        {/* Bottom: Card/Account Number + Copy + Holder/Network */}
+        <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono-account text-xs sm:text-[13px] font-medium tracking-[0.12em] text-white/90 truncate">
+              {accountNumber
+                ? formatGroupedAccountNumber(accountNumber, privacyMode)
+                : isMaster
+                  ? "FINREST · MULTI-REKENING"
+                  : "KAS TUNAI"}
+            </span>
+            {accountNumber.trim() && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={`Salin nomor rekening ${title}`}
+                className="inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+              >
+                {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                <span>{copied ? "Tersalin" : "Salin"}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {holderName && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/70 truncate max-w-[130px]">
+                {holderName}
+              </span>
+            )}
+            {/* Dual overlapping fintech emblem */}
+            <span className="inline-flex items-center" aria-hidden="true">
+              <span className="h-5 w-5 rounded-full bg-white/30" />
+              <span className="-ml-2 h-5 w-5 rounded-full border border-white/40" style={{ backgroundColor: cardTheme.accentDot, opacity: 0.78 }} />
+            </span>
+          </div>
+        </div>
+
+        {footerExtra && (
+          <div className="pt-1 border-t border-white/10">{footerExtra}</div>
+        )}
+      </div>
+    </GlareHover>
+  );
+}

@@ -8,6 +8,7 @@ import {
   formatIDR,
   formatMonthLabelID,
   formatSignedIDR,
+  getInitials,
 } from "@/src/lib/format/currency";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import {
@@ -16,25 +17,35 @@ import {
   GsapProgressBar,
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
+import { BorderGlow, SpotlightCard } from "@/src/components/reactbits";
+import { useAppUser } from "@/src/components/layout/AppShell";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { BankMonogramBadge, CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
+import { AtmBankCard } from "@/src/components/ui/AtmBankCard";
+import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import { AccountInlineBadge, QrisChipBadge } from "@/src/components/ui/BankLogos";
 import { parseQrisNote } from "@/src/lib/format/qris";
 import {
   CashflowIcon,
+  ChartIcon,
   DebtIcon,
-  EyeIcon,
-  EyeOffIcon,
   PaydayIcon,
+  SavingsIcon,
   TransferIcon,
 } from "@/src/components/ui/Icons";
 import {
-  CopyAccountNumber,
   EmptyState,
   ErrorPanel,
   LoadingPanel,
   StatusChip,
 } from "@/src/components/ui/Primitives";
+
+function getIndonesianGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 11) return "Selamat pagi,";
+  if (hour < 15) return "Selamat siang,";
+  if (hour < 18) return "Selamat sore,";
+  return "Selamat malam,";
+}
 
 function CashflowSparkline({ values }: { values: readonly number[] }) {
   const pathData = useMemo(() => {
@@ -42,11 +53,11 @@ function CashflowSparkline({ values }: { values: readonly number[] }) {
     const min = Math.min(...pts);
     const max = Math.max(...pts);
     const span = max - min || 1;
-    const width = 220;
-    const height = 56;
+    const width = 180;
+    const height = 40;
     const coords = pts.map((v, idx) => {
       const x = (idx / Math.max(1, pts.length - 1)) * width;
-      const y = height - 8 - ((v - min) / span) * (height - 16);
+      const y = height - 6 - ((v - min) / span) * (height - 12);
       return { x, y };
     });
     const line = coords
@@ -59,38 +70,40 @@ function CashflowSparkline({ values }: { values: readonly number[] }) {
 
   return (
     <svg
-      width="220"
-      height="56"
-      viewBox="0 0 220 56"
+      width="180"
+      height="40"
+      viewBox="0 0 180 40"
       fill="none"
-      className="w-full max-w-[220px] h-14 overflow-visible"
+      className="w-36 sm:w-44 h-10 overflow-visible"
       aria-hidden="true"
     >
       <defs>
         <linearGradient id="finrestSparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="#60A5FA" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={pathData.area} fill="url(#finrestSparkFill)" />
       <path
         d={pathData.line}
-        stroke="#A7F3D0"
-        strokeWidth="2.6"
+        stroke="#93C5FD"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={pathData.last.x} cy={pathData.last.y} r="6" fill="#FFFFFF" fillOpacity="0.26" />
-      <circle cx={pathData.last.x} cy={pathData.last.y} r="3.4" fill="#FFFFFF" />
+      <circle cx={pathData.last.x} cy={pathData.last.y} r="5" fill="#60A5FA" fillOpacity="0.28" />
+      <circle cx={pathData.last.x} cy={pathData.last.y} r="2.8" fill="#FFFFFF" />
     </svg>
   );
 }
 
 export default function DashboardPage() {
-  const { privacyMode, togglePrivacyMode } = useAppPreferences();
+  const user = useAppUser();
+  const { theme, privacyMode, togglePrivacyMode } = useAppPreferences();
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedCardIndex, setSelectedCardIndex] = useState(0);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -117,172 +130,358 @@ export default function DashboardPage() {
   }
 
   const sparkValues = data.trends.map((t) => t.surplus);
+  const heroAccounts = data.accounts.slice(0, 4);
+  const activeCardAccount =
+    selectedCardIndex > 0 ? heroAccounts[selectedCardIndex - 1] ?? null : null;
+  const greeting = getIndonesianGreeting();
+  const displayName = user?.displayName ?? "Kamu";
 
   return (
-    <div className="space-y-7">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="hero-emerald-card lg:col-span-8 rounded-[26px] p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs sm:text-sm font-semibold text-white/80">
-                  Total Aset Bersih · {formatMonthLabelID(data.month)}
-                </p>
-                <span className="hero-glass-tile rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  DTI {data.kpi.dtiPercent}%
-                </span>
-              </div>
-              <div className="mt-2 flex items-center gap-3">
-                <h1 className="text-3xl sm:text-[2.6rem] font-extrabold tabular-nums-idr tracking-tight leading-none">
-                  <AnimatedIDR value={data.kpi.netWorth} privacyMode={privacyMode} />
-                </h1>
-                <button
-                  type="button"
-                  onClick={togglePrivacyMode}
-                  aria-label={privacyMode ? "Tampilkan angka saldo" : "Sembunyikan angka saldo"}
-                  className="hero-glass-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
-                >
-                  {privacyMode ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-                </button>
-              </div>
-            </div>
+    <div className="space-y-6">
+      {/* Top Personalized Greeting Header (Reference Image 2) */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-extrabold shadow-sm"
+            style={{
+              backgroundColor: "var(--brand-tint)",
+              color: "var(--brand-text-on-tint)",
+              border: "1px solid var(--border-subtle)",
+            }}
+            aria-hidden="true"
+          >
+            {getInitials(displayName)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+              {greeting}
+            </p>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
+              {displayName}
+            </h1>
+          </div>
+        </div>
 
-            <div className="hidden sm:flex flex-col items-end">
-              <span className="text-[11px] font-semibold text-white/75 mb-1">
-                Tren surplus 6 bulan
-              </span>
-              <CashflowSparkline values={sparkValues} />
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="hidden sm:inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-secondary)",
+            }}
+          >
+            {formatMonthLabelID(data.month)}
+          </span>
+          <Link
+            href="/analytics"
+            className="btn-secondary rounded-full min-h-[38px] px-3.5 text-xs"
+          >
+            Analitik
+          </Link>
+        </div>
+      </div>
+
+      {/* Main Row: ATM Card Hero (Left) + Soft Ice-Blue Overview Panel (Right) — Ref Image 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left: Interactive ATM / Debit Card Hero */}
+        <div className="lg:col-span-7 flex flex-col gap-3">
+          {activeCardAccount ? (
+            <AtmBankCard
+              variant="hero"
+              title={activeCardAccount.name}
+              subtitle={activeCardAccount.bankName}
+              bankName={activeCardAccount.bankName}
+              accountNumber={activeCardAccount.accountNumber}
+              holderName={displayName}
+              balance={activeCardAccount.currentBalance}
+              balanceLabel="Saldo Rekening"
+              badge="Aktif"
+              privacyMode={privacyMode}
+              onTogglePrivacy={togglePrivacyMode}
+              className="flex-1"
+            />
+          ) : (
+            <AtmBankCard
+              variant="hero"
+              isMaster
+              title="Finrest Card"
+              subtitle={`${data.accounts.length} rekening terhubung · ${formatMonthLabelID(data.month)}`}
+              holderName={displayName}
+              balance={data.kpi.netWorth}
+              balanceLabel="Total Aset Bersih"
+              badge={`DTI ${data.kpi.dtiPercent}%`}
+              privacyMode={privacyMode}
+              onTogglePrivacy={togglePrivacyMode}
+              className="flex-1"
+              footerExtra={
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div>
+                    <p className="text-[11px] font-medium text-white/65">Tren surplus 6 bulan</p>
+                    <p className="text-xs font-bold text-white mt-0.5 tabular-nums-idr">
+                      Rasio tabungan {data.kpi.savingsRatePercent}%
+                    </p>
+                  </div>
+                  <CashflowSparkline values={sparkValues} />
+                </div>
+              }
+            />
+          )}
+
+          {/* Card Switcher Pills (Switch between Master Card & individual ATM Cards) */}
+          {heroAccounts.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-0.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCardIndex(0)}
+                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: selectedCardIndex === 0 ? "var(--brand-primary)" : "var(--bg-surface)",
+                  color: selectedCardIndex === 0 ? "var(--brand-btn-text)" : "var(--text-secondary)",
+                  border: "1px solid var(--border-subtle)",
+                }}
+              >
+                Semua (Master)
+              </button>
+              {heroAccounts.map((acc, idx) => {
+                const active = selectedCardIndex === idx + 1;
+                return (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={() => setSelectedCardIndex(idx + 1)}
+                    className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: active ? "var(--brand-primary)" : "var(--bg-surface)",
+                      color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    {acc.bankName} · {acc.name}
+                  </button>
+                );
+              })}
             </div>
+          )}
+        </div>
+
+        {/* Right: Soft Ice-Blue "Ringkasan Keuangan" Overview Panel (Exact Ref Image 2 Vibe) */}
+        <section className="lg:col-span-5 overview-ice-panel rounded-[24px] p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight">Ringkasan Keuangan</h2>
+            <span
+              className="rounded-full px-3 py-1 text-[11px] font-semibold"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              {formatMonthLabelID(data.month)}
+            </span>
           </div>
 
-          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div className="hero-glass-tile rounded-[18px] px-4 py-3 tabular-nums-idr text-white">
-              <p className="text-[11px] font-medium text-white/80">
+          {/* 3 Clean Inner Metric Cards (matching Ref Image 2's 3-column Health Overview) */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div
+              className="rounded-[18px] p-3 sm:p-3.5 flex flex-col justify-between gap-2"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span className="text-[11px] font-semibold leading-tight" style={{ color: "var(--text-secondary)" }}>
                 Total Saldo
-              </p>
-              <p className="mt-0.5 text-base sm:text-lg font-extrabold">
+              </span>
+              <p className="text-xs sm:text-sm font-extrabold tabular-nums-idr leading-tight truncate">
                 <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
               </p>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold" style={{ color: "var(--brand-accent)" }}>
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--brand-accent)" }} aria-hidden="true" />
+                {data.accounts.length} bank
+              </span>
             </div>
-            <div className="hero-glass-tile rounded-[18px] px-4 py-3 tabular-nums-idr text-white">
-              <p className="text-[11px] font-medium text-white/80">
+
+            <div
+              className="rounded-[18px] p-3 sm:p-3.5 flex flex-col justify-between gap-2"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span className="text-[11px] font-semibold leading-tight" style={{ color: "var(--text-secondary)" }}>
                 Sisa Cicilan
-              </p>
-              <p className="mt-0.5 text-base sm:text-lg font-extrabold">
+              </span>
+              <p className="text-xs sm:text-sm font-extrabold tabular-nums-idr leading-tight truncate">
                 <AnimatedIDR value={data.kpi.totalDebt} privacyMode={privacyMode} />
               </p>
-            </div>
-            <div className="hero-glass-tile col-span-2 sm:col-span-1 rounded-[18px] px-4 py-3 tabular-nums-idr text-white">
-              <p className="text-[11px] font-medium text-white/80">
-                Surplus Bulan Ini
-              </p>
-              <p className="mt-0.5 text-base sm:text-lg font-extrabold">
-                <AnimatedIDR value={data.kpi.monthlySurplus} signed privacyMode={privacyMode} />{" "}
+              <span
+                className="inline-flex items-center gap-1 text-[10.5px] font-semibold"
+                style={{ color: data.kpi.totalDebt > 0 ? "var(--status-warning)" : "var(--status-success)" }}
+              >
                 <span
-                  className={`text-xs font-semibold ${
-                    data.kpi.monthlySurplus >= 0 ? "text-emerald-200" : "text-red-200"
-                  }`}
-                >
-                  ({data.kpi.savingsRatePercent}%)
-                </span>
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: data.kpi.totalDebt > 0 ? "var(--status-warning)" : "var(--status-success)",
+                  }}
+                  aria-hidden="true"
+                />
+                {data.kpi.totalDebt > 0 ? `DTI ${data.kpi.dtiPercent}%` : "Bebas"}
+              </span>
+            </div>
+
+            <div
+              className="rounded-[18px] p-3 sm:p-3.5 flex flex-col justify-between gap-2"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span className="text-[11px] font-semibold leading-tight" style={{ color: "var(--text-secondary)" }}>
+                Surplus
+              </span>
+              <p
+                className="text-xs sm:text-sm font-extrabold tabular-nums-idr leading-tight truncate"
+                style={{
+                  color: data.kpi.monthlySurplus >= 0 ? "var(--status-success)" : "var(--status-danger)",
+                }}
+              >
+                <AnimatedIDR value={data.kpi.monthlySurplus} signed privacyMode={privacyMode} />
               </p>
+              <span
+                className="inline-flex items-center gap-1 text-[10.5px] font-semibold"
+                style={{
+                  color: data.kpi.monthlySurplus >= 0 ? "var(--status-success)" : "var(--status-danger)",
+                }}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      data.kpi.monthlySurplus >= 0 ? "var(--status-success)" : "var(--status-danger)",
+                  }}
+                  aria-hidden="true"
+                />
+                {data.kpi.savingsRatePercent}% rate
+              </span>
             </div>
           </div>
-        </section>
 
-        <section className="surface-card lg:col-span-4 rounded-[26px] p-6 flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                Skor Keuangan
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight">
-                {data.healthScore.gradeLabel}
-              </h2>
-              <p className="text-xs mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
-                Dana aman buat {data.burnRate.runwayMonths} bulan
-              </p>
+          {/* Financial Health Score Compact Highlight Card */}
+          <BorderGlow
+            borderRadius={20}
+            isLight={theme === "light"}
+            backgroundColor={theme === "dark" ? "#101726" : "#ffffff"}
+            colors={["#2563eb", "#60a5fa", "#0ea5e9"]}
+            glowColor="217 91 60"
+            glowIntensity={theme === "dark" ? 0.72 : 0.36}
+            fillOpacity={theme === "dark" ? 0.2 : 0.1}
+            contentClassName="p-4 flex flex-col gap-3"
+            animated
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
+                  Skor Kesehatan
+                </p>
+                <p className="mt-0.5 text-lg font-extrabold tracking-tight truncate">
+                  {data.healthScore.gradeLabel}
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                  Dana darurat aman {data.burnRate.runwayMonths} bulan
+                </p>
+              </div>
+              <GsapHealthRing score={data.healthScore.totalScore} size={62} />
             </div>
-            <GsapHealthRing score={data.healthScore.totalScore} size={68} />
-          </div>
 
-          <div className="space-y-2.5 text-xs">
-            {data.healthScore.pillars.map((p) => {
-              const pct = p.status === "not_configured" ? 0 : Math.round((p.score / p.maxScore) * 100);
-              return (
-                <div key={p.key} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium" style={{ color: "var(--text-secondary)" }}>
-                      {p.label}
-                    </span>
-                    <span className="font-bold tabular-nums-idr">
-                      {p.status === "not_configured" ? "Belum diatur" : `${p.score}/${p.maxScore}`}
-                    </span>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
+              {data.healthScore.pillars.map((p) => {
+                const pct =
+                  p.status === "not_configured" ? 0 : Math.round((p.score / p.maxScore) * 100);
+                return (
+                  <div key={p.key} className="space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate font-medium" style={{ color: "var(--text-secondary)" }}>
+                        {p.label}
+                      </span>
+                      <span className="font-bold tabular-nums-idr">
+                        {p.status === "not_configured" ? "-" : `${p.score}/${p.maxScore}`}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            p.status === "critical"
+                              ? "var(--status-danger)"
+                              : p.status === "warning"
+                                ? "var(--status-warning)"
+                                : "var(--brand-accent)",
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div
-                    className="h-1.5 w-full rounded-full overflow-hidden"
-                    style={{ backgroundColor: "var(--bg-subtle)" }}
-                  >
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor:
-                          p.status === "critical"
-                            ? "var(--status-danger)"
-                            : p.status === "warning"
-                              ? "var(--status-warning)"
-                              : "var(--brand-primary)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <Link href="/analytics" className="btn-secondary w-full rounded-full text-xs">
-            Lihat Analitik 6-12 Bulan
-          </Link>
+                );
+              })}
+            </div>
+          </BorderGlow>
         </section>
       </div>
 
-      <section aria-label="Aksi cepat" className="grid grid-cols-4 gap-3 sm:gap-5 max-w-2xl">
-        {[
-          { href: "/transactions?new=1", label: "Catat Kas", icon: CashflowIcon, primary: true },
-          { href: "/accounts", label: "Transfer", icon: TransferIcon, primary: false },
-          { href: "/planner", label: "Payday", icon: PaydayIcon, primary: false },
-          { href: "/debts", label: "Cicilan", icon: DebtIcon, primary: false },
-        ].map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="group flex flex-col items-center gap-2 text-center"
-            >
-              <span
-                className="glass-pill inline-flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-150 group-hover:-translate-y-0.5 group-active:scale-95"
-                style={
-                  action.primary
-                    ? {
-                        backgroundColor: "var(--brand-primary)",
-                        color: "var(--brand-btn-text)",
-                        borderColor: "rgba(255, 255, 255, 0.25)",
-                      }
-                    : {
-                        color: "var(--brand-primary)",
-                      }
-                }
+      {/* Quick Access Card (Exact Reference Image 2 "Quick Access" Card) */}
+      <section aria-label="Aksi cepat" className="surface-card rounded-[22px] p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-bold tracking-tight">Aksi Cepat</h2>
+          <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            Pintasan utama
+          </span>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+          {[
+            { href: "/transactions?new=1", label: "Catat Kas", icon: CashflowIcon, featured: true, mobileShow: true },
+            { href: "/accounts", label: "Transfer", icon: TransferIcon, featured: false, mobileShow: true },
+            { href: "/planner", label: "Payday", icon: PaydayIcon, featured: false, mobileShow: true },
+            { href: "/debts", label: "Cicilan", icon: DebtIcon, featured: false, mobileShow: true },
+            { href: "/savings", label: "Tabungan", icon: SavingsIcon, featured: false, mobileShow: false },
+            { href: "/analytics", label: "Analitik", icon: ChartIcon, featured: false, mobileShow: false },
+          ].map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.href}
+                href={action.href}
+                className={`group flex flex-col items-center gap-2 text-center ${
+                  action.mobileShow ? "" : "hidden sm:flex"
+                }`}
               >
-                <Icon size={21} />
-              </span>
-              <span className="text-xs sm:text-sm font-semibold">{action.label}</span>
-            </Link>
-          );
-        })}
+                <span
+                  className="inline-flex h-13 w-13 items-center justify-center rounded-full transition-all duration-150 group-hover:-translate-y-0.5 group-active:scale-95"
+                  style={
+                    action.featured
+                      ? {
+                          backgroundColor: "var(--brand-tint)",
+                          color: "var(--brand-text-on-tint)",
+                          border: "1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent)",
+                        }
+                      : {
+                          backgroundColor: "var(--bg-subtle)",
+                          color: "var(--text-primary)",
+                          border: "1px solid var(--border-subtle)",
+                        }
+                  }
+                >
+                  <Icon size={20} />
+                </span>
+                <span className="text-xs font-semibold">{action.label}</span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
+      {/* Alerts: Tagihan Dekat & Budget Hampir Penuh */}
       {(data.budgetAlerts.length > 0 || data.reminders.length > 0) && (
         <section
           className={
@@ -292,13 +491,13 @@ export default function DashboardPage() {
           }
         >
           {data.reminders.length > 0 && (
-            <div className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+            <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold">Tagihan Dekat</h2>
                 <Link
                   href="/recurring"
-                  className="text-xs font-bold"
-                  style={{ color: "var(--brand-primary)" }}
+                  className="text-xs font-bold hover:underline"
+                  style={{ color: "var(--brand-accent)" }}
                 >
                   Lihat semua
                 </Link>
@@ -333,17 +532,17 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </SpotlightCard>
           )}
 
           {data.budgetAlerts.length > 0 && (
-            <div className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+            <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold">Budget Hampir Penuh</h2>
                 <Link
                   href="/budgets"
-                  className="text-xs font-bold"
-                  style={{ color: "var(--brand-primary)" }}
+                  className="text-xs font-bold hover:underline"
+                  style={{ color: "var(--brand-accent)" }}
                 >
                   Atur budget
                 </Link>
@@ -366,60 +565,63 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </SpotlightCard>
           )}
         </section>
       )}
 
+      {/* Visual ATM Bank Cards Gallery */}
       <GsapRevealSection>
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold tracking-tight">Rekening Kamu</h2>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold tracking-tight">Kartu &amp; Rekening Kamu</h2>
+              <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                Salin nomor rekening langsung dari kartu buat transfer harian atau payday.
+              </p>
+            </div>
             <Link
               href="/accounts"
-              className="text-xs font-bold"
-              style={{ color: "var(--brand-primary)" }}
+              className="text-xs font-bold hover:underline"
+              style={{ color: "var(--brand-accent)" }}
             >
-              Kelola rekening
+              Kelola semua →
             </Link>
           </div>
           {data.accounts.length === 0 ? (
             <EmptyState
               title="Belum ada rekening terdaftar"
-              description="Tambah dulu rekening gaji, e-wallet, atau rekening tabungan kamu di halaman Rekening."
+              description="Tambah dulu rekening gaji, e-wallet, atau rekening tabungan kamu di halaman Kartu & Rekening."
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {data.accounts.slice(0, 6).map((acc) => (
-                <div key={acc.id} className="surface-card rounded-[22px] p-5 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <BankMonogramBadge bankName={acc.bankName} color={acc.color} />
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">{acc.name}</p>
-                      <p className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>
-                        {acc.bankName}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="text-2xl font-extrabold tabular-nums-idr tracking-tight">
-                    {formatIDR(acc.currentBalance, privacyMode)}
-                  </p>
-                  <CopyAccountNumber accountNumber={acc.accountNumber} bankName={acc.bankName} compact />
-                </div>
+                <AtmBankCard
+                  key={acc.id}
+                  variant="compact"
+                  title={acc.name}
+                  subtitle={acc.bankName}
+                  bankName={acc.bankName}
+                  accountNumber={acc.accountNumber}
+                  holderName={displayName}
+                  balance={acc.currentBalance}
+                  privacyMode={privacyMode}
+                />
               ))}
             </div>
           )}
         </section>
       </GsapRevealSection>
 
+      {/* Bottom Split: Tabungan 1-ke-1 + Cashflow Terbaru */}
       <GsapRevealSection delay={0.05} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+        <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">Pos Tabungan 1-ke-1</h2>
             <Link
               href="/savings"
-              className="text-xs font-bold"
-              style={{ color: "var(--brand-primary)" }}
+              className="text-xs font-bold hover:underline"
+              style={{ color: "var(--brand-accent)" }}
             >
               Lihat semua
             </Link>
@@ -452,15 +654,15 @@ export default function DashboardPage() {
               ))}
             </ul>
           )}
-        </section>
+        </SpotlightCard>
 
-        <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+        <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">Cashflow Terbaru</h2>
             <Link
               href="/transactions"
-              className="text-xs font-bold"
-              style={{ color: "var(--brand-primary)" }}
+              className="text-xs font-bold hover:underline"
+              style={{ color: "var(--brand-accent)" }}
             >
               Lihat semua
             </Link>
@@ -470,14 +672,14 @@ export default function DashboardPage() {
               Belum ada transaksi bulan ini. Klik + Catat buat mulai rekam pemasukan atau jajan hari ini.
             </p>
           ) : (
-            <ul className="space-y-3.5">
+            <ul className="soft-divide">
               {data.recentTransactions.slice(0, 5).map((tx) => {
                 const isPos = tx.type === "income";
                 const isNeutral = tx.type === "transfer" || tx.type === "saving_contribution";
                 const parsedNote = parseQrisNote(tx.note);
                 const title = parsedNote.cleanNote || tx.categoryName || tx.type;
                 return (
-                  <li key={tx.id} className="flex items-center justify-between gap-3">
+                  <li key={tx.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar
                         name={tx.categoryName || title}
@@ -501,7 +703,7 @@ export default function DashboardPage() {
                           />
                           {tx.destinationAccountName && (
                             <>
-                              <span aria-hidden="true">-&gt;</span>
+                              <span aria-hidden="true">→</span>
                               <AccountInlineBadge
                                 bankName={tx.destinationBankName || tx.destinationAccountName}
                                 label={tx.destinationAccountName}
@@ -530,7 +732,7 @@ export default function DashboardPage() {
               })}
             </ul>
           )}
-        </section>
+        </SpotlightCard>
       </GsapRevealSection>
     </div>
   );

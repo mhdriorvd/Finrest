@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatIDR, formatSignedIDR } from "@/src/lib/format/currency";
+import { DecryptedText } from "@/src/components/reactbits";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,10 +28,26 @@ export function AnimatedIDR({
 }) {
   const safeTarget = Number.isFinite(value) ? Math.round(value) : 0;
   const [displayValue, setDisplayValue] = useState(safeTarget);
+  const [decryptCycle, setDecryptCycle] = useState(0);
+  const [decrypting, setDecrypting] = useState(false);
   const currentRef = useRef({ val: 0 });
   const hasAnimatedRef = useRef(false);
+  const prevPrivacyRef = useRef(privacyMode);
 
   useEffect(() => {
+    const privacyChanged = prevPrivacyRef.current !== privacyMode;
+    prevPrivacyRef.current = privacyMode;
+
+    if (privacyChanged && !isReducedMotion()) {
+      currentRef.current.val = safeTarget;
+      setDisplayValue(safeTarget);
+      hasAnimatedRef.current = true;
+      setDecryptCycle((c) => c + 1);
+      setDecrypting(true);
+      const timer = window.setTimeout(() => setDecrypting(false), 420);
+      return () => window.clearTimeout(timer);
+    }
+
     if (privacyMode || isReducedMotion()) {
       currentRef.current.val = safeTarget;
       setDisplayValue(safeTarget);
@@ -62,6 +79,26 @@ export function AnimatedIDR({
   const text = signed
     ? formatSignedIDR(displayValue, privacyMode)
     : formatIDR(displayValue, privacyMode);
+
+  if (decrypting) {
+    const finalText = signed
+      ? formatSignedIDR(safeTarget, privacyMode)
+      : formatIDR(safeTarget, privacyMode);
+    return (
+      <DecryptedText
+        key={`idr-pv-${decryptCycle}`}
+        text={finalText}
+        animateOn="view"
+        speed={24}
+        maxIterations={7}
+        sequential={false}
+        characters="0123456789Rp.•"
+        scrambleColor="currentColor"
+        parentClassName={className}
+        style={style}
+      />
+    );
+  }
 
   return (
     <span className={className} style={style}>
@@ -201,7 +238,7 @@ export function GsapHealthRing({
           fill="none"
           stroke={
             clamped >= 75
-              ? "var(--brand-primary)"
+              ? "var(--brand-accent)"
               : clamped >= 50
                 ? "var(--status-warning)"
                 : "var(--status-danger)"

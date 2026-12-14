@@ -167,7 +167,7 @@ export default function ResetPasswordPage() {
           </form>
 
           <p className="mt-5 text-center text-sm">
-            <Link href="/login" className="font-semibold underline" style={{ color: "var(--brand-primary)" }}>
+            <Link href="/login" className="font-semibold hover:underline" style={{ color: "var(--brand-accent)" }}>
               Balik ke halaman Masuk
             </Link>
           </p>

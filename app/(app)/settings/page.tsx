@@ -10,12 +10,13 @@ import {
 import type { AuthUser } from "@/src/modules/auth/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { HoldButton } from "@/src/components/reactbits";
 import { ErrorPanel, LoadingPanel } from "@/src/components/ui/Primitives";
 import { FintechSelect, FintechSwitch, PasswordInput } from "@/src/components/ui/FormControls";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { setPrivacyMode } = useAppPreferences();
+  const { theme, toggleTheme, setPrivacyMode } = useAppPreferences();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +103,6 @@ export default function SettingsPage() {
   }
 
   async function handleLogoutAll() {
-    if (!window.confirm("Keluar dari semua perangkat termasuk perangkat ini?")) return;
     await apiRequest("/api/auth/logout", {
       method: "POST",
       body: JSON.stringify({ allDevices: true }),
@@ -243,6 +243,30 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+              <div
+                onClick={toggleTheme}
+                className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+                style={{
+                  backgroundColor: "var(--bg-input)",
+                  border: "1px solid var(--border-input)",
+                  boxShadow: "var(--shadow-input)",
+                }}
+              >
+                <div>
+                  <p className="text-[13.5px] font-semibold">Tema Gelap</p>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                    Tampilan ramah mata dengan aksen emerald gelap
+                  </p>
+                </div>
+                <div onClick={(e) => e.stopPropagation()}>
+                  <FintechSwitch
+                    checked={theme === "dark"}
+                    onChange={() => toggleTheme()}
+                    ariaLabel="Aktifkan Tema Gelap"
+                  />
+                </div>
+              </div>
+
               <button type="submit" disabled={savingProfile} className="btn-primary rounded-full px-6">
                 {savingProfile ? "Menyimpan..." : "Simpan Profil"}
               </button>
@@ -279,13 +303,26 @@ export default function SettingsPage() {
                   onChange={setNewPassword}
                 />
               </div>
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button type="submit" disabled={savingPw} className="btn-primary rounded-full px-6">
                   {savingPw ? "Memproses..." : "Perbarui Kata Sandi"}
                 </button>
-                <button type="button" onClick={handleLogoutAll} className="btn-danger rounded-full px-5">
-                  Keluar dari Semua Perangkat
-                </button>
+                <HoldButton
+                  size="md"
+                  holdTime={1000}
+                  backgroundColor="var(--status-danger-bg)"
+                  fillColor="var(--expense-solid)"
+                  textColor="var(--status-danger)"
+                  fillTextColor="#ffffff"
+                  doneLabel="Mengeluarkan..."
+                  onHold={() => void handleLogoutAll()}
+                  onTap={() =>
+                    setNotice("Tahan tombol selama 1 detik untuk keluar dari semua perangkat.")
+                  }
+                  ariaLabel="Tahan untuk keluar dari semua perangkat"
+                >
+                  Tahan: Keluar Semua Perangkat
+                </HoldButton>
               </div>
             </form>
             </section>

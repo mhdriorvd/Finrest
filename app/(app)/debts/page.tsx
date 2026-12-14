@@ -23,6 +23,7 @@ import {
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
 import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
+import { BorderGlow, GlareHover, ShinyText, SpotlightCard } from "@/src/components/reactbits";
 import { PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
 import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
@@ -52,7 +53,7 @@ const DEBT_TYPE_LABELS: Record<DebtRecord["debtType"], string> = {
 };
 
 export default function DebtsPage() {
-  const { privacyMode } = useAppPreferences();
+  const { theme, privacyMode } = useAppPreferences();
   const [debts, setDebts] = useState<DebtRecord[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -248,7 +249,14 @@ export default function DebtsPage() {
         </button>
       </div>
 
-      <section className="hero-emerald-card rounded-[26px] p-6 sm:p-7">
+      <GlareHover
+        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
+        glareColor="#93c5fd"
+        glareOpacity={0.18}
+        variant="sheen"
+        mode="hover"
+        transitionDuration={750}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <p className="text-xs font-semibold text-white/80">Total Sisa Cicilan</p>
@@ -265,15 +273,17 @@ export default function DebtsPage() {
           <div>
             <p className="text-xs font-semibold text-white/80">Target Lunas (Avalanche)</p>
             <p className="mt-1 text-2xl font-extrabold">
-              {activeDebts.length === 0
-                ? "Bebas Cicilan"
-                : comparison.avalanche.debtFreeMonth
-                  ? formatMonthLabelID(comparison.avalanche.debtFreeMonth)
-                  : "Perlu tambah dana"}
+              {activeDebts.length === 0 ? (
+                <ShinyText text="Bebas Cicilan" color="#a7f3d0" shineColor="#ffffff" speed={2.5} delay={1.8} />
+              ) : comparison.avalanche.debtFreeMonth ? (
+                formatMonthLabelID(comparison.avalanche.debtFreeMonth)
+              ) : (
+                "Perlu tambah dana"
+              )}
             </p>
           </div>
         </div>
-      </section>
+      </GlareHover>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Lagi hitung simulasi cicilan kamu..." />}
@@ -288,7 +298,17 @@ export default function DebtsPage() {
       )}
 
       {!loading && activeDebts.length > 0 && (
-        <section className="surface-card rounded-[24px] p-5 sm:p-6 space-y-5">
+        <BorderGlow
+          borderRadius={24}
+          isLight={theme === "light"}
+          backgroundColor={theme === "dark" ? "#101726" : "#ffffff"}
+          colors={["#2563eb", "#60a5fa", "#0ea5e9"]}
+          glowColor="217 91 60"
+          glowIntensity={theme === "dark" ? 0.72 : 0.36}
+          fillOpacity={theme === "dark" ? 0.18 : 0.1}
+          contentClassName="p-5 sm:p-6 space-y-5"
+          animated
+        >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold">Simulasi Strategi Pelunasan</h2>
@@ -473,7 +493,7 @@ export default function DebtsPage() {
               </motion.div>
             )}
           </AnimatePresence>
-        </section>
+        </BorderGlow>
       )}
 
       {!loading && activeDebts.length > 0 && (
@@ -486,7 +506,13 @@ export default function DebtsPage() {
                 matchBankBrand(debt.creditor || "") ||
                 matchBankBrand(debt.name || "");
               return (
-              <article key={debt.id} className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+              <SpotlightCard
+                key={debt.id}
+                theme={theme}
+                spotlightColor={debt.annualInterestRate > 12 ? "#ef4444" : "#f59e0b"}
+                intensity={theme === "dark" ? 0.12 : 0.08}
+                className="rounded-[22px] p-5 sm:p-6 space-y-4"
+              >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-3 min-w-0">
                     {matchedBank ? (
@@ -561,7 +587,7 @@ export default function DebtsPage() {
                     <TrashIcon size={16} />
                   </button>
                 </div>
-              </article>
+              </SpotlightCard>
               );
             })}
           </div>
@@ -597,7 +623,15 @@ export default function DebtsPage() {
                       </p>
                     </div>
                   </div>
-                  <StatusChip tone="success">Lunas</StatusChip>
+                  <StatusChip tone="success">
+                    <ShinyText
+                      text="Lunas"
+                      color={theme === "dark" ? "#6ee7b7" : "#065f46"}
+                      shineColor="#ffffff"
+                      speed={2.4}
+                      delay={2}
+                    />
+                  </StatusChip>
                 </div>
               );
             })}

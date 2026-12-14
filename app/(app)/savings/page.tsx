@@ -17,6 +17,7 @@ import {
   GsapProgressBar,
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
+import { BorderGlow, GlareHover, ShinyText, SpotlightCard } from "@/src/components/reactbits";
 import { PlusIcon } from "@/src/components/ui/Icons";
 import { AccountInlineBadge, BankLogoMark } from "@/src/components/ui/BankLogos";
 import { BankMonogramBadge } from "@/src/components/ui/CategoryAvatar";
@@ -50,7 +51,7 @@ interface SavingsApiResponse {
 }
 
 export default function SavingsPage() {
-  const { privacyMode } = useAppPreferences();
+  const { theme, privacyMode } = useAppPreferences();
   const [data, setData] = useState<SavingsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -223,7 +224,14 @@ export default function SavingsPage() {
         </button>
       </div>
 
-      <section className="hero-emerald-card rounded-[26px] p-6 sm:p-7">
+      <GlareHover
+        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
+        glareColor="#93c5fd"
+        glareOpacity={0.18}
+        variant="sheen"
+        mode="hover"
+        transitionDuration={750}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <p className="text-xs font-semibold text-white/80">Total Tabungan Terkumpul</p>
@@ -242,7 +250,7 @@ export default function SavingsPage() {
             <p className="mt-1 text-2xl font-extrabold">{data?.goals.length ?? 0} rekening khusus</p>
           </div>
         </div>
-      </section>
+      </GlareHover>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Lagi muat pos tabungan dan hitung Dana Darurat..." />}
@@ -259,7 +267,12 @@ export default function SavingsPage() {
           ) : (
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {data.goals.map((goal) => (
-                <article key={goal.id} className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+                <SpotlightCard
+                  key={goal.id}
+                  theme={theme}
+                  spotlightColor={goal.goalType === "emergency" ? (theme === "dark" ? "#60a5fa" : "#2563eb") : "#0ea5e9"}
+                  className="rounded-[22px] p-5 sm:p-6 space-y-4"
+                >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <BankMonogramBadge
@@ -273,10 +286,26 @@ export default function SavingsPage() {
                         </p>
                       </div>
                     </div>
-                    <StatusChip tone={goal.goalType === "emergency" ? "success" : "neutral"}>
-                      {goal.goalType === "emergency"
-                        ? "Dana Darurat"
-                        : `Prioritas ${goal.priority === "high" ? "tinggi" : goal.priority === "low" ? "rendah" : "sedang"}`}
+                    <StatusChip tone={goal.goalType === "emergency" || goal.progress.progressPercent >= 100 ? "success" : "neutral"}>
+                      {goal.progress.progressPercent >= 100 ? (
+                        <ShinyText
+                          text="Target Tercapai"
+                          color={theme === "dark" ? "#6ee7b7" : "#065f46"}
+                          shineColor="#ffffff"
+                          speed={2.4}
+                          delay={1.8}
+                        />
+                      ) : goal.goalType === "emergency" ? (
+                        <ShinyText
+                          text="Dana Darurat"
+                          color={theme === "dark" ? "#6ee7b7" : "#065f46"}
+                          shineColor="#ffffff"
+                          speed={2.6}
+                          delay={2.2}
+                        />
+                      ) : (
+                        `Prioritas ${goal.priority === "high" ? "tinggi" : goal.priority === "low" ? "rendah" : "sedang"}`
+                      )}
                     </StatusChip>
                   </div>
 
@@ -327,13 +356,23 @@ export default function SavingsPage() {
                       Setor ke Rekening Ini
                     </button>
                   </div>
-                </article>
+                </SpotlightCard>
               ))}
             </section>
           )}
 
           <GsapRevealSection className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+            <BorderGlow
+              borderRadius={22}
+              isLight={theme === "light"}
+              backgroundColor={theme === "dark" ? "#101726" : "#ffffff"}
+              colors={["#2563eb", "#60a5fa", "#0ea5e9"]}
+              glowColor="217 91 60"
+              glowIntensity={theme === "dark" ? 0.72 : 0.36}
+              fillOpacity={theme === "dark" ? 0.2 : 0.1}
+              contentClassName="p-5 sm:p-6 space-y-4"
+              animated
+            >
               <div>
                 <h2 className="text-lg font-bold">Kalkulator Dana Darurat</h2>
                 <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
@@ -406,9 +445,9 @@ export default function SavingsPage() {
                   Terapkan sebagai Pos Dana Darurat (1-ke-1)
                 </button>
               )}
-            </div>
+            </BorderGlow>
 
-            <div className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+            <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-lg font-bold">Simulasi Alokasi 50 / 30 / 20</h2>
                 <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
@@ -449,7 +488,7 @@ export default function SavingsPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </SpotlightCard>
           </GsapRevealSection>
         </>
       )}

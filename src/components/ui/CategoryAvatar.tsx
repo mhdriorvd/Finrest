@@ -16,10 +16,10 @@ function resolveCategoryVisual(name: string, type?: string): CategoryVisual {
     return { bgLight: "#EBF6FF", fgLight: "#0369A1", label: "Transfer", kind: "transfer" };
   }
   if (type === "saving_contribution" || lower.includes("darurat") || lower.includes("tabung") || lower.includes("dp ")) {
-    return { bgLight: "#E6F7F0", fgLight: "#065F46", label: "Tabungan", kind: "saving" };
+    return { bgLight: "#EBF2FC", fgLight: "#1D4ED8", label: "Tabungan", kind: "saving" };
   }
   if (type === "income" || lower.includes("gaji") || lower.includes("bonus") || lower.includes("freelance") || lower.includes("bisnis")) {
-    return { bgLight: "#E6F7F0", fgLight: "#065F46", label: "Pemasukan", kind: "income" };
+    return { bgLight: "#ECFDF5", fgLight: "#059669", label: "Pemasukan", kind: "income" };
   }
   if (type === "debt_payment" || lower.includes("hutang") || lower.includes("cicilan") || lower.includes("kredit") || lower.includes("paylater")) {
     return { bgLight: "#FEF2F2", fgLight: "#B91C1C", label: "Hutang", kind: "debt" };
@@ -42,7 +42,7 @@ function resolveCategoryVisual(name: string, type?: string): CategoryVisual {
   if (lower.includes("belanja") || lower.includes("hiburan") || lower.includes("pribadi")) {
     return { bgLight: "#F5EEFF", fgLight: "#7E22CE", label: "Belanja", kind: "shopping" };
   }
-  return { bgLight: "#EBF0EE", fgLight: "#065F46", label: "Kas", kind: "general" };
+  return { bgLight: "#EEF2F7", fgLight: "#0D1B35", label: "Kas", kind: "general" };
 }
 
 function Glyph({ kind, ...props }: { kind: CategoryVisual["kind"] } & SVGProps<SVGSVGElement>) {

@@ -163,8 +163,8 @@ export function CopyAccountNumber({
         style={{
           backgroundColor: copied ? "var(--status-success-bg)" : "var(--bg-surface-strong)",
           color: copied ? "var(--status-success)" : "var(--text-primary)",
-          border: "1px solid var(--border-glass)",
-          boxShadow: "0 2px 6px rgba(6, 78, 59, 0.08)",
+          border: "1px solid var(--border-subtle)",
+          boxShadow: "0 1px 4px rgba(11, 21, 38, 0.06)",
         }}
       >
         {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}

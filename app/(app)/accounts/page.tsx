@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
-import { formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import { getTodayISO } from "@/src/lib/format/currency";
 import type { AccountRecord, AccountRole } from "@/src/modules/accounts/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { GlareHover } from "@/src/components/reactbits";
+import { AtmBankCard } from "@/src/components/ui/AtmBankCard";
 import { ArchiveIcon, EditIcon, PlusIcon, TransferIcon } from "@/src/components/ui/Icons";
 import { BANK_CATALOG, BankLogoMark, type BankCatalogEntry } from "@/src/components/ui/BankLogos";
-import { BankMonogramBadge } from "@/src/components/ui/CategoryAvatar";
 import {
   FintechDatePicker,
   FintechSelect,
@@ -17,12 +18,10 @@ import {
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
 import {
-  CopyAccountNumber,
   EmptyState,
   ErrorPanel,
   LoadingPanel,
   Modal,
-  StatusChip,
 } from "@/src/components/ui/Primitives";
 
 const ROLE_LABELS: Record<AccountRole, string> = {
@@ -237,7 +236,14 @@ export default function AccountsPage() {
         </div>
       </div>
 
-      <section className="hero-emerald-card rounded-[26px] p-6 sm:p-7">
+      <GlareHover
+        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
+        glareColor="#93c5fd"
+        glareOpacity={0.18}
+        variant="sheen"
+        mode="hover"
+        transitionDuration={750}
+      >
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-white/85">Total Saldo Rekening Aktif</p>
@@ -265,7 +271,7 @@ export default function AccountsPage() {
             </div>
           </div>
         </div>
-      </section>
+      </GlareHover>
 
       {error && <ErrorPanel message={error} onRetry={loadAccounts} />}
       {loading && <LoadingPanel label="Lagi muat daftar rekening kamu..." />}
@@ -283,78 +289,48 @@ export default function AccountsPage() {
         <GsapRevealSection>
           <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {accounts.map((acc) => (
-            <article
+            <AtmBankCard
               key={acc.id}
-              className="surface-card rounded-[22px] p-5 sm:p-6 flex flex-col justify-between gap-4"
-              style={{ opacity: acc.isArchived ? 0.72 : 1 }}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <BankMonogramBadge bankName={acc.bankName} color={acc.color} />
-                    <div className="min-w-0">
-                      <h2 className="text-base font-bold truncate">{acc.name}</h2>
-                      <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
-                        {acc.bankName}
-                        {acc.accountHolder ? ` · a.n. ${acc.accountHolder}` : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <StatusChip tone={acc.isArchived ? "neutral" : "success"}>
-                    {acc.isArchived ? "Diarsipkan" : ROLE_LABELS[acc.role]}
-                  </StatusChip>
-                </div>
-
-                <p className="mt-5 text-[1.6rem] font-extrabold tabular-nums-idr tracking-tight">
-                  {formatIDR(acc.currentBalance, privacyMode)}
-                </p>
-
-                <div
-                  className="mt-4 rounded-2xl px-3.5 py-2.5"
-                  style={{ backgroundColor: "var(--bg-subtle)" }}
-                >
-                  <CopyAccountNumber accountNumber={acc.accountNumber} bankName={acc.bankName} compact />
-                </div>
-
-                {acc.linkedSavingsGoalName && (
-                  <p
-                    className="mt-3 text-xs font-semibold rounded-xl px-3 py-2"
-                    style={{
-                      backgroundColor: "var(--brand-tint)",
-                      color: "var(--brand-text-on-tint)",
-                    }}
-                  >
-                    Khusus 1-ke-1 buat: {acc.linkedSavingsGoalName}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-2">
-                <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
-                  {acc.isArchived ? "Status nonaktif" : "Aktif di arus kas"}
-                </span>
-                <div className="flex items-center gap-1.5">
+              variant="compact"
+              title={acc.name}
+              subtitle={`${acc.bankName}${acc.accountHolder ? ` · a.n. ${acc.accountHolder}` : ""}`}
+              bankName={acc.bankName}
+              accountNumber={acc.accountNumber}
+              holderName={acc.accountHolder || acc.bankName}
+              balance={acc.currentBalance}
+              badge={acc.isArchived ? "Diarsipkan" : ROLE_LABELS[acc.role]}
+              isArchived={acc.isArchived}
+              privacyMode={privacyMode}
+              topRightExtra={
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => openEdit(acc)}
                     aria-label={`Ubah rekening ${acc.name}`}
                     title="Ubah rekening"
-                    className="btn-icon"
+                    className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
                   >
-                    <EditIcon size={16} />
+                    <EditIcon size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleArchiveToggle(acc)}
                     aria-label={`${acc.isArchived ? "Aktifkan" : "Arsipkan"} rekening ${acc.name}`}
                     title={acc.isArchived ? "Aktifkan rekening" : "Arsipkan rekening"}
-                    className="btn-icon"
+                    className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
                   >
-                    <ArchiveIcon size={16} />
+                    <ArchiveIcon size={14} />
                   </button>
                 </div>
-              </div>
-            </article>
+              }
+              footerExtra={
+                acc.linkedSavingsGoalName ? (
+                  <p className="text-[11px] font-semibold text-white/90 pt-1">
+                    Tabungan 1-ke-1: {acc.linkedSavingsGoalName}
+                  </p>
+                ) : undefined
+              }
+            />
           ))}
         </section>
         </GsapRevealSection>

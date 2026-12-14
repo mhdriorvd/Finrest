@@ -19,6 +19,7 @@ import type {
 } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { SpotlightCard, SwipeRow } from "@/src/components/reactbits";
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
@@ -58,7 +59,7 @@ const TYPE_LABELS: Record<TransactionType, string> = {
 
 function TransactionsContent() {
   const searchParams = useSearchParams();
-  const { privacyMode } = useAppPreferences();
+  const { theme, privacyMode } = useAppPreferences();
 
   const [monthFilter, setMonthFilter] = useState(getCurrentMonthISO());
   const [typeFilter, setTypeFilter] = useState<string>("");
@@ -305,7 +306,7 @@ function TransactionsContent() {
 
       {txResult && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="surface-card rounded-[22px] p-4 sm:p-5">
+          <SpotlightCard theme={theme} spotlightColor="#10b981" className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
               Uang Masuk
             </p>
@@ -315,8 +316,8 @@ function TransactionsContent() {
             >
               <AnimatedIDR value={txResult.summary.totalIncome} privacyMode={privacyMode} />
             </p>
-          </div>
-          <div className="surface-card rounded-[22px] p-4 sm:p-5">
+          </SpotlightCard>
+          <SpotlightCard theme={theme} spotlightColor="#ef4444" className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
               Uang Keluar
             </p>
@@ -326,8 +327,8 @@ function TransactionsContent() {
             >
               <AnimatedIDR value={txResult.summary.totalExpense} privacyMode={privacyMode} />
             </p>
-          </div>
-          <div className="surface-card rounded-[22px] p-4 sm:p-5">
+          </SpotlightCard>
+          <SpotlightCard theme={theme} className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
               Selisih Bersih
             </p>
@@ -342,15 +343,15 @@ function TransactionsContent() {
             >
               <AnimatedIDR value={txResult.summary.netCashflow} signed privacyMode={privacyMode} />
             </p>
-          </div>
-          <div className="surface-card rounded-[22px] p-4 sm:p-5">
+          </SpotlightCard>
+          <SpotlightCard theme={theme} className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
               Rasio Tabungan
             </p>
             <p className="mt-1.5 text-lg sm:text-xl font-extrabold tabular-nums-idr">
               {txResult.summary.savingsRatePercent}%
             </p>
-          </div>
+          </SpotlightCard>
         </section>
       )}
 
@@ -431,13 +432,16 @@ function TransactionsContent() {
           {groupedByDate.map(([dateKey, items]) => (
             <section key={dateKey} className="surface-card rounded-[22px] overflow-hidden">
               <div
-                className="px-5 py-3 text-xs font-bold"
+                className="px-5 py-3 flex items-center justify-between gap-2 text-xs font-bold"
                 style={{
                   backgroundColor: "var(--bg-subtle)",
                   color: "var(--text-secondary)",
                 }}
               >
-                {formatDateID(dateKey)}
+                <span>{formatDateID(dateKey)}</span>
+                <span className="sm:hidden text-[11px] font-medium opacity-75">
+                  Geser kiri untuk edit/hapus
+                </span>
               </div>
               <ul className="soft-divide">
                 {items.map((tx) => {
@@ -451,78 +455,106 @@ function TransactionsContent() {
                   const parsedNote = parseQrisNote(tx.note);
                   const txTitle = parsedNote.cleanNote || tx.categoryName || TYPE_LABELS[tx.type];
                   return (
-                    <li
-                      key={tx.id}
-                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <CategoryAvatar
-                          name={tx.categoryName || txTitle}
-                          type={tx.type}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-sm truncate">{txTitle}</span>
-                            <StatusChip tone={isPositive ? "success" : isNeutral ? "neutral" : "danger"}>
-                              {tx.categoryName || TYPE_LABELS[tx.type]}
-                            </StatusChip>
-                            {parsedNote.isQris && <QrisChipBadge />}
-                          </div>
-                          <div
-                            className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            <AccountInlineBadge
-                              bankName={tx.accountBankName}
-                              label={tx.accountName}
-                            />
-                            {tx.destinationAccountName && (
-                              <>
-                                <span aria-hidden="true">-&gt;</span>
-                                <AccountInlineBadge
-                                  bankName={tx.destinationBankName || tx.destinationAccountName}
-                                  label={tx.destinationAccountName}
-                                />
-                              </>
-                            )}
-                            {tx.adminFee > 0 && (
-                              <span>· Biaya admin {formatIDR(tx.adminFee, privacyMode)}</span>
-                            )}
+                    <li key={tx.id}>
+                      <SwipeRow
+                        label={`Transaksi ${txTitle}`}
+                        height="auto"
+                        radius={0}
+                        actionWidth={74}
+                        fullSwipe={false}
+                        rowColor="var(--bg-surface)"
+                        textColor="var(--text-primary)"
+                        actionColor="#dc2626"
+                        drawerColor="#2563eb"
+                        actions={[
+                          {
+                            id: "delete",
+                            label: "Hapus",
+                            color: "#dc2626",
+                            icon: <TrashIcon size={16} />,
+                            dismiss: false,
+                            onSelect: () => void handleDeleteTx(tx.id),
+                          },
+                          {
+                            id: "edit",
+                            label: "Edit",
+                            color: "#2563eb",
+                            icon: <EditIcon size={16} />,
+                            dismiss: false,
+                            onSelect: () => openEditTx(tx),
+                          },
+                        ]}
+                        surfaceClassName="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <CategoryAvatar
+                            name={tx.categoryName || txTitle}
+                            type={tx.type}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm truncate">{txTitle}</span>
+                              <StatusChip tone={isPositive ? "success" : isNeutral ? "neutral" : "danger"}>
+                                {tx.categoryName || TYPE_LABELS[tx.type]}
+                              </StatusChip>
+                              {parsedNote.isQris && <QrisChipBadge />}
+                            </div>
+                            <div
+                              className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              <AccountInlineBadge
+                                bankName={tx.accountBankName}
+                                label={tx.accountName}
+                              />
+                              {tx.destinationAccountName && (
+                                <>
+                                  <span aria-hidden="true">-&gt;</span>
+                                  <AccountInlineBadge
+                                    bankName={tx.destinationBankName || tx.destinationAccountName}
+                                    label={tx.destinationAccountName}
+                                  />
+                                </>
+                              )}
+                              {tx.adminFee > 0 && (
+                                <span>· Biaya admin {formatIDR(tx.adminFee, privacyMode)}</span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3">
-                        <span
-                          className="text-base font-extrabold tabular-nums-idr"
-                          style={{ color: amountColor }}
-                        >
-                          {isNeutral
-                            ? formatIDR(tx.amount, privacyMode)
-                            : formatSignedIDR(isPositive ? tx.amount : -tx.amount, privacyMode)}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditTx(tx)}
-                            aria-label={`Edit transaksi ${txTitle}`}
-                            title="Edit transaksi"
-                            className="btn-icon"
+                        <div className="flex items-center justify-between sm:justify-end gap-3">
+                          <span
+                            className="text-base font-extrabold tabular-nums-idr"
+                            style={{ color: amountColor }}
                           >
-                            <EditIcon size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTx(tx.id)}
-                            aria-label={`Hapus transaksi ${txTitle}`}
-                            title="Hapus transaksi"
-                            className="btn-icon-danger"
-                          >
-                            <TrashIcon size={16} />
-                          </button>
+                            {isNeutral
+                              ? formatIDR(tx.amount, privacyMode)
+                              : formatSignedIDR(isPositive ? tx.amount : -tx.amount, privacyMode)}
+                          </span>
+                          <div className="hidden sm:flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditTx(tx)}
+                              aria-label={`Edit transaksi ${txTitle}`}
+                              title="Edit transaksi"
+                              className="btn-icon"
+                            >
+                              <EditIcon size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTx(tx.id)}
+                              aria-label={`Hapus transaksi ${txTitle}`}
+                              title="Hapus transaksi"
+                              className="btn-icon-danger"
+                            >
+                              <TrashIcon size={16} />
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      </SwipeRow>
                     </li>
                   );
                 })}

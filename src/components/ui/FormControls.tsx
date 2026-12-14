@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { formatIDR, getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
+import { SquishSwitch } from "@/src/components/reactbits";
 import { BankLogoMark } from "./BankLogos";
 import { CategoryAvatar } from "./CategoryAvatar";
 import {
@@ -1225,34 +1226,23 @@ export function FintechSwitch({
   ariaLabel?: string;
   size?: "md" | "sm";
 }) {
-  const trackW = size === "sm" ? "w-9 h-5" : "w-11 h-6";
-  const thumbSize = size === "sm" ? 16 : 20;
-  const travel = size === "sm" ? 16 : 20;
-
   return (
-    <button
+    <SquishSwitch
       id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={ariaLabel}
+      checked={checked}
+      onChange={onChange}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex ${trackW} shrink-0 items-center rounded-full p-0.5 transition-colors duration-200`}
-      style={{
-        backgroundColor: checked ? "var(--brand-primary)" : "var(--border-input)",
-      }}
-    >
-      <motion.span
-        animate={{ x: checked ? travel : 0 }}
-        transition={{ type: "spring", stiffness: 520, damping: 32 }}
-        className="block rounded-full bg-white shadow-sm"
-        style={{
-          width: thumbSize,
-          height: thumbSize,
-        }}
-      />
-    </button>
+      ariaLabel={ariaLabel}
+      width={size === "sm" ? 38 : 46}
+      height={size === "sm" ? 22 : 26}
+      radius={999}
+      trackColor="var(--border-input)"
+      trackOnColor="var(--brand-primary)"
+      thumbColor="#ffffff"
+      thumbOnColor="var(--brand-btn-text)"
+      speed={62}
+      stretch={34}
+    />
   );
 }
 
