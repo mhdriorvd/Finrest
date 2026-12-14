@@ -6,10 +6,10 @@ export interface DefaultCategorySeed {
 }
 
 export const DEFAULT_USER_CATEGORIES: readonly DefaultCategorySeed[] = [
-  { name: "Gaji", type: "income", isEssential: 0, color: "#065F46" },
-  { name: "Bisnis / Freelance", type: "income", isEssential: 0, color: "#047857" },
-  { name: "Bonus & THR", type: "income", isEssential: 0, color: "#0F766E" },
-  { name: "Hasil Investasi", type: "income", isEssential: 0, color: "#15803D" },
+  { name: "Gaji", type: "income", isEssential: 0, color: "#023E8A" },
+  { name: "Bisnis / Freelance", type: "income", isEssential: 0, color: "#0077B6" },
+  { name: "Bonus & THR", type: "income", isEssential: 0, color: "#0096C7" },
+  { name: "Hasil Investasi", type: "income", isEssential: 0, color: "#00B4D8" },
   { name: "Pemasukan Lainnya", type: "income", isEssential: 0, color: "#4B5563" },
 
   { name: "Tempat Tinggal / Kos / KPR", type: "expense", isEssential: 1, color: "#1E40AF" },
@@ -25,6 +25,6 @@ export const DEFAULT_USER_CATEGORIES: readonly DefaultCategorySeed[] = [
   { name: "Belanja Pribadi", type: "expense", isEssential: 0, color: "#BE185D" },
   { name: "Langganan Digital", type: "expense", isEssential: 0, color: "#0E7490" },
   { name: "Biaya Admin Bank", type: "expense", isEssential: 0, color: "#4B5563" },
-  { name: "Donasi & Sosial", type: "expense", isEssential: 0, color: "#047857" },
+  { name: "Donasi & Sosial", type: "expense", isEssential: 0, color: "#0077B6" },
   { name: "Pengeluaran Lainnya", type: "expense", isEssential: 0, color: "#64748B" },
 ];

@@ -113,9 +113,9 @@ const BANK_CARD_THEMES: Array<{ match: RegExp; theme: AtmCardTheme }> = [
 ];
 
 const MASTER_NAVY_THEME: AtmCardTheme = {
-  gradient: "linear-gradient(135deg, #071326 0%, #0E2242 52%, #193A69 100%)",
-  glareColor: "#93C5FD",
-  accentDot: "#60A5FA",
+  gradient: "linear-gradient(135deg, #023E8A 0%, #015A9B 54%, #0077B6 100%)",
+  glareColor: "#90E0EF",
+  accentDot: "#90E0EF",
 };
 
 export function resolveAtmCardTheme(bankName?: string, isMaster = false): AtmCardTheme {
@@ -200,7 +200,7 @@ export function AtmBankCard({
   accountNumber = "",
   holderName,
   balance,
-  balanceLabel = "Saldo Tersedia",
+  balanceLabel = "Available balance",
   badge,
   secondaryPill,
   isMaster = false,
@@ -299,7 +299,7 @@ export function AtmBankCard({
               <button
                 type="button"
                 onClick={onTogglePrivacy}
-                aria-label={privacyMode ? "Tampilkan angka saldo" : "Sembunyikan angka saldo"}
+                aria-label={privacyMode ? "Show balance" : "Hide balance"}
                 className="hero-glass-btn inline-flex h-9 w-9 items-center justify-center rounded-full"
               >
                 {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
@@ -337,18 +337,18 @@ export function AtmBankCard({
               {accountNumber
                 ? formatGroupedAccountNumber(accountNumber, privacyMode)
                 : isMaster
-                  ? "FINREST · MULTI-REKENING"
-                  : "KAS TUNAI"}
+                  ? "FINREST · ALL ACCOUNTS"
+                  : "CASH WALLET"}
             </span>
             {accountNumber.trim() && (
               <button
                 type="button"
                 onClick={handleCopy}
-                aria-label={`Salin nomor rekening ${title}`}
+                aria-label={`Copy account number for ${title}`}
                 className="inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
               >
                 {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
-                <span>{copied ? "Tersalin" : "Salin"}</span>
+                <span>{copied ? "Copied" : "Copy"}</span>
               </button>
             )}
           </div>

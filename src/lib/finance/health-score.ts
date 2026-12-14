@@ -14,6 +14,19 @@ export interface FinancialHealthScoreResult {
   recommendations: string[];
 }
 
+export function formatHealthGradeLabel(grade: FinancialHealthScoreResult["gradeLabel"]): string {
+  switch (grade) {
+    case "Sangat Sehat":
+      return "Excellent";
+    case "Sehat":
+      return "Healthy";
+    case "Cukup Sehat":
+      return "Fair";
+    case "Perlu Perhatian":
+      return "Needs attention";
+  }
+}
+
 export interface BurnRateResult {
   averageMonthlyExpense: number;
   liquidAssets: number;
@@ -69,7 +82,7 @@ export function calculateFinancialHealthScore(input: {
           : "critical";
 
   let budgetScore = 0;
-  let budgetMetric = "Belum diatur";
+  let budgetMetric = "Not set";
   let budgetStatus: HealthPillarScore["status"] = "not_configured";
   let effectiveMaxScore = 100;
 
@@ -80,7 +93,7 @@ export function calculateFinancialHealthScore(input: {
     );
     const adherencePct = Math.round(adherenceRatio * 100);
     budgetScore = Math.round(adherenceRatio * 25);
-    budgetMetric = `${input.withinBudgetCategories}/${input.totalBudgetCategories} kategori (${adherencePct}%)`;
+    budgetMetric = `${input.withinBudgetCategories}/${input.totalBudgetCategories} categories (${adherencePct}%)`;
     budgetStatus = adherencePct >= 85 ? "good" : adherencePct >= 60 ? "warning" : "critical";
   } else {
     // Do not assign a false zero penalty when user has not configured monthly budgets yet.
@@ -103,32 +116,32 @@ export function calculateFinancialHealthScore(input: {
   const pillars: HealthPillarScore[] = [
     {
       key: "savings_rate",
-      label: "Rasio Tabungan",
+      label: "Savings rate",
       score: savingsScore,
       maxScore: 25,
-      metricText: income > 0 ? `${savingsRatePct}% dari pemasukan` : "Belum ada pemasukan bulan ini",
+      metricText: income > 0 ? `${savingsRatePct}% of income` : "No income recorded this month",
       status: savingsStatus,
     },
     {
       key: "dti_ratio",
-      label: "Beban Hutang (DTI)",
+      label: "Debt load (DTI)",
       score: dtiScore,
       maxScore: 25,
-      metricText: `${dtiPct}% terhadap pemasukan`,
+      metricText: `${dtiPct}% of income`,
       status: dtiStatus,
     },
     {
       key: "emergency_fund",
-      label: "Kecukupan Dana Darurat",
+      label: "Emergency fund",
       score: emergencyScore,
       maxScore: 25,
       metricText:
-        input.emergencyTargetAmount > 0 ? `${emergencyPct}% dari target` : "Target belum diatur",
+        input.emergencyTargetAmount > 0 ? `${emergencyPct}% of target` : "Target not set",
       status: emergencyStatus,
     },
     {
       key: "budget_adherence",
-      label: "Kepatuhan Anggaran",
+      label: "Budget adherence",
       score: budgetScore,
       maxScore: 25,
       metricText: budgetMetric,
@@ -139,31 +152,31 @@ export function calculateFinancialHealthScore(input: {
   const recommendations: string[] = [];
   if (dtiPct > 30) {
     recommendations.push(
-      `Porsi cicilan kamu sudah ${dtiPct}% dari pemasukan (aman di bawah 30%). Coba strategi Avalanche di halaman Cicilan buat tekan beban bunga.`
+      `Debt payments take ${dtiPct}% of your income (under 30% is safer). Compare Avalanche payoff options on the Debts page to reduce interest.`
     );
   }
   if (input.emergencyTargetAmount <= 0) {
     recommendations.push(
-      "Atur target Dana Darurat pakai rekening terpisah di halaman Tabungan biar dana cadangan kamu lebih aman."
+      "Set an emergency fund target in a dedicated account on the Savings page so your reserve stays separate from daily spending."
     );
   } else if (emergencyPct < 100) {
     recommendations.push(
-      `Dana Darurat kamu baru terisi ${emergencyPct}%. Prioritaskan transfer rutin ke rekening Dana Darurat lewat Payday Checklist.`
+      `Your emergency fund is at ${emergencyPct}% of target. Schedule recurring transfers through the Payday Split checklist.`
     );
   }
   if (income > 0 && savingsRatePct < 20) {
     recommendations.push(
-      `Rasio tabungan bulan ini ${savingsRatePct}% (target sehat minimal 20%). Cek lagi pengeluaran non-wajib di halaman Budget.`
+      `Your savings rate this month is ${savingsRatePct}% (20% is a solid target). Review discretionary categories on the Budgets page.`
     );
   }
   if (input.totalBudgetCategories === 0) {
     recommendations.push(
-      "Pasang batas budget bulanan per kategori biar ada pengingat otomatis pas pemakaian menyentuh 80%."
+      "Set monthly limits per category on the Budgets page to get an alert once spending hits 80%."
     );
   } else if (input.withinBudgetCategories < input.totalBudgetCategories) {
     const overCount = input.totalBudgetCategories - input.withinBudgetCategories;
     recommendations.push(
-      `Ada ${overCount} kategori budget yang lewat batas bulan ini. Cek lagi pos pengeluaran itu sebelum akhir bulan.`
+      `${overCount} budget ${overCount === 1 ? "category is" : "categories are"} over limit this month. Review those categories before month end.`
     );
   }
 

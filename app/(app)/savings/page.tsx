@@ -96,7 +96,7 @@ export default function SavingsPage() {
       const res = await apiRequest<SavingsApiResponse>(`/api/savings?${qs.toString()}`);
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat pos tabungan.");
+      setError(err instanceof Error ? err.message : "Could not load savings goals.");
     } finally {
       setLoading(false);
     }
@@ -117,7 +117,7 @@ export default function SavingsPage() {
     setPriority(preset?.type === "emergency" ? "high" : "medium");
     setCreateNewAccount(avail.length === 0);
     setSelectedAccountId(avail[0]?.id ?? "");
-    setNewAccName(preset?.name ? `Rekening ${preset.name}` : "");
+    setNewAccName(preset?.name ? `${preset.name} Account` : "");
     setNewAccBank("Bank Jago");
     setNewAccNumber("");
     setNewAccBalance("0");
@@ -131,7 +131,7 @@ export default function SavingsPage() {
     setContribSourceId(otherAcc?.id ?? "");
     setContribAmount(goal.allocationMode === "fixed" && goal.allocationValue > 0 ? String(goal.allocationValue) : "500000");
     setContribDate(getTodayISO());
-    setContribNote(`Setor rutin ${goal.name}`);
+    setContribNote(`Deposit to ${goal.name}`);
   }
 
   async function handleSaveGoal(e: FormEvent) {
@@ -149,12 +149,12 @@ export default function SavingsPage() {
             allocationValue: Math.max(0, Math.round(Number(allocationValue) || 0)),
             priority,
             newAccount: {
-              name: newAccName || `Tabungan ${goalName}`,
+              name: newAccName || `${goalName} Savings`,
               bankName: newAccBank,
               accountNumber: newAccNumber,
               accountHolder: "",
               initialBalance: Math.max(0, Math.round(Number(newAccBalance) || 0)),
-              color: goalType === "emergency" ? "#065F46" : "#0F766E",
+              color: goalType === "emergency" ? "#023E8A" : "#0096C7",
             },
           }
         : {
@@ -175,7 +175,7 @@ export default function SavingsPage() {
       setFormOpen(false);
       await loadData();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal membuat pos tabungan.");
+      setFormError(err instanceof Error ? err.message : "Could not create savings goal.");
     } finally {
       setSaving(false);
     }
@@ -199,7 +199,7 @@ export default function SavingsPage() {
       setContribGoal(null);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Setoran gagal dicatat.");
+      setError(err instanceof Error ? err.message : "Could not record deposit.");
     } finally {
       setContribSaving(false);
     }
@@ -213,55 +213,57 @@ export default function SavingsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tabungan 1-ke-1 &amp; Dana Darurat</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Dedicated Savings &amp; Emergency Fund</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Setiap pos tabungan punya 1 nomor rekening terpisah biar uang target kamu gak kecampur buat jajan.
+            Each savings goal links to its own bank account so target money stays separate from daily spending.
           </p>
         </div>
         <button type="button" onClick={() => openCreateGoal()} className="btn-primary rounded-full px-5">
           <PlusIcon size={17} />
-          <span>Buat Pos Tabungan</span>
+          <span>Create Savings Goal</span>
         </button>
       </div>
 
       <GlareHover
         className="hero-navy-card rounded-[26px] p-6 sm:p-7"
-        glareColor="#93c5fd"
-        glareOpacity={0.18}
+        glareColor="#90e0ef"
+        glareOpacity={0.2}
         variant="sheen"
         mode="hover"
         transitionDuration={750}
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <p className="text-xs font-semibold text-white/80">Total Tabungan Terkumpul</p>
+            <p className="text-xs font-semibold text-white/80">Total Saved</p>
             <p className="mt-1 text-2xl sm:text-3xl font-extrabold tabular-nums-idr">
               <AnimatedIDR value={totalSaved} privacyMode={privacyMode} />
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-white/80">Total Target Seluruh Pos</p>
+            <p className="text-xs font-semibold text-white/80">Combined Targets</p>
             <p className="mt-1 text-2xl font-extrabold tabular-nums-idr">
               <AnimatedIDR value={totalTarget} privacyMode={privacyMode} />
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-white/80">Pos Tabungan Aktif (1-ke-1)</p>
-            <p className="mt-1 text-2xl font-extrabold">{data?.goals.length ?? 0} rekening khusus</p>
+            <p className="text-xs font-semibold text-white/80">Active Goals (1-to-1)</p>
+            <p className="mt-1 text-2xl font-extrabold">
+              {data?.goals.length ?? 0} dedicated {(data?.goals.length ?? 0) === 1 ? "account" : "accounts"}
+            </p>
           </div>
         </div>
       </GlareHover>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi muat pos tabungan dan hitung Dana Darurat..." />}
+      {loading && <LoadingPanel label="Loading savings goals and emergency fund target..." />}
 
       {!loading && data && (
         <>
           {data.goals.length === 0 ? (
             <EmptyState
-              title="Belum ada pos tabungan 1-ke-1"
-              description="Bikin pos seperti Dana Darurat, DP Rumah, atau Liburan lalu sambungin ke nomor rekening khusus masing-masing."
-              actionLabel="Buat Pos Tabungan Pertama"
+              title="No dedicated savings goals yet"
+              description="Create goals like Emergency Fund, Home Down Payment, or Travel and link each one to its own bank account."
+              actionLabel="Create first goal"
               onAction={() => openCreateGoal()}
             />
           ) : (
@@ -270,14 +272,14 @@ export default function SavingsPage() {
                 <SpotlightCard
                   key={goal.id}
                   theme={theme}
-                  spotlightColor={goal.goalType === "emergency" ? (theme === "dark" ? "#60a5fa" : "#2563eb") : "#0ea5e9"}
+                  spotlightColor={goal.goalType === "emergency" ? (theme === "dark" ? "#90e0ef" : "#0096c7") : "#0077b6"}
                   className="rounded-[22px] p-5 sm:p-6 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <BankMonogramBadge
                         bankName={goal.bankName}
-                        color={goal.goalType === "emergency" ? "#065F46" : "#0F766E"}
+                        color={goal.goalType === "emergency" ? "#023E8A" : "#0096C7"}
                       />
                       <div className="min-w-0">
                         <h2 className="text-base font-bold truncate">{goal.name}</h2>
@@ -289,22 +291,22 @@ export default function SavingsPage() {
                     <StatusChip tone={goal.goalType === "emergency" || goal.progress.progressPercent >= 100 ? "success" : "neutral"}>
                       {goal.progress.progressPercent >= 100 ? (
                         <ShinyText
-                          text="Target Tercapai"
-                          color={theme === "dark" ? "#6ee7b7" : "#065f46"}
+                          text="Goal Reached"
+                          color={theme === "dark" ? "#90e0ef" : "#023e8a"}
                           shineColor="#ffffff"
                           speed={2.4}
                           delay={1.8}
                         />
                       ) : goal.goalType === "emergency" ? (
                         <ShinyText
-                          text="Dana Darurat"
-                          color={theme === "dark" ? "#6ee7b7" : "#065f46"}
+                          text="Emergency Fund"
+                          color={theme === "dark" ? "#90e0ef" : "#023e8a"}
                           shineColor="#ffffff"
                           speed={2.6}
                           delay={2.2}
                         />
                       ) : (
-                        `Prioritas ${goal.priority === "high" ? "tinggi" : goal.priority === "low" ? "rendah" : "sedang"}`
+                        `${goal.priority === "high" ? "High" : goal.priority === "low" ? "Low" : "Medium"} priority`
                       )}
                     </StatusChip>
                   </div>
@@ -314,7 +316,7 @@ export default function SavingsPage() {
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
                     <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-secondary)" }}>
-                      Nomor rekening tujuan (1-ke-1):
+                      Destination account (1-to-1):
                     </p>
                     <CopyAccountNumber
                       accountNumber={goal.accountNumber}
@@ -336,12 +338,12 @@ export default function SavingsPage() {
 
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-secondary)" }}>
                     <span>
-                      Sisa target: {formatIDR(goal.progress.remainingAmount, privacyMode)}
+                      Remaining: {formatIDR(goal.progress.remainingAmount, privacyMode)}
                     </span>
-                    {goal.targetDate && <span>Target: {formatDateID(goal.targetDate)}</span>}
+                    {goal.targetDate && <span>Target date: {formatDateID(goal.targetDate)}</span>}
                     {goal.progress.requiredMonthlyContribution !== null && (
                       <span>
-                        Butuh {formatIDR(goal.progress.requiredMonthlyContribution, privacyMode)}/bln
+                        Needs {formatIDR(goal.progress.requiredMonthlyContribution, privacyMode)}/mo
                       </span>
                     )}
                   </div>
@@ -353,7 +355,7 @@ export default function SavingsPage() {
                       disabled={data.accounts.length < 2}
                       className="btn-primary rounded-full px-5 text-sm"
                     >
-                      Setor ke Rekening Ini
+                      Transfer to Goal
                     </button>
                   </div>
                 </SpotlightCard>
@@ -365,28 +367,28 @@ export default function SavingsPage() {
             <BorderGlow
               borderRadius={22}
               isLight={theme === "light"}
-              backgroundColor={theme === "dark" ? "#101726" : "#ffffff"}
-              colors={["#2563eb", "#60a5fa", "#0ea5e9"]}
-              glowColor="217 91 60"
+              backgroundColor={theme === "dark" ? "#0b172a" : "#ffffff"}
+              colors={["#023e8a", "#0096c7", "#90e0ef"]}
+              glowColor="195 100 45"
               glowIntensity={theme === "dark" ? 0.72 : 0.36}
               fillOpacity={theme === "dark" ? 0.2 : 0.1}
               contentClassName="p-5 sm:p-6 space-y-4"
               animated
             >
               <div>
-                <h2 className="text-lg font-bold">Kalkulator Dana Darurat</h2>
+                <h2 className="text-lg font-bold">Emergency Fund Calculator</h2>
                 <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                  Profil kamu: {EMERGENCY_FUND_PROFILES[data.emergency.dependentStatus].label}.
+                  Your profile: {EMERGENCY_FUND_PROFILES[data.emergency.dependentStatus].label}.
                   {data.emergency.historyMonthsCount > 0
-                    ? ` Rata-rata pengeluaran wajib dari ${data.emergency.historyMonthsCount} bulan terakhir: ${formatIDR(data.emergency.estimatedFromHistory, privacyMode)}.`
-                    : " Belum ada riwayat pengeluaran wajib; isi estimasi manual di bawah."}
+                    ? ` Average essential spending over the last ${data.emergency.historyMonthsCount} months: ${formatIDR(data.emergency.estimatedFromHistory, privacyMode)}.`
+                    : " No essential spending history yet; enter an estimate below."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="ef-monthly" className="field-label">
-                    Pengeluaran wajib / bulan (IDR)
+                    Monthly essential costs (IDR)
                   </label>
                   <IDRInput
                     id="ef-monthly"
@@ -397,7 +399,7 @@ export default function SavingsPage() {
                 </div>
                 <div>
                   <label htmlFor="ef-months" className="field-label">
-                    Pengali bulan (3 - 12 bulan)
+                    Target months (3 to 12)
                   </label>
                   <input
                     id="ef-months"
@@ -417,16 +419,16 @@ export default function SavingsPage() {
                 style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
               >
                 <p>
-                  Target ideal ({data.emergency.calculation.targetMonths}x):{" "}
+                  Recommended target ({data.emergency.calculation.targetMonths}x):{" "}
                   <strong>{formatIDR(data.emergency.calculation.recommendedTarget, privacyMode)}</strong>
                 </p>
                 <p>
-                  Terkumpul saat ini:{" "}
+                  Saved so far:{" "}
                   <strong>{formatIDR(data.emergency.calculation.currentEmergencyBalance, privacyMode)}</strong>{" "}
-                  ({data.emergency.calculation.coverageMonths} bulan)
+                  ({data.emergency.calculation.coverageMonths} months)
                 </p>
                 <p>
-                  Kekurangan: <strong>{formatIDR(data.emergency.calculation.shortfall, privacyMode)}</strong>
+                  Remaining gap: <strong>{formatIDR(data.emergency.calculation.shortfall, privacyMode)}</strong>
                 </p>
               </div>
 
@@ -435,28 +437,28 @@ export default function SavingsPage() {
                   type="button"
                   onClick={() =>
                     openCreateGoal({
-                      name: "Dana Darurat",
+                      name: "Emergency Fund",
                       type: "emergency",
                       target: data.emergency.calculation.recommendedTarget,
                     })
                   }
                   className="btn-primary w-full rounded-full"
                 >
-                  Terapkan sebagai Pos Dana Darurat (1-ke-1)
+                  Apply as Dedicated Emergency Fund Goal
                 </button>
               )}
             </BorderGlow>
 
             <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div>
-                <h2 className="text-lg font-bold">Simulasi Alokasi 50 / 30 / 20</h2>
+                <h2 className="text-lg font-bold">50 / 30 / 20 Budget Simulator</h2>
                 <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                  Cek pembagian gaji bulanan kamu buat Kebutuhan Wajib (50%), Keinginan (30%), serta Tabungan &amp; Cicilan (20%).
+                  See how a monthly paycheck splits across essentials (50%), wants (30%), and savings or debt (20%).
                 </p>
               </div>
               <div>
                 <label htmlFor="rule-income" className="field-label">
-                  Simulasi pemasukan bulanan (IDR)
+                  Monthly income estimate (IDR)
                 </label>
                 <IDRInput
                   id="rule-income"
@@ -468,13 +470,13 @@ export default function SavingsPage() {
               <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums-idr">
                 <div className="rounded-xl p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
                   <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                    50% Wajib
+                    50% Needs
                   </p>
                   <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.needs, privacyMode)}</p>
                 </div>
                 <div className="rounded-xl p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
                   <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                    30% Keinginan
+                    30% Wants
                   </p>
                   <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.wants, privacyMode)}</p>
                 </div>
@@ -482,7 +484,7 @@ export default function SavingsPage() {
                   className="rounded-xl p-3"
                   style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
                 >
-                  <p className="text-xs font-semibold">20% Tabungan/Hutang</p>
+                  <p className="text-xs font-semibold">20% Savings/Debt</p>
                   <p className="mt-1 text-sm font-extrabold">
                     {formatIDR(rule503020.savingsAndDebt, privacyMode)}
                   </p>
@@ -495,8 +497,8 @@ export default function SavingsPage() {
 
       <Modal
         open={formOpen}
-        title="Buat Pos Tabungan 1-ke-1"
-        description="Aturan 1-ke-1: setiap pos tabungan aktif harus pakai 1 nomor rekening sendiri."
+        title="Create Dedicated Savings Goal"
+        description="1-to-1 rule: each active savings goal uses its own bank account."
         onClose={() => setFormOpen(false)}
       >
         {formError && (
@@ -512,12 +514,12 @@ export default function SavingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="sg-name" className="field-label">
-                Nama pos tabungan
+                Goal name
               </label>
               <input
                 id="sg-name"
                 required
-                placeholder="Mis. Dana Darurat atau DP Rumah"
+                placeholder="e.g. Emergency Fund or Home Deposit"
                 value={goalName}
                 onChange={(e) => setGoalName(e.target.value)}
                 className="control-input"
@@ -525,17 +527,17 @@ export default function SavingsPage() {
             </div>
             <div>
               <label htmlFor="sg-type" className="field-label">
-                Jenis pos
+                Goal type
               </label>
               <FintechSelect
                 id="sg-type"
-                ariaLabel="Jenis pos tabungan"
+                ariaLabel="Goal type"
                 value={goalType}
                 onChange={(v) => setGoalType(v as "emergency" | "general")}
                 searchable={false}
                 options={[
-                  { value: "general", label: "Tujuan Umum" },
-                  { value: "emergency", label: "Dana Darurat" },
+                  { value: "general", label: "General Goal" },
+                  { value: "emergency", label: "Emergency Fund" },
                 ]}
               />
             </div>
@@ -544,7 +546,7 @@ export default function SavingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="sg-target" className="field-label">
-                Target nominal (IDR)
+                Target amount (IDR)
               </label>
               <IDRInput
                 id="sg-target"
@@ -556,13 +558,13 @@ export default function SavingsPage() {
             </div>
             <div>
               <label htmlFor="sg-date" className="field-label">
-                Tanggal target (opsional)
+                Target date (optional)
               </label>
               <FintechDatePicker
                 id="sg-date"
-                ariaLabel="Tanggal target tabungan"
+                ariaLabel="Savings target date"
                 clearable
-                placeholder="Opsional"
+                placeholder="Optional"
                 value={targetDate}
                 onChange={setTargetDate}
               />
@@ -572,26 +574,26 @@ export default function SavingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label htmlFor="sg-mode" className="field-label">
-                Mode setoran
+                Deposit mode
               </label>
               <FintechSelect
                 id="sg-mode"
-                ariaLabel="Mode setoran"
+                ariaLabel="Deposit mode"
                 value={allocationMode}
                 onChange={(v) =>
                   setAllocationMode(v as "percentage" | "fixed" | "target_based")
                 }
                 searchable={false}
                 options={[
-                  { value: "fixed", label: "Nominal Tetap", description: "Pay Yourself First" },
-                  { value: "percentage", label: "Persentase (%)", description: "Porsi dari gaji" },
-                  { value: "target_based", label: "Target-Based", description: "Hitung dari tenggat" },
+                  { value: "fixed", label: "Fixed Amount", description: "Pay yourself first" },
+                  { value: "percentage", label: "Percentage (%)", description: "Share of income" },
+                  { value: "target_based", label: "Target-Based", description: "Based on target date" },
                 ]}
               />
             </div>
             <div>
               <label htmlFor="sg-val" className="field-label">
-                {allocationMode === "percentage" ? "Persentase (%)" : "Setoran / bln (IDR)"}
+                {allocationMode === "percentage" ? "Percentage (%)" : "Monthly deposit (IDR)"}
               </label>
               {allocationMode === "percentage" ? (
                 <input
@@ -614,18 +616,18 @@ export default function SavingsPage() {
             </div>
             <div>
               <label htmlFor="sg-prio" className="field-label">
-                Prioritas
+                Priority
               </label>
               <FintechSelect
                 id="sg-prio"
-                ariaLabel="Prioritas pos tabungan"
+                ariaLabel="Savings goal priority"
                 value={priority}
                 onChange={(v) => setPriority(v as "high" | "medium" | "low")}
                 searchable={false}
                 options={[
-                  { value: "high", label: "Tinggi" },
-                  { value: "medium", label: "Sedang" },
-                  { value: "low", label: "Rendah" },
+                  { value: "high", label: "High" },
+                  { value: "medium", label: "Medium" },
+                  { value: "low", label: "Low" },
                 ]}
               />
             </div>
@@ -647,10 +649,10 @@ export default function SavingsPage() {
                 setCreateNewAccount(v === "new");
               }}
               options={[
-                { value: "new", label: "Buat Rekening Baru", tone: "brand" },
+                { value: "new", label: "Create New Account", tone: "brand" },
                 {
                   value: "existing",
-                  label: `Rekening Kosong (${data?.availableAccounts.length ?? 0})`,
+                  label: `Unused Accounts (${data?.availableAccounts.length ?? 0})`,
                   tone: "brand",
                 },
               ]}
@@ -660,19 +662,19 @@ export default function SavingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="new-acc-name" className="field-label">
-                    Label rekening baru
+                    New account label
                   </label>
                   <input
                     id="new-acc-name"
                     required
-                    placeholder="Mis. Jago DP Rumah"
+                    placeholder="e.g. Jago Home Deposit"
                     value={newAccName}
                     onChange={(e) => setNewAccName(e.target.value)}
                     className="control-input"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="field-label">Pilih cepat bank tabungan</span>
+                  <span className="field-label">Quick bank pick</span>
                   <div className="flex flex-wrap gap-1.5">
                     {["Bank Jago", "SeaBank", "Blu by BCA Digital", "BCA", "Mandiri", "BSI", "Superbank"].map(
                       (b) => {
@@ -701,7 +703,7 @@ export default function SavingsPage() {
                 </div>
                 <div>
                   <label htmlFor="new-acc-bank" className="field-label">
-                    Nama bank / e-wallet
+                    Bank or e-wallet name
                   </label>
                   <input
                     id="new-acc-bank"
@@ -713,13 +715,13 @@ export default function SavingsPage() {
                 </div>
                 <div>
                   <label htmlFor="new-acc-num" className="field-label">
-                    Nomor rekening khusus (wajib)
+                    Dedicated account number (required)
                   </label>
                   <input
                     id="new-acc-num"
                     required
                     minLength={4}
-                    placeholder="Mis. 1029000888"
+                    placeholder="e.g. 1029000888"
                     value={newAccNumber}
                     onChange={(e) => setNewAccNumber(e.target.value)}
                     className="control-input font-mono-account"
@@ -727,7 +729,7 @@ export default function SavingsPage() {
                 </div>
                 <div>
                   <label htmlFor="new-acc-bal" className="field-label">
-                    Saldo awal saat ini (IDR)
+                    Current balance (IDR)
                   </label>
                   <IDRInput
                     id="new-acc-bal"
@@ -740,15 +742,15 @@ export default function SavingsPage() {
             ) : (
               <div>
                 <label htmlFor="sg-acc" className="field-label">
-                  Pilih rekening khusus yang belum terpakai
+                  Choose an unused dedicated account
                 </label>
                 <FintechSelect
                   id="sg-acc"
-                  ariaLabel="Pilih rekening khusus"
+                  ariaLabel="Choose dedicated account"
                   value={selectedAccountId}
                   onChange={setSelectedAccountId}
                   options={buildAccountOptions(data?.availableAccounts ?? [], { privacyMode })}
-                  searchPlaceholder="Cari rekening..."
+                  searchPlaceholder="Search accounts..."
                 />
               </div>
             )}
@@ -759,10 +761,10 @@ export default function SavingsPage() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full px-5">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
-              {saving ? "Menyimpan..." : "Simpan Pos Tabungan"}
+              {saving ? "Saving..." : "Save Savings Goal"}
             </button>
           </div>
         </form>
@@ -770,8 +772,8 @@ export default function SavingsPage() {
 
       <Modal
         open={Boolean(contribGoal)}
-        title={`Setor ke ${contribGoal?.name ?? ""}`}
-        description={`Rekening tujuan: ${contribGoal?.bankName ?? ""} · ${contribGoal?.accountNumber ?? ""}`}
+        title={`Transfer to ${contribGoal?.name ?? ""}`}
+        description={`Destination: ${contribGoal?.bankName ?? ""} · ${contribGoal?.accountNumber ?? ""}`}
         onClose={() => setContribGoal(null)}
       >
         <form onSubmit={handleContribute} className="space-y-4">
@@ -789,7 +791,7 @@ export default function SavingsPage() {
                 {srcAcc ? (
                   <AccountInlineBadge bankName={srcAcc.bankName} label={srcAcc.name} />
                 ) : (
-                  <span style={{ color: "var(--text-secondary)" }}>Pilih sumber</span>
+                  <span style={{ color: "var(--text-secondary)" }}>Choose source</span>
                 )}
                 <span className="font-bold" style={{ color: "var(--brand-primary)" }}>
                   -&gt;
@@ -803,23 +805,23 @@ export default function SavingsPage() {
           })()}
           <div>
             <label htmlFor="c-src" className="field-label">
-              Dari rekening sumber
+              From source account
             </label>
             <FintechSelect
               id="c-src"
-              ariaLabel="Dari rekening sumber"
+              ariaLabel="From source account"
               value={contribSourceId}
               onChange={setContribSourceId}
               options={buildAccountOptions(data?.accounts ?? [], {
                 privacyMode,
                 excludeId: contribGoal?.accountId,
               })}
-              searchPlaceholder="Cari rekening sumber..."
+              searchPlaceholder="Search source account..."
             />
           </div>
           <div>
             <label htmlFor="c-amt" className="field-label">
-              Nominal setoran (IDR)
+              Deposit amount (IDR)
             </label>
             <IDRInput
               id="c-amt"
@@ -834,23 +836,23 @@ export default function SavingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="c-date" className="field-label">
-                Tanggal transfer
+                Transfer date
               </label>
               <FintechDatePicker
                 id="c-date"
-                ariaLabel="Tanggal transfer"
+                ariaLabel="Transfer date"
                 value={contribDate}
                 onChange={setContribDate}
               />
             </div>
             <div>
               <label htmlFor="c-note" className="field-label">
-                Catatan
+                Note
               </label>
               <input
                 id="c-note"
                 value={contribNote}
-                placeholder="Mis. Setoran rutin bulanan"
+                placeholder="e.g. Monthly savings transfer"
                 onChange={(e) => setContribNote(e.target.value)}
                 className="control-input"
               />
@@ -861,10 +863,10 @@ export default function SavingsPage() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button type="button" onClick={() => setContribGoal(null)} className="btn-secondary rounded-full px-5">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={contribSaving} className="btn-primary rounded-full px-6">
-              {contribSaving ? "Memproses..." : "Catat Setoran"}
+              {contribSaving ? "Recording..." : "Record Transfer"}
             </button>
           </div>
         </form>

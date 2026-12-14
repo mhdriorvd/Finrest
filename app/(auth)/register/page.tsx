@@ -29,7 +29,7 @@ export default function RegisterPage() {
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Pendaftaran gagal.");
+      setError(err instanceof Error ? err.message : "Could not create your account. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -48,7 +48,7 @@ export default function RegisterPage() {
             color: "var(--text-primary)",
           }}
         >
-          Masuk
+          Log in
         </Link>
       </header>
 
@@ -70,16 +70,16 @@ export default function RegisterPage() {
                 className="text-xs font-bold uppercase tracking-[0.08em]"
                 style={{ color: "var(--brand-accent)" }}
               >
-                Mulai Gratis
+                New account
               </p>
               <h1
                 className="mt-1.5 text-2xl sm:text-[1.85rem] font-extrabold tracking-tight"
                 style={{ color: "var(--text-primary)" }}
               >
-                Buat akun Finrest
+                Create your Finrest account
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Data tiap akun tersimpan terpisah, jadi privasi finansial kamu tetap aman.
+                Each account keeps its own isolated data, so your balances stay private.
               </p>
 
               {error && (
@@ -98,14 +98,14 @@ export default function RegisterPage() {
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="reg-name" className="field-label">
-                    Nama panggilan
+                    Display name
                   </label>
                   <input
                     id="reg-name"
                     type="text"
                     required
                     minLength={2}
-                    placeholder="Misal: Rian"
+                    placeholder="For example: Rio"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     className="control-input"
@@ -121,7 +121,7 @@ export default function RegisterPage() {
                     type="email"
                     required
                     autoComplete="email"
-                    placeholder="nama@email.com"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="control-input"
@@ -130,14 +130,14 @@ export default function RegisterPage() {
 
                 <div>
                   <label htmlFor="reg-password" className="field-label">
-                    Kata sandi (minimal 8 karakter)
+                    Password (at least 8 characters)
                   </label>
                   <PasswordInput
                     id="reg-password"
                     required
                     minLength={8}
                     autoComplete="new-password"
-                    placeholder="Buat kata sandi kuat"
+                    placeholder="Choose a strong password"
                     value={password}
                     onChange={setPassword}
                   />
@@ -148,18 +148,18 @@ export default function RegisterPage() {
                   disabled={submitting}
                   className="btn-primary w-full rounded-full mt-2 min-h-[48px] text-[15px]"
                 >
-                  {submitting ? "Lagi bikin akun..." : "Mulai Sekarang →"}
+                  {submitting ? "Creating account..." : "Create account"}
                 </button>
               </form>
 
               <p className="mt-6 text-center text-sm" style={{ color: "var(--text-secondary)" }}>
-                Sudah punya akun?{" "}
+                Already have an account?{" "}
                 <Link
                   href="/login"
                   className="font-bold hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
-                  Masuk di sini
+                  Log in
                 </Link>
               </p>
             </div>
@@ -168,7 +168,7 @@ export default function RegisterPage() {
       </main>
 
       <footer className="max-w-5xl w-full mx-auto text-center text-xs" style={{ color: "var(--text-secondary)" }}>
-        Data kamu tersimpan terpisah per akun di Cloudflare D1.
+        Your financial records are stored per account in Cloudflare D1.
       </footer>
     </div>
   );

@@ -28,7 +28,7 @@ export default function LoginPage() {
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal masuk ke akun.");
+      setError(err instanceof Error ? err.message : "Could not sign in. Check your email and password.");
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +47,7 @@ export default function LoginPage() {
             color: "var(--text-primary)",
           }}
         >
-          Buat Akun
+          Create account
         </Link>
       </header>
 
@@ -74,16 +74,16 @@ export default function LoginPage() {
                 className="text-xs font-bold uppercase tracking-[0.08em]"
                 style={{ color: "var(--brand-accent)" }}
               >
-                Selamat Datang Kembali
+                Welcome back
               </p>
               <h1
                 className="mt-1.5 text-2xl sm:text-[1.85rem] font-extrabold tracking-tight"
                 style={{ color: "var(--text-primary)" }}
               >
-                Masuk ke Finrest
+                Log in to Finrest
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Lanjut pantau cashflow, kartu rekening, dan target tabungan kamu.
+                Check your cashflow, bank card balances, and savings goals.
               </p>
 
               {error && (
@@ -109,7 +109,7 @@ export default function LoginPage() {
                     type="email"
                     required
                     autoComplete="email"
-                    placeholder="nama@email.com"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="control-input"
@@ -123,21 +123,21 @@ export default function LoginPage() {
                       className="text-[13px] font-semibold"
                       style={{ color: "var(--text-primary)" }}
                     >
-                      Kata sandi
+                      Password
                     </label>
                     <Link
                       href="/reset-password"
                       className="text-xs font-semibold hover:underline"
                       style={{ color: "var(--brand-accent)" }}
                     >
-                      Lupa password?
+                      Forgot password?
                     </Link>
                   </div>
                   <PasswordInput
                     id="login-password"
                     required
                     autoComplete="current-password"
-                    placeholder="Masukkan kata sandi"
+                    placeholder="Enter your password"
                     value={password}
                     onChange={setPassword}
                   />
@@ -148,18 +148,18 @@ export default function LoginPage() {
                   disabled={submitting}
                   className="btn-primary w-full rounded-full mt-2 min-h-[48px] text-[15px]"
                 >
-                  {submitting ? "Lagi ngecek akun..." : "Masuk Sekarang →"}
+                  {submitting ? "Signing in..." : "Log in"}
                 </button>
               </form>
 
               <p className="mt-6 text-center text-sm" style={{ color: "var(--text-secondary)" }}>
-                Belum punya akun?{" "}
+                New to Finrest?{" "}
                 <Link
                   href="/register"
                   className="font-bold hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
-                  Buat akun baru
+                  Create an account
                 </Link>
               </p>
             </div>
@@ -168,7 +168,7 @@ export default function LoginPage() {
       </main>
 
       <footer className="max-w-5xl w-full mx-auto text-center text-xs" style={{ color: "var(--text-secondary)" }}>
-        Finrest tidak pernah meminta PIN, password mobile banking, CVV, atau kode OTP bank kamu.
+        Finrest never asks for your bank PIN, mobile banking password, CVV, or OTP codes.
       </footer>
     </div>
   );

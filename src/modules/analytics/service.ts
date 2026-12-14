@@ -72,7 +72,7 @@ function buildMonthSeries(endMonth: string, count: number): string[] {
 function shortMonthLabel(ym: string): string {
   const [y, m] = ym.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, 1));
-  return new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" }).format(dt);
+  return new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(dt);
 }
 
 export async function getAnalyticsOverview(
@@ -120,7 +120,7 @@ export async function getAnalyticsOverview(
       .prepare(
         `SELECT
            COALESCE(t.category_id, 'uncategorized') AS cat_id,
-           COALESCE(c.name, 'Lainnya') AS cat_name,
+           COALESCE(c.name, 'Other') AS cat_name,
            COALESCE(c.color, '#64748B') AS cat_color,
            substr(t.date, 1, 7) AS ym,
            SUM(t.amount + t.admin_fee) AS total

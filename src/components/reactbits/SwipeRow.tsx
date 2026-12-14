@@ -9,7 +9,7 @@ const DECEL = 0.998;
 const VMAX = 1500;
 const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 const SPRING_UI = { type: 'spring' as const, duration: 0.3, bounce: 0 };
-const DEFAULT_ACTIONS: SwipeAction[] = [{ id: 'delete', label: 'Hapus', dismiss: true }];
+const DEFAULT_ACTIONS: SwipeAction[] = [{ id: 'delete', label: 'Delete', dismiss: true }];
 
 function DefaultTrashGlyph() {
   return (
@@ -117,7 +117,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
   children,
   actions = DEFAULT_ACTIONS,
   actionColor = '#dc2626',
-  drawerColor = '#065f46',
+  drawerColor = '#0096c7',
   rowColor = 'var(--bg-surface)',
   textColor = 'var(--text-primary)',
   height = 'auto',
@@ -440,7 +440,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
             <button
               key={a.id}
               type="button"
-              className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 p-0 [font:inherit] outline-none select-none [width:var(--sr-a)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
+              className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 p-0 [font:inherit] outline-none focus-visible:[outline:2px_solid_currentColor] focus-visible:outline-offset-[-3px] select-none [width:var(--sr-a)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
               onClick={e => act(a, e)}
               style={
                 s < 0
@@ -461,7 +461,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
             >
               <motion.button
                 type="button"
-                className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 bg-transparent p-0 [font:inherit] outline-none select-none [width:var(--sr-a)] [color:var(--sr-on-action)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] group-data-[direction=left]:left-0 group-data-[direction=right]:right-0 after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
+                className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 bg-transparent p-0 [font:inherit] outline-none focus-visible:[outline:2px_solid_currentColor] focus-visible:outline-offset-[-3px] select-none [width:var(--sr-a)] [color:var(--sr-on-action)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] group-data-[direction=left]:left-0 group-data-[direction=right]:right-0 after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
                 style={{ transform: glyphXf }}
                 onClick={e => act(primary, e)}
               >
@@ -482,7 +482,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
           {children}
           <button
             type="button"
-            className="absolute top-1/2 m-0 h-px w-px overflow-hidden border-0 bg-transparent p-0 [font:inherit] outline-none [clip-path:inset(50%)] [color:var(--sr-text)] group-data-[direction=left]:right-3 group-data-[direction=right]:left-3 focus-visible:h-6 focus-visible:w-auto focus-visible:-translate-y-1/2 focus-visible:overflow-visible focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:text-xs focus-visible:whitespace-nowrap focus-visible:[clip-path:none] focus-visible:[background:color-mix(in_srgb,var(--sr-text)_12%,transparent)]"
+            className="absolute top-1/2 m-0 h-px w-px overflow-hidden border-0 bg-transparent p-0 [font:inherit] outline-none [clip-path:inset(50%)] [color:var(--sr-text)] group-data-[direction=left]:right-3 group-data-[direction=right]:left-3 focus-visible:h-6 focus-visible:w-auto focus-visible:-translate-y-1/2 focus-visible:overflow-visible focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:text-xs focus-visible:whitespace-nowrap focus-visible:[clip-path:none] focus-visible:[background:color-mix(in_srgb,var(--sr-text)_12%,transparent)] focus-visible:[outline:2px_solid_var(--brand-focus)] focus-visible:outline-offset-2"
             tabIndex={disabled ? -1 : 0}
             aria-expanded={open}
             aria-controls={railId}
@@ -490,7 +490,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
             onKeyDown={onToggleKey}
             onClick={onToggleClick}
           >
-            {n} aksi
+            {n === 1 ? '1 action' : `${n} actions`}
           </button>
         </motion.div>
       </div>

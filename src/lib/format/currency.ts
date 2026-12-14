@@ -38,7 +38,7 @@ export function formatNumberID(value: number): string {
 export function maskAccountNumber(accountNumber: string, privacyMode = false): string {
   const cleaned = accountNumber.trim();
   if (!cleaned) {
-    return "Tanpa nomor rekening";
+    return "No account number";
   }
   if (!privacyMode) {
     return cleaned;
@@ -55,9 +55,9 @@ export function formatDateID(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const date = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
+  return new Intl.DateTimeFormat("en-US", {
     month: "short",
+    day: "numeric",
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
@@ -67,7 +67,7 @@ export function formatMonthLabelID(monthStr: string): string {
   const [y, m] = monthStr.split("-").map(Number);
   if (!y || !m) return monthStr;
   const date = new Date(Date.UTC(y, m - 1, 1));
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-US", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

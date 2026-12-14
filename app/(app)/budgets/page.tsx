@@ -65,7 +65,7 @@ export default function BudgetsPage() {
       setData(budgetRes);
       setCategories(catRes.categories.filter((c) => c.type === "expense"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat anggaran.");
+      setError(err instanceof Error ? err.message : "Could not load budgets.");
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export default function BudgetsPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan batas anggaran.");
+      setError(err instanceof Error ? err.message : "Could not save budget limit.");
     } finally {
       setSaving(false);
     }
@@ -112,17 +112,17 @@ export default function BudgetsPage() {
       });
       setNotice(
         res.copiedCount > 0
-          ? `${res.copiedCount} batas budget bulan lalu sudah disalin.`
-          : "Belum ada budget baru yang bisa disalin dari bulan lalu."
+          ? `Copied ${res.copiedCount} ${res.copiedCount === 1 ? "budget" : "budgets"} from last month.`
+          : "No new budgets to copy from last month."
       );
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyalin anggaran.");
+      setError(err instanceof Error ? err.message : "Could not copy budgets from last month.");
     }
   }
 
   async function handleDelete(id: string) {
-    if (!window.confirm("Hapus batas anggaran kategori ini?")) return;
+    if (!window.confirm("Remove this category budget limit?")) return;
     await apiRequest(`/api/budgets/${id}`, { method: "DELETE" });
     await loadData();
   }
@@ -136,25 +136,25 @@ export default function BudgetsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Budget Bulanan</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Monthly Budgets</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Pasang batas jajan dan kebutuhan per kategori. Sinyal peringatan muncul otomatis pas masuk 80% dan 100%.
+            Set spending limits per category. Alerts appear at 80% and 100% of each limit.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FintechMonthPicker
             id="budget-month"
-            ariaLabel="Pilih bulan anggaran"
+            ariaLabel="Select budget month"
             value={month}
             onChange={setMonth}
             className="w-[218px]"
           />
           <button type="button" onClick={handleCopyPrev} className="btn-secondary rounded-full">
-            Salin Bulan Lalu
+            Copy Last Month
           </button>
           <button type="button" onClick={() => openAdd()} className="btn-primary rounded-full px-5">
             <PlusIcon size={17} />
-            <span>Atur Batas</span>
+            <span>Set Limit</span>
           </button>
         </div>
       </div>
@@ -170,11 +170,11 @@ export default function BudgetsPage() {
       )}
 
       {data && (
-        <section className="hero-emerald-card rounded-[26px] p-6 sm:p-7">
+        <section className="hero-navy-card rounded-[26px] p-6 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-white/85">
-                Total Budget {formatMonthLabelID(month)}
+                Total Budget · {formatMonthLabelID(month)}
               </p>
               <p className="mt-1 text-3xl font-extrabold tabular-nums-idr">
                 <AnimatedIDR value={data.totalLimit} privacyMode={privacyMode} />
@@ -182,16 +182,16 @@ export default function BudgetsPage() {
             </div>
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
               <span className="hero-glass-tile rounded-full px-3 py-1">
-                Terpakai: {formatIDR(data.totalSpent, privacyMode)} ({totalPct}%)
+                Spent: {formatIDR(data.totalSpent, privacyMode)} ({totalPct}%)
               </span>
               {data.warningCount > 0 && (
                 <span className="rounded-full bg-amber-300/25 px-3 py-1 text-amber-100">
-                  {data.warningCount} mendekati batas
+                  {data.warningCount} near limit
                 </span>
               )}
               {data.overbudgetCount > 0 && (
                 <span className="rounded-full bg-red-300/25 px-3 py-1 text-red-100">
-                  {data.overbudgetCount} melewati batas
+                  {data.overbudgetCount} over limit
                 </span>
               )}
             </div>
@@ -206,22 +206,22 @@ export default function BudgetsPage() {
             />
           </div>
           <div className="mt-2 flex justify-between text-xs text-white/85 tabular-nums-idr">
-            <span>Terpakai {formatIDR(data.totalSpent, privacyMode)}</span>
+            <span>Spent {formatIDR(data.totalSpent, privacyMode)}</span>
             <span>
-              Sisa {formatIDR(Math.max(0, data.totalLimit - data.totalSpent), privacyMode)}
+              Left {formatIDR(Math.max(0, data.totalLimit - data.totalSpent), privacyMode)}
             </span>
           </div>
         </section>
       )}
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi cek realisasi budget kamu..." />}
+      {loading && <LoadingPanel label="Checking your monthly budgets..." />}
 
       {!loading && data && data.items.length === 0 && (
         <EmptyState
-          title={`Belum ada budget buat ${formatMonthLabelID(month)}`}
-          description="Atur batas bulanan buat kategori utama seperti Makan, Transport, dan Jajan biar pengeluaran gak kelewat batas."
-          actionLabel="Pasang Budget Pertama"
+          title={`No budgets set for ${formatMonthLabelID(month)}`}
+          description="Add monthly limits for key categories like groceries, transport, and dining to keep spending on track."
+          actionLabel="Set first budget"
           onAction={() => openAdd()}
         />
       )}
@@ -238,10 +238,10 @@ export default function BudgetsPage() {
                   : "success";
             const statusText =
               item.status === "overbudget"
-                ? `Melebihi ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`
+                ? `Over by ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`
                 : item.status === "warning"
-                  ? `Mendekati batas (${item.usagePercent}%)`
-                  : `Aman (${item.usagePercent}%)`;
+                  ? `Near limit (${item.usagePercent}%)`
+                  : `On track (${item.usagePercent}%)`;
             const barColor =
               item.status === "overbudget"
                 ? "var(--status-danger)"
@@ -257,7 +257,7 @@ export default function BudgetsPage() {
                     <div className="min-w-0">
                       <h2 className="text-base font-bold truncate">{item.categoryName}</h2>
                       <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                        {item.isEssential ? "Pengeluaran Wajib" : "Pengeluaran Non-Wajib"}
+                        {item.isEssential ? "Essential expense" : "Discretionary expense"}
                       </p>
                     </div>
                   </div>
@@ -268,13 +268,13 @@ export default function BudgetsPage() {
                   <GsapProgressBar percent={item.usagePercent} barColor={barColor} heightClass="h-2.5" />
                   <div className="mt-2.5 flex justify-between text-xs sm:text-sm tabular-nums-idr">
                     <span style={{ color: "var(--text-secondary)" }}>
-                      Terpakai:{" "}
+                      Spent:{" "}
                       <strong style={{ color: "var(--text-primary)" }}>
                         {formatIDR(item.spentAmount, privacyMode)}
                       </strong>
                     </span>
                     <span style={{ color: "var(--text-secondary)" }}>
-                      Batas:{" "}
+                      Limit:{" "}
                       <strong style={{ color: "var(--text-primary)" }}>
                         {formatIDR(item.limitAmount, privacyMode)}
                       </strong>
@@ -285,15 +285,15 @@ export default function BudgetsPage() {
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-xs font-medium tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                     {item.remainingAmount >= 0
-                      ? `Sisa ${formatIDR(item.remainingAmount, privacyMode)}`
-                      : `Lewat ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`}
+                      ? `${formatIDR(item.remainingAmount, privacyMode)} left`
+                      : `Over by ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => openAdd(item)}
-                      aria-label={`Ubah batas anggaran ${item.categoryName}`}
-                      title="Ubah batas anggaran"
+                      aria-label={`Edit budget limit for ${item.categoryName}`}
+                      title="Edit budget limit"
                       className="btn-icon"
                     >
                       <EditIcon size={16} />
@@ -301,8 +301,8 @@ export default function BudgetsPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      aria-label={`Hapus anggaran ${item.categoryName}`}
-                      title="Hapus anggaran"
+                      aria-label={`Delete budget for ${item.categoryName}`}
+                      title="Delete budget"
                       className="btn-icon-danger"
                     >
                       <TrashIcon size={16} />
@@ -318,27 +318,27 @@ export default function BudgetsPage() {
 
       <Modal
         open={modalOpen}
-        title="Atur Batas Budget Kategori"
-        description={`Periode ${formatMonthLabelID(month)}`}
+        title="Set Category Budget Limit"
+        description={`For ${formatMonthLabelID(month)}`}
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label htmlFor="b-cat" className="field-label">
-              Kategori pengeluaran
+              Expense category
             </label>
             <FintechSelect
               id="b-cat"
-              ariaLabel="Kategori pengeluaran"
+              ariaLabel="Expense category"
               value={categoryId}
               onChange={setCategoryId}
               options={buildCategoryOptions(categories)}
-              searchPlaceholder="Cari kategori..."
+              searchPlaceholder="Search categories..."
             />
           </div>
           <div>
             <label htmlFor="b-limit" className="field-label">
-              Batas bulanan (IDR)
+              Monthly limit (IDR)
             </label>
             <IDRInput
               id="b-limit"
@@ -355,10 +355,10 @@ export default function BudgetsPage() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary rounded-full px-5">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
-              {saving ? "Menyimpan..." : "Simpan Batas"}
+              {saving ? "Saving..." : "Save limit"}
             </button>
           </div>
         </form>

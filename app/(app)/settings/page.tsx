@@ -45,7 +45,7 @@ export default function SettingsPage() {
       setEmergencyMonthsTarget(String(res.user.emergencyMonthsTarget));
       setPrivacyModeDefault(res.user.privacyModeDefault);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat profil.");
+      setError(err instanceof Error ? err.message : "Could not load your profile.");
     } finally {
       setLoading(false);
     }
@@ -73,10 +73,10 @@ export default function SettingsPage() {
       });
       setUser(res.user);
       setPrivacyMode(res.user.privacyModeDefault);
-      setNotice("Profil dan preferensi kamu sudah disimpan.");
+      setNotice("Profile and preferences saved.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan profil.");
+      setError(err instanceof Error ? err.message : "Could not save profile changes.");
     } finally {
       setSavingProfile(false);
     }
@@ -94,9 +94,9 @@ export default function SettingsPage() {
       });
       setCurrentPassword("");
       setNewPassword("");
-      setNotice("Kata sandi sudah diganti. Sesi di perangkat lain otomatis keluar.");
+      setNotice("Password updated. Other device sessions have been signed out.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengganti kata sandi.");
+      setError(err instanceof Error ? err.message : "Could not update password.");
     } finally {
       setSavingPw(false);
     }
@@ -111,14 +111,14 @@ export default function SettingsPage() {
     router.refresh();
   }
 
-  if (loading) return <LoadingPanel label="Lagi muat pengaturan akun kamu..." />;
+  if (loading) return <LoadingPanel label="Loading account settings..." />;
 
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Pengaturan Akun</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Account Settings</h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Atur profil buat Kalkulator Dana Darurat, tanggal gajian, Mode Privasi default, dan kata sandi kamu.
+          Update your emergency fund profile, payday date, default privacy mode, and password.
         </p>
       </div>
 
@@ -136,11 +136,11 @@ export default function SettingsPage() {
       {user && (
         <>
           <section className="surface-card rounded-[24px] p-5 sm:p-7">
-            <h2 className="text-lg font-bold mb-4">Profil &amp; Preferensi Finansial</h2>
+            <h2 className="text-lg font-bold mb-4">Profile &amp; Financial Preferences</h2>
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
                 <label htmlFor="st-email" className="block text-sm font-semibold mb-1">
-                  Email akun
+                  Account email
                 </label>
                 <input
                   id="st-email"
@@ -154,7 +154,7 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="st-name" className="block text-sm font-semibold mb-1">
-                    Nama tampilan
+                    Display name
                   </label>
                   <input
                     id="st-name"
@@ -167,7 +167,7 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <label htmlFor="st-payday" className="block text-sm font-semibold mb-1">
-                    Tanggal gajian default (1-31)
+                    Default payday (1 to 31)
                   </label>
                   <input
                     id="st-payday"
@@ -184,11 +184,11 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="st-dep" className="field-label">
-                    Status tanggungan (Dana Darurat)
+                    Household profile (Emergency Fund)
                   </label>
                   <FintechSelect
                     id="st-dep"
-                    ariaLabel="Status tanggungan"
+                    ariaLabel="Household profile"
                     value={dependentStatus}
                     onChange={(v) => {
                       const next = v as DependentStatus;
@@ -199,13 +199,13 @@ export default function SettingsPage() {
                     options={Object.values(EMERGENCY_FUND_PROFILES).map((p) => ({
                       value: p.status,
                       label: p.label,
-                      badge: `Saran ${p.recommendedMonths}x`,
+                      badge: `${p.recommendedMonths} mo`,
                     }))}
                   />
                 </div>
                 <div>
                   <label htmlFor="st-ef-m" className="field-label">
-                    Target Dana Darurat (bulan)
+                    Emergency fund target (months)
                   </label>
                   <input
                     id="st-ef-m"
@@ -220,66 +220,62 @@ export default function SettingsPage() {
               </div>
 
               <div
-                onClick={() => setPrivacyModeDefault((v) => !v)}
-                className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
                 style={{
                   backgroundColor: "var(--bg-input)",
                   border: "1px solid var(--border-input)",
                   boxShadow: "var(--shadow-input)",
                 }}
               >
-                <div>
-                  <p className="text-[13.5px] font-semibold">Mode Privasi otomatis</p>
+                <label htmlFor="st-privacy-switch" className="cursor-pointer">
+                  <p className="text-[13.5px] font-semibold">Start with Privacy Mode on</p>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Sembunyikan angka saldo setiap kali kamu buka Finrest
+                    Hide account balances automatically whenever you open Finrest
                   </p>
-                </div>
-                <div onClick={(e) => e.stopPropagation()}>
-                  <FintechSwitch
-                    checked={privacyModeDefault}
-                    onChange={setPrivacyModeDefault}
-                    ariaLabel="Aktifkan Mode Privasi default"
-                  />
-                </div>
+                </label>
+                <FintechSwitch
+                  id="st-privacy-switch"
+                  checked={privacyModeDefault}
+                  onChange={setPrivacyModeDefault}
+                  ariaLabel="Enable Privacy Mode by default"
+                />
               </div>
 
               <div
-                onClick={toggleTheme}
-                className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
                 style={{
                   backgroundColor: "var(--bg-input)",
                   border: "1px solid var(--border-input)",
                   boxShadow: "var(--shadow-input)",
                 }}
               >
-                <div>
-                  <p className="text-[13.5px] font-semibold">Tema Gelap</p>
+                <label htmlFor="st-theme-switch" className="cursor-pointer">
+                  <p className="text-[13.5px] font-semibold">Dark Mode</p>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Tampilan ramah mata dengan aksen emerald gelap
+                    Deep ocean blue palette for low-light viewing
                   </p>
-                </div>
-                <div onClick={(e) => e.stopPropagation()}>
-                  <FintechSwitch
-                    checked={theme === "dark"}
-                    onChange={() => toggleTheme()}
-                    ariaLabel="Aktifkan Tema Gelap"
-                  />
-                </div>
+                </label>
+                <FintechSwitch
+                  id="st-theme-switch"
+                  checked={theme === "dark"}
+                  onChange={() => toggleTheme()}
+                  ariaLabel="Toggle dark mode"
+                />
               </div>
 
               <button type="submit" disabled={savingProfile} className="btn-primary rounded-full px-6">
-                {savingProfile ? "Menyimpan..." : "Simpan Profil"}
+                {savingProfile ? "Saving..." : "Save Profile"}
               </button>
             </form>
           </section>
 
           <GsapRevealSection>
             <section className="surface-card rounded-[24px] p-5 sm:p-7 space-y-4">
-              <h2 className="text-lg font-bold">Ganti Kata Sandi</h2>
+              <h2 className="text-lg font-bold">Change Password</h2>
             <form onSubmit={handleChangePassword} className="space-y-3.5">
               <div>
                 <label htmlFor="pw-cur" className="field-label">
-                  Kata sandi saat ini
+                  Current password
                 </label>
                 <PasswordInput
                   id="pw-cur"
@@ -291,21 +287,21 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label htmlFor="pw-new" className="field-label">
-                  Kata sandi baru (minimal 8 karakter)
+                  New password (at least 8 characters)
                 </label>
                 <PasswordInput
                   id="pw-new"
                   autoComplete="new-password"
                   required
                   minLength={8}
-                  placeholder="Minimal 8 karakter"
+                  placeholder="At least 8 characters"
                   value={newPassword}
                   onChange={setNewPassword}
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button type="submit" disabled={savingPw} className="btn-primary rounded-full px-6">
-                  {savingPw ? "Memproses..." : "Perbarui Kata Sandi"}
+                  {savingPw ? "Updating..." : "Update Password"}
                 </button>
                 <HoldButton
                   size="md"
@@ -314,14 +310,14 @@ export default function SettingsPage() {
                   fillColor="var(--expense-solid)"
                   textColor="var(--status-danger)"
                   fillTextColor="#ffffff"
-                  doneLabel="Mengeluarkan..."
+                  doneLabel="Signing out..."
                   onHold={() => void handleLogoutAll()}
                   onTap={() =>
-                    setNotice("Tahan tombol selama 1 detik untuk keluar dari semua perangkat.")
+                    setNotice("Hold the button for 1 second to sign out on all devices.")
                   }
-                  ariaLabel="Tahan untuk keluar dari semua perangkat"
+                  ariaLabel="Hold to sign out of all devices"
                 >
-                  Tahan: Keluar Semua Perangkat
+                  Hold: Sign Out Everywhere
                 </HoldButton>
               </div>
             </form>

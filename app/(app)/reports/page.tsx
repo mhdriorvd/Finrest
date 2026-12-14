@@ -64,7 +64,7 @@ export default function ReportsPage() {
         setImportAccountId(accRes.accounts[0].id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat data portabilitas.");
+      setError(err instanceof Error ? err.message : "Could not load export and backup tools.");
     } finally {
       setLoading(false);
     }
@@ -81,9 +81,9 @@ export default function ReportsPage() {
     try {
       const overview = await apiRequest<AnalyticsOverview>(`/api/analytics?month=${month}&range=6`);
       downloadMonthlyPdfReport(overview, { maskAccountNumbers: maskPdfAccounts });
-      setNotice(`Laporan Bulanan PDF (${month}) berhasil diunduh.`);
+      setNotice(`Downloaded monthly PDF report (${month}).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat laporan PDF.");
+      setError(err instanceof Error ? err.message : "Could not generate the PDF report.");
     } finally {
       setBusy(false);
     }
@@ -98,13 +98,13 @@ export default function ReportsPage() {
         `/api/transactions?fromDate=${month}-01&toDate=${month}-31&limit=500`
       );
       if (format === "csv") {
-        downloadTransactionsCsv(res.transactions, `Finrest-Transaksi-${month}.csv`);
+        downloadTransactionsCsv(res.transactions, `Finrest-Transactions-${month}.csv`);
       } else {
-        await downloadTransactionsXlsx(res.transactions, `Finrest-Transaksi-${month}.xlsx`);
+        await downloadTransactionsXlsx(res.transactions, `Finrest-Transactions-${month}.xlsx`);
       }
-      setNotice(`${res.transactions.length} transaksi berhasil diekspor ke format ${format.toUpperCase()}.`);
+      setNotice(`Exported ${res.transactions.length} transactions to ${format.toUpperCase()}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengekspor transaksi.");
+      setError(err instanceof Error ? err.message : "Could not export transactions.");
     } finally {
       setBusy(false);
     }
@@ -118,7 +118,7 @@ export default function ReportsPage() {
     try {
       const matrix = await parseSpreadsheetFile(file);
       if (matrix.length < 2) {
-        throw new Error("File harus memuat minimal 1 baris header dan 1 baris data.");
+        throw new Error("The file needs at least one header row and one data row.");
       }
       setRawHeaders(matrix[0]);
       setRawRows(matrix.slice(1));
@@ -127,7 +127,7 @@ export default function ReportsPage() {
       setColAmount(matrix[0].length > 4 ? "4" : String(Math.max(0, matrix[0].length - 1)));
       setColNote(matrix[0].length > 6 ? "6" : String(Math.max(0, matrix[0].length - 1)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membaca file spreadsheet.");
+      setError(err instanceof Error ? err.message : "Could not read that spreadsheet file.");
     }
   }
 
@@ -160,7 +160,7 @@ export default function ReportsPage() {
         .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(r.amount) && r.amount > 0);
 
       if (parsedRows.length === 0) {
-        throw new Error("Tidak ada baris valid ditemukan. Periksa pemetaan kolom Tanggal (YYYY-MM-DD) dan Nominal.");
+        throw new Error("No valid rows found. Check your Date (YYYY-MM-DD) and Amount column mapping.");
       }
 
       const res = await apiRequest<{
@@ -173,12 +173,12 @@ export default function ReportsPage() {
       });
 
       setNotice(
-        `Impor selesai: ${res.importedCount} transaksi tersimpan, ${res.skippedDuplicateCount} duplikat dilewati.`
+        `Import complete: ${res.importedCount} transactions added, ${res.skippedDuplicateCount} duplicates skipped.`
       );
       setRawRows([]);
       setRawHeaders([]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impor transaksi gagal.");
+      setError(err instanceof Error ? err.message : "Could not import transactions.");
     } finally {
       setBusy(false);
     }
@@ -196,9 +196,9 @@ export default function ReportsPage() {
       a.download = `Finrest-Backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setNotice("Backup JSON akun kamu sudah diunduh.");
+      setNotice("Your JSON backup has been downloaded.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengunduh backup JSON.");
+      setError(err instanceof Error ? err.message : "Could not download JSON backup.");
     } finally {
       setBusy(false);
     }
@@ -212,11 +212,11 @@ export default function ReportsPage() {
       const text = await file.text();
       const parsed = JSON.parse(text) as BackupPayload;
       if (parsed.schema_version !== 1 || !Array.isArray(parsed.accounts)) {
-        throw new Error("File JSON bukan format backup Finrest versi 1 yang valid.");
+        throw new Error("This file is not a valid Finrest v1 JSON backup.");
       }
       setRestoreCandidate(parsed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "File backup JSON tidak valid.");
+      setError(err instanceof Error ? err.message : "Invalid JSON backup file.");
     }
   }
 
@@ -234,24 +234,24 @@ export default function ReportsPage() {
       );
       setRestoreCandidate(null);
       setNotice(
-        `Restore selesai: ${res.restoredAccounts} rekening dan ${res.restoredTransactions} transaksi sudah dipulihkan ke akun kamu.`
+        `Restore complete: ${res.restoredAccounts} accounts and ${res.restoredTransactions} transactions restored.`
       );
       await loadBase();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Restore backup gagal.");
+      setError(err instanceof Error ? err.message : "Could not restore backup.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (loading) return <LoadingPanel label="Lagi nyiapin halaman export & backup..." />;
+  if (loading) return <LoadingPanel label="Loading export and backup tools..." />;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Export, Import, Backup &amp; PDF</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Exports, Import &amp; Backup</h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Unduh laporan bulanan PDF, ekspor atau impor mutasi CSV/Excel tanpa duplikat, plus backup JSON pribadi kamu.
+          Download monthly PDF reports, export or import CSV and Excel files with duplicate checks, or back up your account as JSON.
         </p>
       </div>
 
@@ -268,46 +268,44 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-          <h2 className="text-lg font-bold">Laporan Bulanan PDF &amp; Ekspor Spreadsheet</h2>
+          <h2 className="text-lg font-bold">Monthly PDF Report &amp; Spreadsheets</h2>
           <div>
             <label htmlFor="rep-month" className="field-label">
-              Pilih bulan laporan
+              Report month
             </label>
             <FintechMonthPicker
               id="rep-month"
-              ariaLabel="Pilih bulan laporan"
+              ariaLabel="Report month"
               value={month}
               onChange={setMonth}
               className="w-full sm:w-60"
             />
           </div>
           <div
-            onClick={() => setMaskPdfAccounts((v) => !v)}
-            className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
             style={{
               backgroundColor: "var(--bg-input)",
               border: "1px solid var(--border-input)",
               boxShadow: "var(--shadow-input)",
             }}
           >
-            <div>
-              <p className="text-[13.5px] font-semibold">Sensor nomor rekening di PDF</p>
+            <label htmlFor="rep-mask-switch" className="cursor-pointer">
+              <p className="text-[13.5px] font-semibold">Mask account numbers in PDF</p>
               <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Tampilkan sebagai •••• 1234 demi privasi dokumen
+                Show numbers as •••• 1234 for document privacy
               </p>
-            </div>
-            <div onClick={(e) => e.stopPropagation()}>
-              <FintechSwitch
-                size="sm"
-                checked={maskPdfAccounts}
-                onChange={setMaskPdfAccounts}
-                ariaLabel="Sensor nomor rekening pada Laporan PDF"
-              />
-            </div>
+            </label>
+            <FintechSwitch
+              id="rep-mask-switch"
+              size="sm"
+              checked={maskPdfAccounts}
+              onChange={setMaskPdfAccounts}
+              ariaLabel="Mask account numbers in PDF report"
+            />
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary rounded-full px-5">
-              Unduh Laporan PDF
+              Download PDF Report
             </button>
             <button
               type="button"
@@ -315,7 +313,7 @@ export default function ReportsPage() {
               onClick={() => handleExportSpreadsheet("xlsx")}
               className="btn-secondary rounded-full"
             >
-              Ekspor Excel (.xlsx)
+              Export Excel (.xlsx)
             </button>
             <button
               type="button"
@@ -323,22 +321,22 @@ export default function ReportsPage() {
               onClick={() => handleExportSpreadsheet("csv")}
               className="btn-secondary rounded-full"
             >
-              Ekspor CSV
+              Export CSV
             </button>
           </div>
         </section>
 
         <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-          <h2 className="text-lg font-bold">Backup &amp; Restore JSON</h2>
+          <h2 className="text-lg font-bold">JSON Backup &amp; Restore</h2>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            File backup cuma memuat data akun kamu sendiri tanpa hash kata sandi atau token sesi.
+            Your backup includes only your account records, never password hashes or session tokens.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary rounded-full px-5">
-              Unduh Backup JSON
+              Download JSON Backup
             </button>
             <label className="btn-secondary rounded-full">
-              <span>Pilih File Restore (.json)</span>
+              <span>Choose Backup File (.json)</span>
               <input
                 type="file"
                 accept=".json,application/json"
@@ -353,16 +351,16 @@ export default function ReportsPage() {
       <GsapRevealSection>
         <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-bold">Import Transaksi dari CSV / Excel (.xlsx)</h2>
+            <h2 className="text-lg font-bold">Import Transactions from CSV or Excel (.xlsx)</h2>
           <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-            Upload file mutasi, cocokin kolom Tanggal (YYYY-MM-DD), Tipe, Nominal, dan Catatan, lalu impor otomatis dengan filter duplikat.
+            Upload a statement file, map Date (YYYY-MM-DD), Type, Amount, and Note columns, and import with automatic duplicate filtering.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label htmlFor="imp-file" className="field-label">
-              1. Pilih file CSV atau XLSX
+              1. Choose a CSV or XLSX file
             </label>
             <input
               id="imp-file"
@@ -374,15 +372,15 @@ export default function ReportsPage() {
           </div>
           <div>
             <label htmlFor="imp-acc" className="field-label">
-              Rekening tujuan impor
+              Destination account
             </label>
             <FintechSelect
               id="imp-acc"
-              ariaLabel="Rekening tujuan impor"
+              ariaLabel="Destination account for import"
               value={importAccountId}
               onChange={setImportAccountId}
               options={buildAccountOptions(accounts, { privacyMode })}
-              searchPlaceholder="Cari rekening..."
+              searchPlaceholder="Search accounts..."
             />
           </div>
         </div>
@@ -391,10 +389,10 @@ export default function ReportsPage() {
           <div className="space-y-4 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               {[
-                { id: "c-date", label: "Kolom Tanggal", val: colDate, set: setColDate },
-                { id: "c-type", label: "Kolom Tipe", val: colType, set: setColType },
-                { id: "c-amt", label: "Kolom Nominal", val: colAmount, set: setColAmount },
-                { id: "c-note", label: "Kolom Catatan", val: colNote, set: setColNote },
+                { id: "c-date", label: "Date column", val: colDate, set: setColDate },
+                { id: "c-type", label: "Type column", val: colType, set: setColType },
+                { id: "c-amt", label: "Amount column", val: colAmount, set: setColAmount },
+                { id: "c-note", label: "Note column", val: colNote, set: setColNote },
               ].map((col) => (
                 <div key={col.id}>
                   <label htmlFor={col.id} className="field-label">
@@ -409,7 +407,7 @@ export default function ReportsPage() {
                     minPanelWidth={190}
                     options={rawHeaders.map((h, idx) => ({
                       value: String(idx),
-                      label: h || `Kolom ${idx + 1}`,
+                      label: h || `Column ${idx + 1}`,
                     }))}
                   />
                 </div>
@@ -417,38 +415,36 @@ export default function ReportsPage() {
             </div>
 
             <div
-              onClick={() => setSkipDuplicates((v) => !v)}
-              className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
               style={{
                 backgroundColor: "var(--bg-input)",
                 border: "1px solid var(--border-input)",
                 boxShadow: "var(--shadow-input)",
               }}
             >
-              <div>
-                <p className="text-[13.5px] font-semibold">Lewati baris duplikat otomatis</p>
+              <label htmlFor="imp-dup-switch" className="cursor-pointer">
+                <p className="text-[13.5px] font-semibold">Skip duplicate rows automatically</p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Cegah data ganda jika tanggal, nominal, rekening, dan catatan sama
+                  Avoid double entries when date, amount, account, and note match
                 </p>
-              </div>
-              <div onClick={(e) => e.stopPropagation()}>
-                <FintechSwitch
-                  size="sm"
-                  checked={skipDuplicates}
-                  onChange={setSkipDuplicates}
-                  ariaLabel="Lewati otomatis baris duplikat"
-                />
-              </div>
+              </label>
+              <FintechSwitch
+                id="imp-dup-switch"
+                size="sm"
+                checked={skipDuplicates}
+                onChange={setSkipDuplicates}
+                ariaLabel="Skip duplicate rows automatically"
+              />
             </div>
 
             <div className="overflow-x-auto border rounded-xl" style={{ borderColor: "var(--border-subtle)" }}>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <th className="p-2.5">Tanggal</th>
-                    <th className="p-2.5">Tipe</th>
-                    <th className="p-2.5">Nominal</th>
-                    <th className="p-2.5">Catatan</th>
+                    <th className="p-2.5">Date</th>
+                    <th className="p-2.5">Type</th>
+                    <th className="p-2.5">Amount</th>
+                    <th className="p-2.5">Note</th>
                   </tr>
                 </thead>
                 <tbody className="soft-divide">
@@ -470,7 +466,7 @@ export default function ReportsPage() {
               onClick={handleRunImport}
               className="btn-primary rounded-full px-6"
             >
-              {busy ? "Mengimpor..." : `Impor ${rawRows.length} Baris ke Akun`}
+              {busy ? "Importing..." : `Import ${rawRows.length} Rows`}
             </button>
           </div>
         )}
@@ -479,18 +475,18 @@ export default function ReportsPage() {
 
       <Modal
         open={Boolean(restoreCandidate)}
-        title="Konfirmasi Restore Backup JSON"
-        description="Restore bakal mengganti seluruh data rekening, transaksi, cicilan, budget, dan tabungan akun kamu sekarang dengan isi file backup."
+        title="Confirm JSON Backup Restore"
+        description="Restoring replaces your current accounts, transactions, debts, budgets, and savings goals with the contents of this backup file."
         onClose={() => setRestoreCandidate(null)}
       >
         {restoreCandidate && (
           <div className="space-y-4 text-sm">
             <div className="rounded-xl p-3.5 space-y-1" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <p>Tanggal backup: {restoreCandidate.exported_at.slice(0, 10)}</p>
-              <p>Jumlah rekening: {restoreCandidate.accounts.length}</p>
-              <p>Jumlah transaksi: {restoreCandidate.transactions.length}</p>
-              <p>Jumlah pos tabungan: {restoreCandidate.savings_goals.length}</p>
-              <p>Jumlah hutang: {restoreCandidate.debts.length}</p>
+              <p>Backup date: {restoreCandidate.exported_at.slice(0, 10)}</p>
+              <p>Accounts: {restoreCandidate.accounts.length}</p>
+              <p>Transactions: {restoreCandidate.transactions.length}</p>
+              <p>Savings goals: {restoreCandidate.savings_goals.length}</p>
+              <p>Debts: {restoreCandidate.debts.length}</p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
@@ -498,7 +494,7 @@ export default function ReportsPage() {
                 onClick={() => setRestoreCandidate(null)}
                 className="btn-secondary rounded-full"
               >
-                Batal
+                Cancel
               </button>
               <HoldButton
                 size="md"
@@ -508,14 +504,14 @@ export default function ReportsPage() {
                 fillColor="var(--expense-solid)"
                 textColor="var(--status-danger)"
                 fillTextColor="#ffffff"
-                doneLabel="Memulihkan..."
+                doneLabel="Restoring..."
                 onHold={() => void handleConfirmRestore()}
                 onTap={() =>
-                  setNotice("Tahan tombol merah selama 1,2 detik untuk konfirmasi pemulihan backup.")
+                  setNotice("Hold the red button for 1.2 seconds to confirm restoring this backup.")
                 }
-                ariaLabel="Tahan untuk memulihkan data akun dari backup"
+                ariaLabel="Hold to restore account data from backup"
               >
-                {busy ? "Memulihkan..." : "Tahan: Pulihkan Data Akun"}
+                {busy ? "Restoring..." : "Hold: Restore Account Data"}
               </HoldButton>
             </div>
           </div>

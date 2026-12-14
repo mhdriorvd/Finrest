@@ -117,24 +117,24 @@ export function calculateSmartSplit(input: {
     essentialBudgetAmount === 0 || input.currentEmergencyAmount >= essentialBudgetAmount;
 
   let phase: 1 | 2 | 3 = 3;
-  let phaseTitle = "Fase 3: Stabil & Ngebut Nabung";
+  let phaseTitle = "Phase 3: Steady saving";
   let phaseReason =
-    "Dana darurat awal sudah aman dan gak ada cicilan berbunga tinggi (>12%/tahun). Fokus penuhin Dana Darurat dulu, lalu gas ke target tabungan kamu.";
+    "Your initial emergency buffer is covered and you have no high-interest debt above 12% APR. Top up your emergency fund and put the rest toward your savings goals.";
   let ratios = { emergencyPercent: 50, extraDebtPercent: 0, goalsPercent: 50 };
 
   if (!hasInitialEmergencyBuffer) {
     phase = 1;
-    phaseTitle = "Fase 1: Amankan Dana Darurat Awal";
+    phaseTitle = "Phase 1: Build your initial buffer";
     phaseReason =
-      "Dana darurat kamu masih di bawah 1 bulan pengeluaran wajib. Arahkan 70% surplus ke sini dulu biar gak perlu ambil cicilan baru pas ada kejadian mendadak.";
+      "Your emergency fund is below 1 month of essential expenses. Direct 70% of your surplus here first so unexpected costs do not turn into new debt.";
     ratios = hasAnyDebt
       ? { emergencyPercent: 70, extraDebtPercent: 20, goalsPercent: 10 }
       : { emergencyPercent: 70, extraDebtPercent: 0, goalsPercent: 30 };
   } else if (hasHighInterestDebt) {
     phase = 2;
-    phaseTitle = "Fase 2: Beresin Cicilan Bunga Tinggi";
+    phaseTitle = "Phase 2: Clear high-interest debt";
     phaseReason =
-      "Ada cicilan aktif dengan bunga di atas 12% per tahun. Arahkan 65% surplus sebagai bayar ekstra biar bunga gak terus bengkak.";
+      "You have active debt above 12% APR. Put 65% of your surplus toward extra payments to cut down interest costs.";
     ratios =
       emergencyGap > 0
         ? { emergencyPercent: 25, extraDebtPercent: 65, goalsPercent: 10 }
@@ -217,9 +217,9 @@ export function calculateSmartSplit(input: {
         category: extraForThis > 0 ? "debt_extra" : "debt_minimum",
         title:
           extraForThis > 0
-            ? `Cicilan + Ekstra: ${debt.name}`
-            : `Cicilan Minimum: ${debt.name}`,
-        bankName: debt.paymentBankName || "Rekening Pembayaran Hutang",
+            ? `Payment + extra: ${debt.name}`
+            : `Minimum payment: ${debt.name}`,
+        bankName: debt.paymentBankName || "Debt payment account",
         accountNumber: debt.paymentAccountNumber,
         amount: totalForDebt,
         debtId: debt.id,
@@ -231,7 +231,7 @@ export function calculateSmartSplit(input: {
     checklistItems.push({
       itemType: "saving_contribution",
       category: "emergency_fund",
-      title: `Setor ${emergencyGoal.name}`,
+      title: `Transfer to ${emergencyGoal.name}`,
       bankName: emergencyGoal.bankName,
       accountNumber: emergencyGoal.accountNumber,
       amount: emergencyAmount,
@@ -249,7 +249,7 @@ export function calculateSmartSplit(input: {
         checklistItems.push({
           itemType: "saving_contribution",
           category: "savings_goal",
-          title: `Setor ${goal.name}`,
+          title: `Transfer to ${goal.name}`,
           bankName: goal.bankName,
           accountNumber: goal.accountNumber,
           amount,

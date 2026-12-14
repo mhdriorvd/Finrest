@@ -233,11 +233,11 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
   },
   {
     id: "tunai",
-    name: "Tunai",
-    shortLabel: "Tunai",
+    name: "Cash",
+    shortLabel: "Cash",
     group: "ewallet",
     defaultRole: "cash",
-    brandColor: "#065F46",
+    brandColor: "#023E8A",
     matchers: ["tunai", "cash", "dompet"],
   },
 ];
@@ -634,11 +634,11 @@ function BrandArtwork({ id }: { id: BankBrandId }) {
     case "tunai":
       return (
         <>
-          <rect width="40" height="40" rx="12" fill="#065F46" />
+          <rect width="40" height="40" rx="12" fill="#023E8A" />
           <rect x="8.5" y="12.5" width="23" height="15" rx="3.2" fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
           <circle cx="20" cy="20" r="3.4" fill="#FFFFFF" />
-          <circle cx="12.5" cy="20" r="1.1" fill="#A7F3D0" />
-          <circle cx="27.5" cy="20" r="1.1" fill="#A7F3D0" />
+          <circle cx="12.5" cy="20" r="1.1" fill="#90E0EF" />
+          <circle cx="27.5" cy="20" r="1.1" fill="#90E0EF" />
         </>
       );
   }
@@ -654,7 +654,7 @@ const SIZE_MAP = {
 
 export function BankLogoMark({
   bankName,
-  fallbackColor = "#065F46",
+  fallbackColor = "#023E8A",
   size = "md",
 }: {
   bankName: string;

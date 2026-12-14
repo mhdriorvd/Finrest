@@ -9,6 +9,7 @@ import {
   formatMonthLabelID,
   maskAccountNumber,
 } from "@/src/lib/format/currency";
+import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import type { TransactionRecord } from "@/src/modules/transactions/repository";
 
@@ -81,7 +82,7 @@ export function downloadTransactionsCsv(
   transactions: readonly TransactionRecord[],
   filename: string
 ): void {
-  const header = ["Tanggal", "Tipe", "Rekening", "Kategori", "Nominal (IDR)", "Biaya Admin", "Catatan"];
+  const header = ["Date", "Type", "Account", "Category", "Amount (IDR)", "Admin Fee", "Note"];
   const lines = [
     header.join(","),
     ...transactions.map((t) =>
@@ -112,13 +113,13 @@ export async function downloadTransactionsXlsx(
   filename: string
 ): Promise<void> {
   const headerRow = [
-    { value: "Tanggal", fontWeight: "bold" as const },
-    { value: "Tipe", fontWeight: "bold" as const },
-    { value: "Rekening", fontWeight: "bold" as const },
-    { value: "Kategori", fontWeight: "bold" as const },
-    { value: "Nominal (IDR)", fontWeight: "bold" as const },
-    { value: "Biaya Admin", fontWeight: "bold" as const },
-    { value: "Catatan", fontWeight: "bold" as const },
+    { value: "Date", fontWeight: "bold" as const },
+    { value: "Type", fontWeight: "bold" as const },
+    { value: "Account", fontWeight: "bold" as const },
+    { value: "Category", fontWeight: "bold" as const },
+    { value: "Amount (IDR)", fontWeight: "bold" as const },
+    { value: "Admin Fee", fontWeight: "bold" as const },
+    { value: "Note", fontWeight: "bold" as const },
   ];
   const dataRows = transactions.map((t) => [
     { type: String, value: t.date },
@@ -139,43 +140,47 @@ export function downloadMonthlyPdfReport(
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const monthTitle = formatMonthLabelID(overview.month);
 
-  doc.setFillColor(6, 95, 70);
+  doc.setFillColor(2, 62, 138);
   doc.rect(0, 0, 595, 86, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(20);
-  doc.text("Finrest - Laporan Finansial Bulanan", 40, 42);
+  doc.text("Finrest - Monthly Financial Report", 40, 42);
   doc.setFontSize(11);
-  doc.text(`Periode: ${monthTitle} | Skor Kesehatan: ${overview.healthScore.totalScore}/100 (${overview.healthScore.gradeLabel})`, 40, 64);
+  doc.text(
+    `Period: ${monthTitle} | Health Score: ${overview.healthScore.totalScore}/100 (${formatHealthGradeLabel(overview.healthScore.gradeLabel)})`,
+    40,
+    64
+  );
 
   doc.setTextColor(17, 24, 39);
   doc.setFontSize(13);
-  doc.text("1. Ringkasan Kekayaan & Arus Kas", 40, 118);
+  doc.text("1. Net Worth & Cashflow Summary", 40, 118);
 
   autoTable(doc, {
     startY: 128,
-    head: [["Metrik", "Nilai"]],
+    head: [["Metric", "Value"]],
     body: [
-      ["Kekayaan Bersih (Net Worth)", formatIDR(overview.kpi.netWorth)],
-      ["Total Saldo Rekening & Tabungan", formatIDR(overview.kpi.totalAssets)],
-      ["Total Sisa Hutang Aktif", formatIDR(overview.kpi.totalDebt)],
-      ["Uang Masuk Bulan Ini", formatIDR(overview.kpi.monthlyIncome)],
-      ["Uang Keluar Bulan Ini", formatIDR(overview.kpi.monthlyExpense)],
-      ["Surplus / Defisit Bersih", formatIDR(overview.kpi.monthlySurplus)],
-      ["Rasio Tabungan (Savings Rate)", `${overview.kpi.savingsRatePercent}%`],
-      ["Rasio Beban Hutang (DTI)", `${overview.kpi.dtiPercent}%`],
-      ["Burn Rate & Daya Tahan (Runway)", `${formatIDR(overview.burnRate.averageMonthlyExpense)}/bln (${overview.burnRate.runwayMonths} bulan)`],
+      ["Net worth", formatIDR(overview.kpi.netWorth)],
+      ["Total account and savings balance", formatIDR(overview.kpi.totalAssets)],
+      ["Total active debt", formatIDR(overview.kpi.totalDebt)],
+      ["Monthly income", formatIDR(overview.kpi.monthlyIncome)],
+      ["Monthly expenses", formatIDR(overview.kpi.monthlyExpense)],
+      ["Net surplus or deficit", formatIDR(overview.kpi.monthlySurplus)],
+      ["Savings rate", `${overview.kpi.savingsRatePercent}%`],
+      ["Debt-to-income ratio (DTI)", `${overview.kpi.dtiPercent}%`],
+      ["Burn rate and runway", `${formatIDR(overview.burnRate.averageMonthlyExpense)}/mo (${overview.burnRate.runwayMonths} months)`],
     ],
-    headStyles: { fillColor: [6, 95, 70] },
+    headStyles: { fillColor: [2, 62, 138] },
     styles: { fontSize: 9.5 },
   });
 
   const afterKpiY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 340;
   doc.setFontSize(13);
-  doc.text("2. Pos Tabungan 1-ke-1 (Nomor Rekening Masing-Masing)", 40, afterKpiY + 28);
+  doc.text("2. Dedicated Savings Goals (1-to-1 Accounts)", 40, afterKpiY + 28);
 
   autoTable(doc, {
     startY: afterKpiY + 38,
-    head: [["Pos Tabungan", "Bank", "Nomor Rekening", "Terkumpul", "Target", "Progres"]],
+    head: [["Goal", "Bank", "Account Number", "Saved", "Target", "Progress"]],
     body:
       overview.savingsGoals.length > 0
         ? overview.savingsGoals.map((g) => [
@@ -186,18 +191,18 @@ export function downloadMonthlyPdfReport(
             formatIDR(g.targetAmount),
             `${g.progress.progressPercent}%`,
           ])
-        : [["Belum ada pos tabungan aktif", "-", "-", "-", "-", "-"]],
-    headStyles: { fillColor: [6, 95, 70] },
+        : [["No active savings goals yet", "-", "-", "-", "-", "-"]],
+    headStyles: { fillColor: [2, 62, 138] },
     styles: { fontSize: 9 },
   });
 
   const afterGoalsY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 480;
   doc.setFontSize(13);
-  doc.text("3. Kewajiban Hutang Aktif", 40, afterGoalsY + 28);
+  doc.text("3. Active Debts", 40, afterGoalsY + 28);
 
   autoTable(doc, {
     startY: afterGoalsY + 38,
-    head: [["Hutang", "Kreditor", "Sisa Pokok", "Bunga p.a.", "Cicilan Min.", "Jatuh Tempo"]],
+    head: [["Debt", "Lender", "Remaining", "APR", "Min. Payment", "Due Day"]],
     body:
       overview.activeDebts.length > 0
         ? overview.activeDebts.map((d) => [
@@ -206,12 +211,12 @@ export function downloadMonthlyPdfReport(
             formatIDR(d.remainingAmount),
             `${d.annualInterestRate}%`,
             formatIDR(d.minimumPayment),
-            `Tgl ${d.dueDay}`,
+            `Day ${d.dueDay}`,
           ])
-        : [["Tidak ada hutang aktif", "-", "-", "-", "-", "-"]],
-    headStyles: { fillColor: [6, 95, 70] },
+        : [["No active debts", "-", "-", "-", "-", "-"]],
+    headStyles: { fillColor: [2, 62, 138] },
     styles: { fontSize: 9 },
   });
 
-  doc.save(`Finrest-Laporan-${overview.month}.pdf`);
+  doc.save(`Finrest-Report-${overview.month}.pdf`);
 }

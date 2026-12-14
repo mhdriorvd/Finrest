@@ -40,7 +40,7 @@ const THEMES: Record<'dark' | 'light', Palette> = {
     surface: 'var(--bg-surface)',
     border: 'var(--border-subtle)',
     shadow: 'var(--shadow-card)',
-    light: '#60a5fa',
+    light: '#90e0ef',
     fill: 0.9,
     edge: 0.7
   },
@@ -48,7 +48,7 @@ const THEMES: Record<'dark' | 'light', Palette> = {
     surface: 'var(--bg-surface)',
     border: 'var(--border-subtle)',
     shadow: 'var(--shadow-card)',
-    light: '#2563eb',
+    light: '#0096c7',
     fill: 0.34,
     edge: 0.5
   }

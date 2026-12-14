@@ -229,7 +229,7 @@ export const SquishSwitch: React.FC<SquishSwitchProps> = ({
       >
         <span
           ref={trackRef}
-          className="relative block [width:var(--ss-w)] [height:var(--ss-h)] [border-radius:var(--ss-r)] [background:var(--ss-track)] [transition:background-color_var(--ss-fade)_ease] group-data-[on]:[background:var(--ss-track-on)] motion-reduce:[transition-duration:1ms]"
+          className="relative block [width:var(--ss-w)] [height:var(--ss-h)] [border-radius:var(--ss-r)] [background:var(--ss-track)] [transition:background-color_var(--ss-fade)_ease] group-data-[on]:[background:var(--ss-track-on)] group-focus-visible:[outline:2px_solid_var(--brand-focus)] group-focus-visible:outline-offset-[3px] motion-reduce:[transition-duration:1ms]"
         >
           <motion.span
             className="absolute left-0 shadow-sm [top:var(--ss-inset)] [width:var(--ss-thumb)] [height:var(--ss-thumb)] [border-radius:var(--ss-thumb-r)] [background:var(--ss-thumb-color)] [transition:background-color_var(--ss-fade)_ease] group-data-[on]:[background:var(--ss-thumb-on)] motion-reduce:[transition-duration:1ms]"

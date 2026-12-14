@@ -17,13 +17,13 @@ interface NavTab {
 }
 
 const LEFT_TABS: readonly NavTab[] = [
-  { href: "/dashboard", label: "Beranda", icon: HomeIcon },
+  { href: "/dashboard", label: "Home", icon: HomeIcon },
   { href: "/transactions", label: "Cashflow", icon: CashflowIcon },
 ];
 
 const RIGHT_TABS: readonly NavTab[] = [
   { href: "/planner", label: "Payday", icon: PaydayIcon },
-  { href: "/accounts", label: "Kartu", icon: WalletIcon },
+  { href: "/accounts", label: "Cards", icon: WalletIcon },
 ];
 
 export function MobileBottomNav({ pathname }: { pathname: string }) {
@@ -57,7 +57,7 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
 
   return (
     <nav
-      aria-label="Navigasi cepat mobile"
+      aria-label="Mobile quick navigation"
       className="lg:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-none"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -84,21 +84,21 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
           >
             <Link
               href="/transactions?new=1"
-              aria-label="Catat transaksi baru"
-              title="Catat Transaksi"
+              aria-label="Add new transaction"
+              title="Add transaction"
               className="relative inline-flex h-[58px] w-[58px] items-center justify-center rounded-full text-white"
               style={{
                 background:
-                  "linear-gradient(135deg, #1D4ED8 0%, #2563EB 48%, #0EA5E9 100%)",
+                  "linear-gradient(135deg, #023E8A 0%, #0077B6 48%, #0096C7 100%)",
                 boxShadow:
-                  "0 0 0 4px var(--bg-canvas), 0 14px 28px -6px rgba(37, 99, 235, 0.62), inset 0 1.5px 0 rgba(255, 255, 255, 0.42)",
+                  "0 0 0 4px var(--bg-canvas), 0 14px 28px -6px rgba(0, 150, 199, 0.62), inset 0 1.5px 0 rgba(144, 224, 239, 0.6)",
               }}
             >
               <span
-                className="pointer-events-none absolute inset-0 rounded-full opacity-35"
+                className="pointer-events-none absolute inset-0 rounded-full opacity-45"
                 style={{
                   background:
-                    "radial-gradient(circle at 30% 22%, rgba(255,255,255,0.65), transparent 55%)",
+                    "radial-gradient(circle at 28% 20%, rgba(144, 224, 239, 0.8), transparent 56%)",
                 }}
                 aria-hidden="true"
               />

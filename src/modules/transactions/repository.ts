@@ -16,7 +16,7 @@ export const createCategorySchema = z.object({
   name: z.string().trim().min(2, "Nama kategori minimal 2 karakter.").max(60),
   type: z.enum(["income", "expense"]),
   isEssential: z.boolean().default(false),
-  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#065F46"),
+  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
 });
 
 export const createTransactionSchema = z.object({

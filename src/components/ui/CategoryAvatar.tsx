@@ -15,34 +15,34 @@ function resolveCategoryVisual(name: string, type?: string): CategoryVisual {
   if (type === "transfer") {
     return { bgLight: "#EBF6FF", fgLight: "#0369A1", label: "Transfer", kind: "transfer" };
   }
-  if (type === "saving_contribution" || lower.includes("darurat") || lower.includes("tabung") || lower.includes("dp ")) {
-    return { bgLight: "#EBF2FC", fgLight: "#1D4ED8", label: "Tabungan", kind: "saving" };
+  if (type === "saving_contribution" || lower.includes("darurat") || lower.includes("tabung") || lower.includes("saving") || lower.includes("emergency") || lower.includes("dp ")) {
+    return { bgLight: "#E3F6FC", fgLight: "#023E8A", label: "Savings", kind: "saving" };
   }
-  if (type === "income" || lower.includes("gaji") || lower.includes("bonus") || lower.includes("freelance") || lower.includes("bisnis")) {
-    return { bgLight: "#ECFDF5", fgLight: "#059669", label: "Pemasukan", kind: "income" };
+  if (type === "income" || lower.includes("gaji") || lower.includes("salary") || lower.includes("bonus") || lower.includes("freelance") || lower.includes("bisnis") || lower.includes("income")) {
+    return { bgLight: "#E3F6FC", fgLight: "#006BA6", label: "Income", kind: "income" };
   }
-  if (type === "debt_payment" || lower.includes("hutang") || lower.includes("cicilan") || lower.includes("kredit") || lower.includes("paylater")) {
-    return { bgLight: "#FEF2F2", fgLight: "#B91C1C", label: "Hutang", kind: "debt" };
+  if (type === "debt_payment" || lower.includes("hutang") || lower.includes("cicilan") || lower.includes("kredit") || lower.includes("debt") || lower.includes("loan") || lower.includes("credit") || lower.includes("paylater")) {
+    return { bgLight: "#FEF2F2", fgLight: "#B91C1C", label: "Debt", kind: "debt" };
   }
-  if (lower.includes("makan") || lower.includes("jajan") || lower.includes("kafe") || lower.includes("dapur")) {
-    return { bgLight: "#FFF1EB", fgLight: "#C2410C", label: "Makanan", kind: "food" };
+  if (lower.includes("makan") || lower.includes("jajan") || lower.includes("kafe") || lower.includes("dapur") || lower.includes("food") || lower.includes("grocer") || lower.includes("dining") || lower.includes("coffee")) {
+    return { bgLight: "#FFF1EB", fgLight: "#C2410C", label: "Food", kind: "food" };
   }
-  if (lower.includes("transport") || lower.includes("bensin") || lower.includes("ojol") || lower.includes("kendaraan")) {
+  if (lower.includes("transport") || lower.includes("bensin") || lower.includes("ojol") || lower.includes("kendaraan") || lower.includes("fuel") || lower.includes("commute")) {
     return { bgLight: "#EBF6FF", fgLight: "#0369A1", label: "Transport", kind: "transport" };
   }
-  if (lower.includes("listrik") || lower.includes("internet") || lower.includes("air") || lower.includes("tagihan") || lower.includes("langganan")) {
-    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Tagihan", kind: "bill" };
+  if (lower.includes("listrik") || lower.includes("internet") || lower.includes("air") || lower.includes("tagihan") || lower.includes("langganan") || lower.includes("bill") || lower.includes("utility") || lower.includes("subscription")) {
+    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Bills", kind: "bill" };
   }
-  if (lower.includes("tinggal") || lower.includes("kos") || lower.includes("kpr") || lower.includes("rumah")) {
-    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Rumah", kind: "home" };
+  if (lower.includes("tinggal") || lower.includes("kos") || lower.includes("kpr") || lower.includes("rumah") || lower.includes("rent") || lower.includes("home") || lower.includes("mortgage")) {
+    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Housing", kind: "home" };
   }
-  if (lower.includes("kesehatan") || lower.includes("obat") || lower.includes("dokter")) {
-    return { bgLight: "#FFF0F3", fgLight: "#BE123C", label: "Kesehatan", kind: "health" };
+  if (lower.includes("kesehatan") || lower.includes("obat") || lower.includes("dokter") || lower.includes("health") || lower.includes("medical")) {
+    return { bgLight: "#FFF0F3", fgLight: "#BE123C", label: "Health", kind: "health" };
   }
-  if (lower.includes("belanja") || lower.includes("hiburan") || lower.includes("pribadi")) {
-    return { bgLight: "#F5EEFF", fgLight: "#7E22CE", label: "Belanja", kind: "shopping" };
+  if (lower.includes("belanja") || lower.includes("hiburan") || lower.includes("pribadi") || lower.includes("shop") || lower.includes("entertainment")) {
+    return { bgLight: "#F5EEFF", fgLight: "#7E22CE", label: "Shopping", kind: "shopping" };
   }
-  return { bgLight: "#EEF2F7", fgLight: "#0D1B35", label: "Kas", kind: "general" };
+  return { bgLight: "#EBF4FA", fgLight: "#023E8A", label: "Cash", kind: "general" };
 }
 
 function Glyph({ kind, ...props }: { kind: CategoryVisual["kind"] } & SVGProps<SVGSVGElement>) {
@@ -164,7 +164,7 @@ export function CategoryAvatar({
 
 export function BankMonogramBadge({
   bankName,
-  color = "#065F46",
+  color = "#023E8A",
   size = "md",
 }: {
   bankName: string;

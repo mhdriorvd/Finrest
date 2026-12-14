@@ -20,7 +20,7 @@ const inlineNewAccountSchema = z.object({
     .max(40),
   accountHolder: z.string().trim().max(80).default(""),
   initialBalance: z.number().int().min(0).default(0),
-  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#065F46"),
+  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
 });
 
 export const createSavingsGoalSchema = z

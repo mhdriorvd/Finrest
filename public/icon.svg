@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Finrest">
-  <rect width="100" height="100" rx="22" fill="#0D1B35" />
+  <defs>
+    <linearGradient id="finrestIconBg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#023E8A" />
+      <stop offset="100%" stop-color="#0096C7" />
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#finrestIconBg)" />
   <g transform="translate(-5.5, 2) scale(0.97)">
     <path
       d="M23 12.5H78.5L73 24.1H36.1V39.8H65.5L60.1 51.7H36.1V78.1H23V12.5Z"
@@ -7,7 +13,7 @@
     />
     <path
       d="M42.9 57.4A23.8 23.8 0 1 0 83.8 45.2L88.4 40.7L69.5 37.3L70.9 55.3L78.2 50.4A16.1 16.1 0 1 1 50.8 57.4Z"
-      fill="#60A5FA"
+      fill="#90E0EF"
     />
   </g>
 </svg>

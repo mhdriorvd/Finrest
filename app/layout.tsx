@@ -3,9 +3,9 @@ import { AppProviders } from "@/src/components/providers/AppProviders";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Finrest | Atur Cashflow, Cicilan & Tabungan Per Rekening",
+  title: "Finrest | Cashflow, Debt Payoff & Dedicated Savings",
   description:
-    "Catat uang masuk dan keluar, beresin cicilan pakai Avalanche atau Snowball, dan pisahin tabungan ke rekening khusus masing-masing.",
+    "Track daily cashflow, pay down debt with Avalanche or Snowball, and keep each savings goal in its own account.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icon.svg",
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0D1B35" },
-    { media: "(prefers-color-scheme: dark)", color: "#090D16" },
+    { media: "(prefers-color-scheme: light)", color: "#023E8A" },
+    { media: "(prefers-color-scheme: dark)", color: "#050D1A" },
   ],
 };
 
@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -49,7 +49,7 @@ export default function RootLayout({
       </head>
       <body>
         <a href="#main-content" className="skip-link">
-          Lewati ke konten utama
+          Skip to main content
         </a>
         <AppProviders>{children}</AppProviders>
       </body>

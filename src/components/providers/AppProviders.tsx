@@ -49,6 +49,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    const metaColor = theme === "dark" ? "#050D1A" : "#023E8A";
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length > 0) {
+      metas.forEach((meta) => meta.setAttribute("content", metaColor));
+    } else {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = metaColor;
+      document.head.appendChild(meta);
+    }
+  }, [theme]);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next: Theme = prev === "light" ? "dark" : "light";

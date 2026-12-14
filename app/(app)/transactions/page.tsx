@@ -21,24 +21,20 @@ import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { SpotlightCard, SwipeRow } from "@/src/components/reactbits";
 import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
   EditIcon,
   PlusIcon,
   TrashIcon,
 } from "@/src/components/ui/Icons";
-import { AccountInlineBadge, BankLogoMark, QrisChipBadge } from "@/src/components/ui/BankLogos";
+import { AccountInlineBadge, QrisChipBadge } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
+import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import {
-  FintechDatePicker,
   FintechMonthPicker,
   FintechSelect,
   FintechSwitch,
-  IDRInput,
   SearchInput,
   SegmentedControl,
   buildAccountOptions,
-  buildCategoryOptions,
 } from "@/src/components/ui/FormControls";
 import { formatQrisNote, parseQrisNote } from "@/src/lib/format/qris";
 import {
@@ -50,11 +46,11 @@ import {
 } from "@/src/components/ui/Primitives";
 
 const TYPE_LABELS: Record<TransactionType, string> = {
-  income: "Uang Masuk",
-  expense: "Uang Keluar",
+  income: "Income",
+  expense: "Expense",
   transfer: "Transfer",
-  debt_payment: "Bayar Hutang",
-  saving_contribution: "Setor Tabungan",
+  debt_payment: "Debt Payment",
+  saving_contribution: "Savings Transfer",
 };
 
 function TransactionsContent() {
@@ -112,7 +108,7 @@ function TransactionsContent() {
       setAccounts(accRes.accounts);
       setCategories(catRes.categories);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat transaksi.");
+      setError(err instanceof Error ? err.message : "Could not load transactions.");
     } finally {
       setLoading(false);
     }
@@ -196,21 +192,21 @@ function TransactionsContent() {
       setTxModalOpen(false);
       await loadData();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal menyimpan transaksi.");
+      setFormError(err instanceof Error ? err.message : "Could not save transaction.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDeleteTx(txId: string) {
-    if (!window.confirm("Hapus transaksi ini? Saldo rekening terkait akan dikembalikan otomatis.")) {
+    if (!window.confirm("Delete this transaction? The linked account balance will adjust automatically.")) {
       return;
     }
     try {
       await apiRequest(`/api/transactions/${txId}`, { method: "DELETE" });
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghapus transaksi.");
+      setError(err instanceof Error ? err.message : "Could not delete transaction.");
     }
   }
 
@@ -236,7 +232,7 @@ function TransactionsContent() {
 
   const typeOptions = useMemo(
     () => [
-      { value: "", label: "Semua jenis", description: "Tampilkan seluruh arus kas" },
+      { value: "", label: "All types", description: "Show every transaction type" },
       ...(Object.entries(TYPE_LABELS) as Array<[TransactionType, string]>).map(([k, label]) => ({
         value: k,
         label,
@@ -247,18 +243,8 @@ function TransactionsContent() {
   );
 
   const filterAccountOptions = useMemo(
-    () => buildAccountOptions(accounts, { privacyMode, includeAllLabel: "Semua rekening" }),
+    () => buildAccountOptions(accounts, { privacyMode, includeAllLabel: "All accounts" }),
     [accounts, privacyMode]
-  );
-
-  const txAccountOptions = useMemo(
-    () => buildAccountOptions(accounts, { privacyMode }),
-    [accounts, privacyMode]
-  );
-
-  const txCategoryOptions = useMemo(
-    () => buildCategoryOptions(filteredCategories, { includeEmptyLabel: "Tanpa kategori" }),
-    [filteredCategories]
   );
 
   const groupedByDate = useMemo(() => {
@@ -277,12 +263,12 @@ function TransactionsContent() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Cashflow</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Catat uang masuk dan keluar harian, saldo rekening kamu langsung ke-update otomatis.
+            Record daily income and expenses. Your account balances update right away.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setCatModalOpen(true)} className="btn-secondary rounded-full">
-            Kategori
+            Categories
           </button>
           <button
             type="button"
@@ -290,7 +276,7 @@ function TransactionsContent() {
             disabled={accounts.length === 0}
             className="btn-income rounded-full"
           >
-            + Uang Masuk
+            + Income
           </button>
           <button
             type="button"
@@ -299,16 +285,16 @@ function TransactionsContent() {
             className="btn-expense rounded-full px-5"
           >
             <PlusIcon size={17} />
-            <span>Catat Pengeluaran</span>
+            <span>Add Expense</span>
           </button>
         </div>
       </div>
 
       {txResult && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <SpotlightCard theme={theme} spotlightColor="#10b981" className="rounded-[22px] p-4 sm:p-5">
+          <SpotlightCard theme={theme} spotlightColor={theme === "dark" ? "#90e0ef" : "#0096c7"} className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-              Uang Masuk
+              Money In
             </p>
             <p
               className="mt-1.5 text-lg sm:text-xl font-extrabold tabular-nums-idr"
@@ -319,7 +305,7 @@ function TransactionsContent() {
           </SpotlightCard>
           <SpotlightCard theme={theme} spotlightColor="#ef4444" className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-              Uang Keluar
+              Money Out
             </p>
             <p
               className="mt-1.5 text-lg sm:text-xl font-extrabold tabular-nums-idr"
@@ -330,7 +316,7 @@ function TransactionsContent() {
           </SpotlightCard>
           <SpotlightCard theme={theme} className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-              Selisih Bersih
+              Net Cashflow
             </p>
             <p
               className="mt-1.5 text-lg sm:text-xl font-extrabold tabular-nums-idr"
@@ -346,7 +332,7 @@ function TransactionsContent() {
           </SpotlightCard>
           <SpotlightCard theme={theme} className="rounded-[22px] p-4 sm:p-5">
             <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-              Rasio Tabungan
+              Savings Rate
             </p>
             <p className="mt-1.5 text-lg sm:text-xl font-extrabold tabular-nums-idr">
               {txResult.summary.savingsRatePercent}%
@@ -359,7 +345,7 @@ function TransactionsContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div>
             <label htmlFor="filter-month" className="field-label">
-              Periode bulan
+              Month
             </label>
             <FintechMonthPicker
               id="filter-month"
@@ -369,11 +355,11 @@ function TransactionsContent() {
           </div>
           <div>
             <label htmlFor="filter-type" className="field-label">
-              Jenis transaksi
+              Transaction type
             </label>
             <FintechSelect
               id="filter-type"
-              ariaLabel="Jenis transaksi"
+              ariaLabel="Transaction type"
               value={typeFilter}
               onChange={setTypeFilter}
               options={typeOptions}
@@ -382,25 +368,25 @@ function TransactionsContent() {
           </div>
           <div>
             <label htmlFor="filter-acc" className="field-label">
-              Rekening
+              Account
             </label>
             <FintechSelect
               id="filter-acc"
-              ariaLabel="Filter rekening"
+              ariaLabel="Filter by account"
               value={accountFilter}
               onChange={setAccountFilter}
               options={filterAccountOptions}
-              searchPlaceholder="Cari rekening atau bank..."
+              searchPlaceholder="Search accounts or banks..."
             />
           </div>
           <div>
             <label htmlFor="filter-search" className="field-label">
-              Cari catatan atau kategori
+              Search notes or categories
             </label>
             <SearchInput
               id="filter-search"
-              ariaLabel="Cari catatan atau kategori"
-              placeholder="Ketik kata kunci..."
+              ariaLabel="Search notes or categories"
+              placeholder="Type a keyword..."
               value={search}
               onChange={setSearch}
             />
@@ -409,20 +395,20 @@ function TransactionsContent() {
       </section>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi muat riwayat cashflow..." />}
+      {loading && <LoadingPanel label="Loading cashflow history..." />}
 
       {!loading && accounts.length === 0 && (
         <EmptyState
-          title="Tambah rekening dulu sebelum catat transaksi"
-          description="Buka menu Rekening buat daftar minimal 1 rekening bank, e-wallet, atau kas tunai kamu."
+          title="Add an account before recording transactions"
+          description="Open Cards & Accounts to add at least one bank account, e-wallet, or cash wallet."
         />
       )}
 
       {!loading && accounts.length > 0 && groupedByDate.length === 0 && (
         <EmptyState
-          title="Belum ada transaksi di filter ini"
-          description="Catat pemasukan atau pengeluaran pertama bulan ini biar cashflow, budget, dan analitik mulai jalan."
-          actionLabel="Catat Transaksi Pertama"
+          title="No transactions match this filter"
+          description="Record your first income or expense for this month so cashflow, budgets, and analytics start filling in."
+          actionLabel="Add first transaction"
           onAction={() => openNewTx("expense")}
         />
       )}
@@ -440,7 +426,7 @@ function TransactionsContent() {
               >
                 <span>{formatDateID(dateKey)}</span>
                 <span className="sm:hidden text-[11px] font-medium opacity-75">
-                  Geser kiri untuk edit/hapus
+                  Swipe left to edit or delete
                 </span>
               </div>
               <ul className="soft-divide">
@@ -457,20 +443,20 @@ function TransactionsContent() {
                   return (
                     <li key={tx.id}>
                       <SwipeRow
-                        label={`Transaksi ${txTitle}`}
+                        label={`Transaction ${txTitle}`}
                         height="auto"
                         radius={0}
                         actionWidth={74}
                         fullSwipe={false}
                         rowColor="var(--bg-surface)"
                         textColor="var(--text-primary)"
-                        actionColor="#dc2626"
-                        drawerColor="#2563eb"
+                        actionColor="#c81e1e"
+                        drawerColor="#0077b6"
                         actions={[
                           {
                             id: "delete",
-                            label: "Hapus",
-                            color: "#dc2626",
+                            label: "Delete",
+                            color: "#c81e1e",
                             icon: <TrashIcon size={16} />,
                             dismiss: false,
                             onSelect: () => void handleDeleteTx(tx.id),
@@ -478,7 +464,7 @@ function TransactionsContent() {
                           {
                             id: "edit",
                             label: "Edit",
-                            color: "#2563eb",
+                            color: "#0077b6",
                             icon: <EditIcon size={16} />,
                             dismiss: false,
                             onSelect: () => openEditTx(tx),
@@ -518,7 +504,7 @@ function TransactionsContent() {
                                 </>
                               )}
                               {tx.adminFee > 0 && (
-                                <span>· Biaya admin {formatIDR(tx.adminFee, privacyMode)}</span>
+                                <span>· Fee {formatIDR(tx.adminFee, privacyMode)}</span>
                               )}
                             </div>
                           </div>
@@ -537,8 +523,8 @@ function TransactionsContent() {
                             <button
                               type="button"
                               onClick={() => openEditTx(tx)}
-                              aria-label={`Edit transaksi ${txTitle}`}
-                              title="Edit transaksi"
+                              aria-label={`Edit transaction ${txTitle}`}
+                              title="Edit transaction"
                               className="btn-icon"
                             >
                               <EditIcon size={16} />
@@ -546,8 +532,8 @@ function TransactionsContent() {
                             <button
                               type="button"
                               onClick={() => handleDeleteTx(tx.id)}
-                              aria-label={`Hapus transaksi ${txTitle}`}
-                              title="Hapus transaksi"
+                              aria-label={`Delete transaction ${txTitle}`}
+                              title="Delete transaction"
                               className="btn-icon-danger"
                             >
                               <TrashIcon size={16} />
@@ -564,231 +550,90 @@ function TransactionsContent() {
         </GsapRevealSection>
       )}
 
-      <Modal
+      <TransactionSheet
         open={txModalOpen}
-        title={editingTx ? "Edit Transaksi" : "Catat Transaksi"}
-        description="Saldo rekening langsung ke-update begitu kamu simpan."
+        editingTx={editingTx}
+        txType={txType}
+        onChangeTxType={(t) => {
+          setTxType(t);
+          if (t === "income") setPaidViaQris(false);
+          const first = categories.find((c) => c.type === t);
+          setCategoryId(first?.id ?? "");
+        }}
+        amount={amount}
+        onChangeAmount={setAmount}
+        accountId={accountId}
+        onChangeAccountId={setAccountId}
+        date={date}
+        onChangeDate={setDate}
+        categoryId={categoryId}
+        onChangeCategoryId={setCategoryId}
+        note={note}
+        onChangeNote={setNote}
+        paidViaQris={paidViaQris}
+        onChangePaidViaQris={setPaidViaQris}
+        accounts={accounts}
+        categories={filteredCategories}
+        saving={saving}
+        formError={formError}
         onClose={() => setTxModalOpen(false)}
-      >
-        {formError && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg p-3 text-sm"
-            style={{ backgroundColor: "var(--status-danger-bg)", color: "var(--status-danger)" }}
-          >
-            {formError}
-          </div>
-        )}
-        <form onSubmit={handleSaveTx} className="space-y-4">
-          {!editingTx && (
-            <SegmentedControl
-              layoutId="tx-type-tab"
-              value={txType}
-              onChange={(t) => {
-                setTxType(t);
-                if (t === "income") setPaidViaQris(false);
-                const first = categories.find((c) => c.type === t);
-                setCategoryId(first?.id ?? "");
-              }}
-              options={[
-                {
-                  value: "expense",
-                  label: "Uang Keluar",
-                  tone: "expense",
-                  icon: <ArrowUpRightIcon size={16} />,
-                },
-                {
-                  value: "income",
-                  label: "Uang Masuk",
-                  tone: "income",
-                  icon: <ArrowDownLeftIcon size={16} />,
-                },
-              ]}
-            />
-          )}
-
-          <div>
-            <label htmlFor="tx-amount" className="field-label">
-              Nominal (IDR)
-            </label>
-            <IDRInput
-              id="tx-amount"
-              variant="hero"
-              tone={txType}
-              required
-              placeholder="150.000"
-              value={amount}
-              onChange={setAmount}
-              quickAmounts={[50_000, 100_000, 500_000]}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label htmlFor="tx-account" className="field-label">
-                Rekening
-              </label>
-              <FintechSelect
-                id="tx-account"
-                ariaLabel="Pilih rekening"
-                value={accountId}
-                onChange={setAccountId}
-                options={txAccountOptions}
-                searchPlaceholder="Cari rekening atau bank..."
-              />
-            </div>
-            <div>
-              <label htmlFor="tx-date" className="field-label">
-                Tanggal
-              </label>
-              <FintechDatePicker
-                id="tx-date"
-                ariaLabel="Tanggal transaksi"
-                value={date}
-                onChange={setDate}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="tx-cat" className="field-label">
-              Kategori
-            </label>
-            <FintechSelect
-              id="tx-cat"
-              ariaLabel="Pilih kategori"
-              value={categoryId}
-              onChange={setCategoryId}
-              options={txCategoryOptions}
-              searchPlaceholder="Cari kategori..."
-            />
-          </div>
-
-          <div>
-            <label htmlFor="tx-note" className="field-label">
-              Catatan singkat
-            </label>
-            <input
-              id="tx-note"
-              type="text"
-              placeholder="Mis. Belanja dapur atau Gaji bulan Desember"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="control-input"
-            />
-          </div>
-
-          {txType === "expense" && (
-            <div
-              onClick={() => setPaidViaQris((v) => !v)}
-              className="w-full cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5 transition-colors"
-              style={{
-                backgroundColor: paidViaQris ? "var(--status-danger-bg)" : "var(--bg-input)",
-                border: paidViaQris
-                  ? "1px solid var(--expense-solid)"
-                  : "1px solid var(--border-input)",
-                boxShadow: "var(--shadow-input)",
-              }}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <BankLogoMark bankName="QRIS" size="xs" />
-                <div className="min-w-0">
-                  <p className="text-[13.5px] font-semibold leading-tight">Bayar via QRIS</p>
-                  <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
-                    Tampilkan badge QRIS pada riwayat cashflow
-                  </p>
-                </div>
-              </div>
-              <div onClick={(e) => e.stopPropagation()}>
-                <FintechSwitch
-                  checked={paidViaQris}
-                  onChange={setPaidViaQris}
-                  ariaLabel="Tandai bayar via QRIS"
-                />
-              </div>
-            </div>
-          )}
-
-          <div
-            className="flex justify-end gap-2 pt-3"
-            style={{ borderTop: "1px solid var(--border-subtle)" }}
-          >
-            <button type="button" onClick={() => setTxModalOpen(false)} className="btn-secondary rounded-full px-5">
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className={`${txType === "expense" ? "btn-expense" : "btn-primary"} rounded-full px-6`}
-            >
-              {saving
-                ? "Menyimpan..."
-                : editingTx
-                  ? "Simpan Perubahan"
-                  : txType === "expense"
-                    ? "Simpan Pengeluaran"
-                    : "Simpan Pemasukan"}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        onSubmit={handleSaveTx}
+      />
 
       <Modal
         open={catModalOpen}
-        title="Tambah Kategori Sendiri"
-        description="Kategori pengeluaran wajib dipakai otomatis buat hitung target Dana Darurat kamu."
+        title="Add Custom Category"
+        description="Essential expense categories feed directly into your emergency fund target."
         onClose={() => setCatModalOpen(false)}
       >
         <form onSubmit={handleAddCategory} className="space-y-4">
           <div>
             <label htmlFor="cat-name" className="field-label">
-              Nama kategori
+              Category name
             </label>
             <input
               id="cat-name"
               type="text"
               required
-              placeholder="Mis. Susu Anak atau Proyek Sampingan"
+              placeholder="e.g. Childcare or Freelance"
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               className="control-input"
             />
           </div>
           <div>
-            <span className="field-label">Tipe kategori</span>
+            <span className="field-label">Category type</span>
             <SegmentedControl
               layoutId="cat-type-tab"
               value={catType}
               onChange={setCatType}
               options={[
-                { value: "expense", label: "Pengeluaran", tone: "expense" },
-                { value: "income", label: "Pemasukan", tone: "income" },
+                { value: "expense", label: "Expense", tone: "expense" },
+                { value: "income", label: "Income", tone: "income" },
               ]}
             />
           </div>
           {catType === "expense" && (
             <div
-              onClick={() => setCatEssential((v) => !v)}
-              className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
               style={{
                 backgroundColor: "var(--bg-input)",
                 border: "1px solid var(--border-input)",
                 boxShadow: "var(--shadow-input)",
               }}
             >
-              <div>
-                <p className="text-[13.5px] font-semibold">Pengeluaran wajib</p>
+              <label htmlFor="cat-essential-switch" className="cursor-pointer">
+                <p className="text-[13.5px] font-semibold">Essential expense</p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Masuk ke perhitungan target Dana Darurat otomatis
+                  Included in your automatic emergency fund estimate
                 </p>
-              </div>
-              <div onClick={(e) => e.stopPropagation()}>
-                <FintechSwitch
-                  checked={catEssential}
-                  onChange={setCatEssential}
-                  ariaLabel="Tandai pengeluaran wajib"
-                />
-              </div>
+              </label>
+              <FintechSwitch
+                id="cat-essential-switch"
+                checked={catEssential}
+                onChange={setCatEssential}
+                ariaLabel="Mark as essential expense"
+              />
             </div>
           )}
           <div
@@ -796,10 +641,10 @@ function TransactionsContent() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button type="button" onClick={() => setCatModalOpen(false)} className="btn-secondary rounded-full px-5">
-              Tutup
+              Close
             </button>
             <button type="submit" disabled={catSaving} className="btn-primary rounded-full px-6">
-              {catSaving ? "Menyimpan..." : "Tambah Kategori"}
+              {catSaving ? "Saving..." : "Add category"}
             </button>
           </div>
         </form>
@@ -810,7 +655,7 @@ function TransactionsContent() {
 
 export default function TransactionsPage() {
   return (
-    <Suspense fallback={<LoadingPanel label="Memuat halaman transaksi..." />}>
+    <Suspense fallback={<LoadingPanel label="Loading transactions..." />}>
       <TransactionsContent />
     </Suspense>
   );

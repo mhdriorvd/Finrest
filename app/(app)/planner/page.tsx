@@ -71,7 +71,7 @@ export default function PlannerPage() {
         setSourceAccountId(op.id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat perencana hari gajian.");
+      setError(err instanceof Error ? err.message : "Could not load Payday Split planner.");
     } finally {
       setLoading(false);
     }
@@ -94,7 +94,7 @@ export default function PlannerPage() {
           }
         : undefined;
       if (override && override.emergencyPercent + override.extraDebtPercent + override.goalsPercent > 100) {
-        throw new Error("Total persentase Smart Split manual tidak boleh melebihi 100%.");
+        throw new Error("Custom split percentages cannot exceed 100%.");
       }
 
       const res = await apiRequest<{ split: SmartSplitResult }>("/api/planner/preview", {
@@ -108,7 +108,7 @@ export default function PlannerPage() {
       });
       setPreview(res.split);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghitung Smart Split.");
+      setError(err instanceof Error ? err.message : "Could not calculate Smart Split.");
     } finally {
       setPreviewing(false);
     }
@@ -138,10 +138,10 @@ export default function PlannerPage() {
           override,
         }),
       });
-      setNotice("Payday Transfer Checklist sudah siap. Salin nomor rekening tujuan lalu tandai selesai setelah kamu transfer.");
+      setNotice("Payday checklist created. Copy each destination account number and mark transfers done as you send them.");
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat Payday Checklist.");
+      setError(err instanceof Error ? err.message : "Could not create Payday checklist.");
     } finally {
       setCreating(false);
     }
@@ -156,10 +156,10 @@ export default function PlannerPage() {
         method: "POST",
         body: JSON.stringify({ date: getTodayISO() }),
       });
-      setNotice(`"${title}" sudah ditandai selesai dan saldo rekening kamu langsung ke-update.`);
+      setNotice(`Marked "${title}" as transferred. Your account balances are updated.`);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengeksekusi transfer checklist.");
+      setError(err instanceof Error ? err.message : "Could not record this checklist transfer.");
     } finally {
       setExecutingItemId(null);
     }
@@ -173,7 +173,7 @@ export default function PlannerPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Smart Split &amp; Payday Checklist</h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Bagi gaji kamu otomatis ke Dana Darurat, cicilan, dan pos tabungan 1-ke-1 lengkap dengan nomor rekening tujuan.
+          Divide your paycheck across your emergency fund, debt payments, and dedicated savings accounts with account numbers ready to copy.
         </p>
       </div>
 
@@ -187,41 +187,41 @@ export default function PlannerPage() {
         </div>
       )}
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi nyiapin Payday Planner kamu..." />}
+      {loading && <LoadingPanel label="Loading Payday Split planner..." />}
 
       {!loading && (
         <>
           <section className="surface-card rounded-[26px] p-5 sm:p-7 space-y-5">
-            <h2 className="text-lg font-bold">1. Hitung Rekomendasi Smart Split</h2>
+            <h2 className="text-lg font-bold">1. Calculate Smart Split</h2>
             <form onSubmit={handlePreview} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div>
                   <label htmlFor="pl-month" className="field-label">
-                    Bulan gajian
+                    Payday month
                   </label>
                   <FintechMonthPicker
                     id="pl-month"
-                    ariaLabel="Bulan gajian"
+                    ariaLabel="Payday month"
                     value={month}
                     onChange={setMonth}
                   />
                 </div>
                 <div>
                   <label htmlFor="pl-src" className="field-label">
-                    Rekening sumber (Gaji)
+                    Source account (salary)
                   </label>
                   <FintechSelect
                     id="pl-src"
-                    ariaLabel="Rekening sumber gaji"
+                    ariaLabel="Salary source account"
                     value={sourceAccountId}
                     onChange={setSourceAccountId}
                     options={buildAccountOptions(accounts, { privacyMode })}
-                    searchPlaceholder="Cari rekening..."
+                    searchPlaceholder="Search accounts..."
                   />
                 </div>
                 <div>
                   <label htmlFor="pl-inc" className="field-label">
-                    Total gaji / pemasukan (IDR)
+                    Paycheck amount (IDR)
                   </label>
                   <IDRInput
                     id="pl-inc"
@@ -233,7 +233,7 @@ export default function PlannerPage() {
                 </div>
                 <div>
                   <label htmlFor="pl-ess" className="field-label">
-                    Kebutuhan wajib bulanan (IDR)
+                    Monthly essential costs (IDR)
                   </label>
                   <IDRInput
                     id="pl-ess"
@@ -247,40 +247,40 @@ export default function PlannerPage() {
               <div className="flex flex-wrap items-end gap-4">
                 <div className="w-full sm:w-64">
                   <label htmlFor="pl-strat" className="field-label">
-                    Urutan percepatan hutang
+                    Debt payoff order
                   </label>
                   <FintechSelect
                     id="pl-strat"
-                    ariaLabel="Urutan percepatan hutang"
+                    ariaLabel="Debt payoff order"
                     value={debtStrategy}
                     onChange={(v) => setDebtStrategy(v as "avalanche" | "snowball" | "custom")}
                     searchable={false}
                     options={[
-                      { value: "avalanche", label: "Debt Avalanche", description: "Bunga tertinggi dulu" },
-                      { value: "snowball", label: "Debt Snowball", description: "Saldo terkecil dulu" },
-                      { value: "custom", label: "Custom Priority", description: "Ikut urutan manual" },
+                      { value: "avalanche", label: "Debt Avalanche", description: "Highest interest rate first" },
+                      { value: "snowball", label: "Debt Snowball", description: "Smallest balance first" },
+                      { value: "custom", label: "Custom Priority", description: "Use your manual order" },
                     ]}
                   />
                 </div>
 
                 <div
-                  onClick={() => setUseOverride((v) => !v)}
-                  className="cursor-pointer inline-flex items-center gap-3 rounded-[12px] px-3.5 min-h-[44px]"
+                  className="inline-flex items-center gap-3 rounded-[12px] px-3.5 min-h-[44px]"
                   style={{
                     backgroundColor: "var(--bg-input)",
                     border: "1px solid var(--border-input)",
                     boxShadow: "var(--shadow-input)",
                   }}
                 >
-                  <span className="text-[13.5px] font-semibold">Atur rasio manual</span>
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <FintechSwitch
-                      size="sm"
-                      checked={useOverride}
-                      onChange={setUseOverride}
-                      ariaLabel="Atur rasio persentase manual"
-                    />
-                  </div>
+                  <label htmlFor="pl-override-switch" className="cursor-pointer text-[13.5px] font-semibold">
+                    Custom split ratios
+                  </label>
+                  <FintechSwitch
+                    id="pl-override-switch"
+                    size="sm"
+                    checked={useOverride}
+                    onChange={setUseOverride}
+                    ariaLabel="Use custom split percentages"
+                  />
                 </div>
               </div>
 
@@ -291,7 +291,7 @@ export default function PlannerPage() {
                 >
                   <div>
                     <label htmlFor="ov-ef" className="block text-xs font-semibold mb-1">
-                      Dana Darurat (%)
+                      Emergency fund (%)
                     </label>
                     <input
                       id="ov-ef"
@@ -305,7 +305,7 @@ export default function PlannerPage() {
                   </div>
                   <div>
                     <label htmlFor="ov-debt" className="block text-xs font-semibold mb-1">
-                      Ekstra Hutang (%)
+                      Extra debt payment (%)
                     </label>
                     <input
                       id="ov-debt"
@@ -319,7 +319,7 @@ export default function PlannerPage() {
                   </div>
                   <div>
                     <label htmlFor="ov-goals" className="block text-xs font-semibold mb-1">
-                      Pos Tabungan (%)
+                      Savings goals (%)
                     </label>
                     <input
                       id="ov-goals"
@@ -337,14 +337,14 @@ export default function PlannerPage() {
                       color: overrideSum > 100 ? "var(--status-danger)" : "var(--text-secondary)",
                     }}
                   >
-                    Total alokasi manual: {overrideSum}% {overrideSum > 100 ? "(melebihi 100%)" : ""}
+                    Total custom allocation: {overrideSum}% {overrideSum > 100 ? "(exceeds 100%)" : ""}
                   </p>
                 </div>
               )}
 
               <div className="flex flex-wrap gap-2">
                 <button type="submit" disabled={previewing} className="btn-secondary rounded-full px-5">
-                  {previewing ? "Lagi ngitung..." : "Cek Simulasi Split"}
+                  {previewing ? "Calculating..." : "Preview Split"}
                 </button>
                 <button
                   type="button"
@@ -352,7 +352,7 @@ export default function PlannerPage() {
                   disabled={creating || accounts.length === 0}
                   className="btn-primary rounded-full px-6"
                 >
-                  {creating ? "Menyimpan..." : "Buat Payday Checklist"}
+                  {creating ? "Creating..." : "Create Payday Checklist"}
                 </button>
               </div>
             </form>
@@ -369,24 +369,24 @@ export default function PlannerPage() {
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums-idr">
                   <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Surplus Tersedia</p>
+                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Available Surplus</p>
                     <p className="mt-1 text-lg font-extrabold">{formatIDR(preview.surplusAmount, privacyMode)}</p>
                   </div>
                   <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
                     <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                      Dana Darurat ({preview.ratios.emergencyPercent}%)
+                      Emergency Fund ({preview.ratios.emergencyPercent}%)
                     </p>
                     <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.emergencyAmount, privacyMode)}</p>
                   </div>
                   <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
                     <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                      Ekstra Hutang ({preview.ratios.extraDebtPercent}%)
+                      Extra Debt ({preview.ratios.extraDebtPercent}%)
                     </p>
                     <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.extraDebtAmount, privacyMode)}</p>
                   </div>
                   <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
                     <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                      Pos Tabungan ({preview.ratios.goalsPercent}%)
+                      Savings Goals ({preview.ratios.goalsPercent}%)
                     </p>
                     <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.goalsAmount, privacyMode)}</p>
                   </div>
@@ -395,7 +395,7 @@ export default function PlannerPage() {
                 {preview.checklistItems.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-xs font-bold" style={{ color: "var(--text-secondary)" }}>
-                      Pratinjau daftar transfer ({preview.checklistItems.length} item):
+                      Transfer preview ({preview.checklistItems.length} {preview.checklistItems.length === 1 ? "item" : "items"}):
                     </p>
                     <ul className="space-y-2">
                       {preview.checklistItems.map((it, idx) => (
@@ -426,11 +426,11 @@ export default function PlannerPage() {
           </section>
 
           <GsapRevealSection className="space-y-4">
-            <h2 className="text-lg font-bold">2. Payday Checklist Aktif</h2>
+            <h2 className="text-lg font-bold">2. Active Payday Checklists</h2>
             {checklists.length === 0 ? (
               <EmptyState
-                title="Belum ada Payday Checklist"
-                description="Hitung Smart Split di atas lalu klik Buat Payday Checklist biar dapat daftar transfer rapi per nomor rekening pas gajian."
+                title="No Payday Checklist yet"
+                description="Run Smart Split above and select Create Payday Checklist to get a transfer checklist organized by account number."
               />
             ) : (
               checklists.map((cl) => {
@@ -442,7 +442,7 @@ export default function PlannerPage() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-base font-bold">
-                            Distribusi {formatMonthLabelID(cl.month)}
+                            {formatMonthLabelID(cl.month)} Payday Split
                           </h3>
                           <span
                             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
@@ -455,12 +455,12 @@ export default function PlannerPage() {
                           </span>
                         </div>
                         <p className="text-xs mt-1 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
-                          Gaji {formatIDR(cl.incomeAmount, privacyMode)} · Surplus{" "}
-                          {formatIDR(cl.surplusAmount, privacyMode)} · Fase {cl.phase}
+                          Income {formatIDR(cl.incomeAmount, privacyMode)} · Surplus{" "}
+                          {formatIDR(cl.surplusAmount, privacyMode)} · Phase {cl.phase}
                         </p>
                       </div>
                       <StatusChip tone={cl.completedCount === cl.totalCount ? "success" : "warning"}>
-                        {cl.completedCount} dari {cl.totalCount} transfer selesai ({pct}%)
+                        {cl.completedCount} of {cl.totalCount} transfers done ({pct}%)
                       </StatusChip>
                     </div>
 
@@ -500,12 +500,12 @@ export default function PlannerPage() {
                                     boxRadius={7}
                                     fontSize={14}
                                     strike="left"
-                                    ariaLabel={`Tandai selesai ${item.title}`}
+                                    ariaLabel={`Mark ${item.title} as done`}
                                   />
                                   <StatusChip
                                     tone={item.itemType === "debt_payment" ? "warning" : "success"}
                                   >
-                                    {item.itemType === "debt_payment" ? "Hutang" : "Tabungan 1-ke-1"}
+                                    {item.itemType === "debt_payment" ? "Debt" : "1-to-1 Savings"}
                                   </StatusChip>
                                 </div>
                                 <CopyAccountNumber
@@ -531,7 +531,7 @@ export default function PlannerPage() {
                                   }}
                                 >
                                   <CheckIcon size={14} />
-                                  <span>Sudah Ditransfer</span>
+                                  <span>Transferred</span>
                                 </motion.span>
                               ) : (
                                 <HoldButton
@@ -541,20 +541,20 @@ export default function PlannerPage() {
                                   fillColor="var(--brand-primary)"
                                   textColor="var(--brand-text-on-tint)"
                                   fillTextColor="var(--brand-btn-text)"
-                                  doneLabel="Tercatat!"
+                                  doneLabel="Recorded"
                                   doneIcon={<CheckIcon size={14} />}
                                   disabled={executingItemId === item.id}
                                   onHold={() => void handleMarkDone(item.id, item.title)}
                                   onTap={() =>
                                     setNotice(
-                                      `Tahan tombol selama 0,7 detik (atau klik centang) untuk konfirmasi transfer "${item.title}".`
+                                      `Hold for 0.7 seconds (or check the box) to confirm "${item.title}".`
                                     )
                                   }
-                                  ariaLabel={`Tahan untuk konfirmasi transfer ${item.title}`}
+                                  ariaLabel={`Hold to confirm transfer for ${item.title}`}
                                 >
                                   {executingItemId === item.id
-                                    ? "Mencatat..."
-                                    : "Tahan: Sudah Transfer"}
+                                    ? "Recording..."
+                                    : "Hold: Mark Transferred"}
                                 </HoldButton>
                               )}
                             </div>

@@ -118,7 +118,7 @@ export const BorderGlow: React.FC<BorderGlowProps> = ({
   className = '',
   contentClassName = '',
   edgeSensitivity = 28,
-  glowColor = '217 91 60',
+  glowColor = '195 100 45',
   backgroundColor = 'var(--bg-surface)',
   isLight,
   borderRadius = 24,
@@ -126,7 +126,7 @@ export const BorderGlow: React.FC<BorderGlowProps> = ({
   glowIntensity = 0.72,
   coneSpread = 25,
   animated = false,
-  colors = ['#2563eb', '#60a5fa', '#0ea5e9'],
+  colors = ['#023e8a', '#0096c7', '#90e0ef'],
   fillOpacity = 0.22
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);

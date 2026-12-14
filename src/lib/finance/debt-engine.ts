@@ -174,7 +174,7 @@ export function simulateDebtPayoff(
     if (effectiveBudget <= totalMonthlyInterest) {
       hasNegativeAmortization = true;
       warningMessage =
-        "Total pembayaran bulanan lebih kecil atau sama dengan bunga bulanan sehingga pokok hutang tidak berkurang. Tambahkan anggaran pembayaran bulanan.";
+        "Your monthly payment does not cover monthly interest, so the principal will not decrease. Increase your monthly debt payment.";
     }
 
     const paymentMap = new Map<string, number>();
@@ -268,7 +268,7 @@ export function simulateDebtPayoff(
   if (stillRemaining > 0 && !warningMessage) {
     hasNegativeAmortization = true;
     warningMessage =
-      "Simulasi melebihi batas 50 tahun dengan skema cicilan saat ini. Pertimbangkan menambah dana ekstra bulanan.";
+      "At this payment rate, payoff takes more than 50 years. Add an extra monthly payment to shorten the timeline.";
   }
 
   const monthsToPayoff = schedule.length;

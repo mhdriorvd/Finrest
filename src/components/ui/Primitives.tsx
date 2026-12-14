@@ -94,7 +94,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Tutup dialog"
+                aria-label="Close dialog"
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors"
                 style={{
                   backgroundColor: "var(--bg-subtle)",
@@ -130,7 +130,7 @@ export function CopyAccountNumber({
   if (!accountNumber.trim()) {
     return (
       <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
-        Tanpa nomor rekening
+        No account number
       </span>
     );
   }
@@ -158,7 +158,7 @@ export function CopyAccountNumber({
         type="button"
         whileTap={{ scale: 0.95 }}
         onClick={handleCopy}
-        aria-label={`Salin nomor rekening ${bankName ?? ""}`}
+        aria-label={`Copy account number ${bankName ?? ""}`.trim()}
         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors"
         style={{
           backgroundColor: copied ? "var(--status-success-bg)" : "var(--bg-surface-strong)",
@@ -168,7 +168,7 @@ export function CopyAccountNumber({
         }}
       >
         {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-        <span>{copied ? "Tersalin" : "Salin"}</span>
+        <span>{copied ? "Copied" : "Copy"}</span>
       </motion.button>
     </div>
   );
@@ -198,7 +198,7 @@ export function StatusChip({
   );
 }
 
-export function LoadingPanel({ label = "Lagi nyiapin data..." }: { label?: string }) {
+export function LoadingPanel({ label = "Loading data..." }: { label?: string }) {
   return (
     <div
       className="surface-card rounded-[22px] p-7 text-center"
@@ -235,14 +235,14 @@ export function ErrorPanel({
         <AlertIcon size={20} style={{ color: "var(--status-danger)" }} className="shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-semibold" style={{ color: "var(--status-danger)" }}>
-            Ups, gagal memuat data
+            Could not load data
           </p>
           <p className="mt-1 text-sm" style={{ color: "var(--text-primary)" }}>
             {message}
           </p>
           {onRetry && (
             <button type="button" onClick={onRetry} className="btn-secondary mt-3 rounded-full text-sm">
-              Coba Lagi
+              Try again
             </button>
           )}
         </div>

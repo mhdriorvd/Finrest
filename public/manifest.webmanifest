@@ -1,12 +1,12 @@
 {
-  "name": "Finrest - Pengatur Finansial",
+  "name": "Finrest - Personal Finance",
   "short_name": "Finrest",
-  "description": "Aplikasi pengaturan arus kas, strategi pelunasan hutang, dan tabungan terpisah per nomor rekening.",
+  "description": "Track cashflow, plan debt payoff, and keep each savings goal in a dedicated bank account.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#F6F8F7",
-  "theme_color": "#065F46",
-  "lang": "id",
+  "background_color": "#F4F8FB",
+  "theme_color": "#023E8A",
+  "lang": "en",
   "icons": [
     {
       "src": "/icon.svg",

@@ -88,11 +88,14 @@ function classifyUrgency(days: number): {
   urgency: DueReminderItem["urgency"];
   urgencyLabel: string;
 } {
-  if (days < 0) return { urgency: "overdue", urgencyLabel: `Terlambat ${Math.abs(days)} hari` };
-  if (days === 0) return { urgency: "today", urgencyLabel: "Jatuh tempo hari ini" };
-  if (days === 1) return { urgency: "h1", urgencyLabel: "H-1 (Besok)" };
-  if (days <= 3) return { urgency: "h3", urgencyLabel: `H-${days}` };
-  return { urgency: "upcoming", urgencyLabel: `${days} hari lagi` };
+  if (days < 0) {
+    const overdue = Math.abs(days);
+    return { urgency: "overdue", urgencyLabel: `Overdue by ${overdue} ${overdue === 1 ? "day" : "days"}` };
+  }
+  if (days === 0) return { urgency: "today", urgencyLabel: "Due today" };
+  if (days === 1) return { urgency: "h1", urgencyLabel: "Due tomorrow" };
+  if (days <= 3) return { urgency: "h3", urgencyLabel: `In ${days} days` };
+  return { urgency: "upcoming", urgencyLabel: `In ${days} days` };
 }
 
 export async function listRecurringRules(
@@ -414,7 +417,7 @@ export async function listDueReminders(
         id: `debt:${d.id}`,
         source: "debt",
         sourceId: d.id,
-        title: `Cicilan ${d.name}`,
+        title: `${d.name} payment`,
         type: "debt_payment",
         amount: Math.min(Number(d.minimum_payment), Number(d.remaining_amount)),
         dueDate,

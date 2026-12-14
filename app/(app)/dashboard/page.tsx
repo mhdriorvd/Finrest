@@ -10,6 +10,7 @@ import {
   formatSignedIDR,
   getInitials,
 } from "@/src/lib/format/currency";
+import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import {
   AnimatedIDR,
@@ -39,12 +40,11 @@ import {
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
-function getIndonesianGreeting(): string {
+function getTimeGreeting(): string {
   const hour = new Date().getHours();
-  if (hour < 11) return "Selamat pagi,";
-  if (hour < 15) return "Selamat siang,";
-  if (hour < 18) return "Selamat sore,";
-  return "Selamat malam,";
+  if (hour < 12) return "Good morning,";
+  if (hour < 18) return "Good afternoon,";
+  return "Good evening,";
 }
 
 function CashflowSparkline({ values }: { values: readonly number[] }) {
@@ -79,19 +79,19 @@ function CashflowSparkline({ values }: { values: readonly number[] }) {
     >
       <defs>
         <linearGradient id="finrestSparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#60A5FA" stopOpacity="0" />
+          <stop offset="0%" stopColor="#90E0EF" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#0096C7" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={pathData.area} fill="url(#finrestSparkFill)" />
       <path
         d={pathData.line}
-        stroke="#93C5FD"
+        stroke="#90E0EF"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={pathData.last.x} cy={pathData.last.y} r="5" fill="#60A5FA" fillOpacity="0.28" />
+      <circle cx={pathData.last.x} cy={pathData.last.y} r="5" fill="#90E0EF" fillOpacity="0.32" />
       <circle cx={pathData.last.x} cy={pathData.last.y} r="2.8" fill="#FFFFFF" />
     </svg>
   );
@@ -112,7 +112,7 @@ export default function DashboardPage() {
       const res = await apiRequest<AnalyticsOverview>("/api/analytics?range=6");
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat ringkasan finansial.");
+      setError(err instanceof Error ? err.message : "Could not load your financial summary.");
     } finally {
       setLoading(false);
     }
@@ -123,18 +123,18 @@ export default function DashboardPage() {
   }, [loadData]);
 
   if (loading) {
-    return <LoadingPanel label="Lagi nyiapin ringkasan keuangan kamu..." />;
+    return <LoadingPanel label="Loading your financial overview..." />;
   }
   if (error || !data) {
-    return <ErrorPanel message={error ?? "Data belum tersedia."} onRetry={loadData} />;
+    return <ErrorPanel message={error ?? "No data available yet."} onRetry={loadData} />;
   }
 
   const sparkValues = data.trends.map((t) => t.surplus);
   const heroAccounts = data.accounts.slice(0, 4);
   const activeCardAccount =
     selectedCardIndex > 0 ? heroAccounts[selectedCardIndex - 1] ?? null : null;
-  const greeting = getIndonesianGreeting();
-  const displayName = user?.displayName ?? "Kamu";
+  const greeting = getTimeGreeting();
+  const displayName = user?.displayName ?? "there";
 
   return (
     <div className="space-y-6">
@@ -177,12 +177,12 @@ export default function DashboardPage() {
             href="/analytics"
             className="btn-secondary rounded-full min-h-[38px] px-3.5 text-xs"
           >
-            Analitik
+            Analytics
           </Link>
         </div>
       </div>
 
-      {/* Main Row: ATM Card Hero (Left) + Soft Ice-Blue Overview Panel (Right) — Ref Image 2 */}
+      {/* Main Row: ATM Card Hero (Left) + Soft Ice-Blue Overview Panel (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Interactive ATM / Debit Card Hero */}
         <div className="lg:col-span-7 flex flex-col gap-3">
@@ -195,8 +195,8 @@ export default function DashboardPage() {
               accountNumber={activeCardAccount.accountNumber}
               holderName={displayName}
               balance={activeCardAccount.currentBalance}
-              balanceLabel="Saldo Rekening"
-              badge="Aktif"
+              balanceLabel="Account balance"
+              badge="Active"
               privacyMode={privacyMode}
               onTogglePrivacy={togglePrivacyMode}
               className="flex-1"
@@ -206,10 +206,10 @@ export default function DashboardPage() {
               variant="hero"
               isMaster
               title="Finrest Card"
-              subtitle={`${data.accounts.length} rekening terhubung · ${formatMonthLabelID(data.month)}`}
+              subtitle={`${data.accounts.length} ${data.accounts.length === 1 ? "account" : "accounts"} · ${formatMonthLabelID(data.month)}`}
               holderName={displayName}
               balance={data.kpi.netWorth}
-              balanceLabel="Total Aset Bersih"
+              balanceLabel="Net worth"
               badge={`DTI ${data.kpi.dtiPercent}%`}
               privacyMode={privacyMode}
               onTogglePrivacy={togglePrivacyMode}
@@ -217,9 +217,9 @@ export default function DashboardPage() {
               footerExtra={
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <div>
-                    <p className="text-[11px] font-medium text-white/65">Tren surplus 6 bulan</p>
+                    <p className="text-[11px] font-medium text-white/75">6-month surplus trend</p>
                     <p className="text-xs font-bold text-white mt-0.5 tabular-nums-idr">
-                      Rasio tabungan {data.kpi.savingsRatePercent}%
+                      Savings rate {data.kpi.savingsRatePercent}%
                     </p>
                   </div>
                   <CashflowSparkline values={sparkValues} />
@@ -241,7 +241,7 @@ export default function DashboardPage() {
                   border: "1px solid var(--border-subtle)",
                 }}
               >
-                Semua (Master)
+                All accounts
               </button>
               {heroAccounts.map((acc, idx) => {
                 const active = selectedCardIndex === idx + 1;
@@ -268,7 +268,7 @@ export default function DashboardPage() {
         {/* Right: Soft Ice-Blue "Ringkasan Keuangan" Overview Panel (Exact Ref Image 2 Vibe) */}
         <section className="lg:col-span-5 overview-ice-panel rounded-[24px] p-5 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight">Ringkasan Keuangan</h2>
+            <h2 className="text-sm sm:text-base font-bold tracking-tight">Financial Overview</h2>
             <span
               className="rounded-full px-3 py-1 text-[11px] font-semibold"
               style={{
@@ -281,7 +281,7 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          {/* 3 Clean Inner Metric Cards (matching Ref Image 2's 3-column Health Overview) */}
+          {/* 3 Clean Inner Metric Cards */}
           <div className="grid grid-cols-3 gap-2.5">
             <div
               className="rounded-[18px] p-3 sm:p-3.5 flex flex-col justify-between gap-2"
@@ -291,14 +291,14 @@ export default function DashboardPage() {
               }}
             >
               <span className="text-[11px] font-semibold leading-tight" style={{ color: "var(--text-secondary)" }}>
-                Total Saldo
+                Total Balance
               </span>
               <p className="text-xs sm:text-sm font-extrabold tabular-nums-idr leading-tight truncate">
                 <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
               </p>
               <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold" style={{ color: "var(--brand-accent)" }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--brand-accent)" }} aria-hidden="true" />
-                {data.accounts.length} bank
+                {data.accounts.length} {data.accounts.length === 1 ? "bank" : "banks"}
               </span>
             </div>
 
@@ -310,7 +310,7 @@ export default function DashboardPage() {
               }}
             >
               <span className="text-[11px] font-semibold leading-tight" style={{ color: "var(--text-secondary)" }}>
-                Sisa Cicilan
+                Total Debt
               </span>
               <p className="text-xs sm:text-sm font-extrabold tabular-nums-idr leading-tight truncate">
                 <AnimatedIDR value={data.kpi.totalDebt} privacyMode={privacyMode} />
@@ -326,7 +326,7 @@ export default function DashboardPage() {
                   }}
                   aria-hidden="true"
                 />
-                {data.kpi.totalDebt > 0 ? `DTI ${data.kpi.dtiPercent}%` : "Bebas"}
+                {data.kpi.totalDebt > 0 ? `DTI ${data.kpi.dtiPercent}%` : "Debt-free"}
               </span>
             </div>
 
@@ -371,9 +371,9 @@ export default function DashboardPage() {
           <BorderGlow
             borderRadius={20}
             isLight={theme === "light"}
-            backgroundColor={theme === "dark" ? "#101726" : "#ffffff"}
-            colors={["#2563eb", "#60a5fa", "#0ea5e9"]}
-            glowColor="217 91 60"
+            backgroundColor={theme === "dark" ? "#0b172a" : "#ffffff"}
+            colors={["#023e8a", "#0096c7", "#90e0ef"]}
+            glowColor="195 100 45"
             glowIntensity={theme === "dark" ? 0.72 : 0.36}
             fillOpacity={theme === "dark" ? 0.2 : 0.1}
             contentClassName="p-4 flex flex-col gap-3"
@@ -382,13 +382,13 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
-                  Skor Kesehatan
+                  Health Score
                 </p>
                 <p className="mt-0.5 text-lg font-extrabold tracking-tight truncate">
-                  {data.healthScore.gradeLabel}
+                  {formatHealthGradeLabel(data.healthScore.gradeLabel)}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Dana darurat aman {data.burnRate.runwayMonths} bulan
+                  Cash runway: {data.burnRate.runwayMonths} months
                 </p>
               </div>
               <GsapHealthRing score={data.healthScore.totalScore} size={62} />
@@ -431,21 +431,21 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Access Card (Exact Reference Image 2 "Quick Access" Card) */}
-      <section aria-label="Aksi cepat" className="surface-card rounded-[22px] p-5">
+      <section aria-label="Quick access" className="surface-card rounded-[22px] p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-bold tracking-tight">Aksi Cepat</h2>
+          <h2 className="text-sm font-bold tracking-tight">Quick Access</h2>
           <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            Pintasan utama
+            Shortcuts
           </span>
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
           {[
-            { href: "/transactions?new=1", label: "Catat Kas", icon: CashflowIcon, featured: true, mobileShow: true },
+            { href: "/transactions?new=1", label: "Add Entry", icon: CashflowIcon, featured: true, mobileShow: true },
             { href: "/accounts", label: "Transfer", icon: TransferIcon, featured: false, mobileShow: true },
             { href: "/planner", label: "Payday", icon: PaydayIcon, featured: false, mobileShow: true },
-            { href: "/debts", label: "Cicilan", icon: DebtIcon, featured: false, mobileShow: true },
-            { href: "/savings", label: "Tabungan", icon: SavingsIcon, featured: false, mobileShow: false },
-            { href: "/analytics", label: "Analitik", icon: ChartIcon, featured: false, mobileShow: false },
+            { href: "/debts", label: "Debts", icon: DebtIcon, featured: false, mobileShow: true },
+            { href: "/savings", label: "Savings", icon: SavingsIcon, featured: false, mobileShow: false },
+            { href: "/analytics", label: "Analytics", icon: ChartIcon, featured: false, mobileShow: false },
           ].map((action) => {
             const Icon = action.icon;
             return (
@@ -493,13 +493,13 @@ export default function DashboardPage() {
           {data.reminders.length > 0 && (
             <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold">Tagihan Dekat</h2>
+                <h2 className="text-base font-bold">Upcoming Bills</h2>
                 <Link
                   href="/recurring"
                   className="text-xs font-bold hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
-                  Lihat semua
+                  View all
                 </Link>
               </div>
               <ul className="space-y-3">
@@ -538,13 +538,13 @@ export default function DashboardPage() {
           {data.budgetAlerts.length > 0 && (
             <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold">Budget Hampir Penuh</h2>
+                <h2 className="text-base font-bold">Budgets Near Limit</h2>
                 <Link
                   href="/budgets"
                   className="text-xs font-bold hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
-                  Atur budget
+                  Manage budgets
                 </Link>
               </div>
               <ul className="space-y-3">
@@ -555,7 +555,7 @@ export default function DashboardPage() {
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate">{b.categoryName}</p>
                         <p className="text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
-                          {formatIDR(b.spentAmount, privacyMode)} dari {formatIDR(b.limitAmount, privacyMode)}
+                          {formatIDR(b.spentAmount, privacyMode)} of {formatIDR(b.limitAmount, privacyMode)}
                         </p>
                       </div>
                     </div>
@@ -575,9 +575,9 @@ export default function DashboardPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base sm:text-lg font-bold tracking-tight">Kartu &amp; Rekening Kamu</h2>
+              <h2 className="text-base sm:text-lg font-bold tracking-tight">Your Cards &amp; Accounts</h2>
               <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Salin nomor rekening langsung dari kartu buat transfer harian atau payday.
+                Copy any account number directly from the card for daily or payday transfers.
               </p>
             </div>
             <Link
@@ -585,13 +585,13 @@ export default function DashboardPage() {
               className="text-xs font-bold hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
-              Kelola semua →
+              Manage accounts
             </Link>
           </div>
           {data.accounts.length === 0 ? (
             <EmptyState
-              title="Belum ada rekening terdaftar"
-              description="Tambah dulu rekening gaji, e-wallet, atau rekening tabungan kamu di halaman Kartu & Rekening."
+              title="No accounts added yet"
+              description="Add your salary account, e-wallet, or savings account on the Cards & Accounts page."
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -617,18 +617,18 @@ export default function DashboardPage() {
       <GsapRevealSection delay={0.05} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Pos Tabungan 1-ke-1</h2>
+            <h2 className="text-base font-bold">Dedicated Savings Goals</h2>
             <Link
               href="/savings"
               className="text-xs font-bold hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
-              Lihat semua
+              View all
             </Link>
           </div>
           {data.savingsGoals.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              Belum ada pos tabungan. Yuk bikin Dana Darurat atau target lain pakai rekening terpisah.
+              No savings goals yet. Set up an emergency fund or target goal with its own dedicated account.
             </p>
           ) : (
             <ul className="space-y-4">
@@ -658,18 +658,18 @@ export default function DashboardPage() {
 
         <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Cashflow Terbaru</h2>
+            <h2 className="text-base font-bold">Recent Cashflow</h2>
             <Link
               href="/transactions"
               className="text-xs font-bold hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
-              Lihat semua
+              View all
             </Link>
           </div>
           {data.recentTransactions.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              Belum ada transaksi bulan ini. Klik + Catat buat mulai rekam pemasukan atau jajan hari ini.
+              No transactions this month yet. Tap Add Entry to log income or daily spending.
             </p>
           ) : (
             <ul className="soft-divide">

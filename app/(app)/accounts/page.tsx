@@ -25,20 +25,20 @@ import {
 } from "@/src/components/ui/Primitives";
 
 const ROLE_LABELS: Record<AccountRole, string> = {
-  operational: "Operasional / Gaji",
-  savings: "Tabungan Khusus",
-  emergency: "Dana Darurat",
+  operational: "Checking / Salary",
+  savings: "Dedicated Savings",
+  emergency: "Emergency Fund",
   ewallet: "E-Wallet",
-  debt_payment: "Bayar Hutang",
-  investment: "Investasi",
-  cash: "Kas Tunai",
+  debt_payment: "Debt Payment",
+  investment: "Investment",
+  cash: "Cash",
 };
 
 const BANK_GROUP_LABELS = [
-  { key: "all" as const, label: "Semua" },
-  { key: "bank" as const, label: "Bank" },
-  { key: "digital" as const, label: "Bank Digital" },
-  { key: "ewallet" as const, label: "E-Wallet & QRIS" },
+  { key: "all" as const, label: "All" },
+  { key: "bank" as const, label: "Banks" },
+  { key: "digital" as const, label: "Digital Banks" },
+  { key: "ewallet" as const, label: "E-Wallets & QRIS" },
 ];
 
 const TRANSFER_PRESETS = [100_000, 250_000, 500_000, 1_000_000];
@@ -82,7 +82,7 @@ export default function AccountsPage() {
       );
       setAccounts(data.accounts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat daftar rekening.");
+      setError(err instanceof Error ? err.message : "Could not load your accounts.");
     } finally {
       setLoading(false);
     }
@@ -169,7 +169,7 @@ export default function AccountsPage() {
       setFormOpen(false);
       await loadAccounts();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal menyimpan rekening.");
+      setFormError(err instanceof Error ? err.message : "Could not save this account.");
     } finally {
       setSaving(false);
     }
@@ -184,7 +184,7 @@ export default function AccountsPage() {
       });
       await loadAccounts();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengubah status arsip.");
+      setError(err instanceof Error ? err.message : "Could not update archive status.");
     }
   }
 
@@ -207,7 +207,7 @@ export default function AccountsPage() {
       setTransferOpen(false);
       await loadAccounts();
     } catch (err) {
-      setTfError(err instanceof Error ? err.message : "Transfer gagal diproses.");
+      setTfError(err instanceof Error ? err.message : "Could not complete transfer.");
     } finally {
       setTfSaving(false);
     }
@@ -217,70 +217,68 @@ export default function AccountsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Rekening Kamu</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Cards &amp; Accounts</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Kumpulin semua bank, e-wallet, dan rekening tabungan 1-ke-1 biar gampang disalin pas transfer.
+            Keep every bank account, e-wallet, and dedicated savings account ready to copy when you transfer.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {activeAccounts.length >= 2 && (
             <button type="button" onClick={openTransfer} className="btn-secondary rounded-full">
               <TransferIcon size={17} />
-              <span>Transfer Saldo</span>
+              <span>Transfer Funds</span>
             </button>
           )}
           <button type="button" onClick={openCreate} className="btn-primary rounded-full px-5">
             <PlusIcon size={17} />
-            <span>Tambah Rekening</span>
+            <span>Add Account</span>
           </button>
         </div>
       </div>
 
       <GlareHover
         className="hero-navy-card rounded-[26px] p-6 sm:p-7"
-        glareColor="#93c5fd"
-        glareOpacity={0.18}
+        glareColor="#90e0ef"
+        glareOpacity={0.2}
         variant="sheen"
         mode="hover"
         transitionDuration={750}
       >
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/85">Total Saldo Rekening Aktif</p>
+            <p className="text-sm font-medium text-white/85">Active Account Balance</p>
             <p className="mt-1 text-3xl sm:text-4xl font-extrabold tabular-nums-idr tracking-tight">
               <AnimatedIDR value={totalBalance} privacyMode={privacyMode} />
             </p>
           </div>
           <div className="flex items-center gap-3">
             <span className="hero-glass-tile rounded-full px-3 py-1 text-xs font-semibold text-white">
-              {activeAccounts.length} rekening aktif
+              {activeAccounts.length} active {activeAccounts.length === 1 ? "account" : "accounts"}
             </span>
-            <div
-              onClick={() => setIncludeArchived((v) => !v)}
-              className="hero-glass-tile cursor-pointer inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white"
-            >
-              <span>Tampilkan arsip</span>
-              <div onClick={(e) => e.stopPropagation()}>
-                <FintechSwitch
-                  size="sm"
-                  checked={includeArchived}
-                  onChange={setIncludeArchived}
-                  ariaLabel="Tampilkan rekening arsip"
-                />
-              </div>
+            <div className="hero-glass-tile inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white">
+              <label htmlFor="show-archived-accounts" className="cursor-pointer select-none">
+                Show archived
+              </label>
+              <FintechSwitch
+                id="show-archived-accounts"
+                size="sm"
+                checked={includeArchived}
+                onChange={setIncludeArchived}
+                ariaLabel="Show archived accounts"
+              />
             </div>
           </div>
         </div>
       </GlareHover>
 
       {error && <ErrorPanel message={error} onRetry={loadAccounts} />}
-      {loading && <LoadingPanel label="Lagi muat daftar rekening kamu..." />}
+      {loading && <LoadingPanel label="Loading your accounts..." />}
 
       {!loading && !error && accounts.length === 0 && (
         <EmptyState
-          title="Belum ada rekening nih"
-          description="Tambah dulu rekening gaji dan rekening tabungan terpisah kamu biar cashflow dan Payday Checklist bisa langsung jalan."
-          actionLabel="Tambah Rekening Pertama"
+          title="No accounts yet"
+          description="Add your main salary account and a dedicated savings account so cashflow tracking and Payday Split work right away."
+          actionLabel="Add first account"
           onAction={openCreate}
         />
       )}
@@ -293,12 +291,12 @@ export default function AccountsPage() {
               key={acc.id}
               variant="compact"
               title={acc.name}
-              subtitle={`${acc.bankName}${acc.accountHolder ? ` · a.n. ${acc.accountHolder}` : ""}`}
+              subtitle={`${acc.bankName}${acc.accountHolder ? ` · ${acc.accountHolder}` : ""}`}
               bankName={acc.bankName}
               accountNumber={acc.accountNumber}
               holderName={acc.accountHolder || acc.bankName}
               balance={acc.currentBalance}
-              badge={acc.isArchived ? "Diarsipkan" : ROLE_LABELS[acc.role]}
+              badge={acc.isArchived ? "Archived" : ROLE_LABELS[acc.role]}
               isArchived={acc.isArchived}
               privacyMode={privacyMode}
               topRightExtra={
@@ -306,8 +304,8 @@ export default function AccountsPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(acc)}
-                    aria-label={`Ubah rekening ${acc.name}`}
-                    title="Ubah rekening"
+                    aria-label={`Edit account ${acc.name}`}
+                    title="Edit account"
                     className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
                   >
                     <EditIcon size={14} />
@@ -315,8 +313,8 @@ export default function AccountsPage() {
                   <button
                     type="button"
                     onClick={() => handleArchiveToggle(acc)}
-                    aria-label={`${acc.isArchived ? "Aktifkan" : "Arsipkan"} rekening ${acc.name}`}
-                    title={acc.isArchived ? "Aktifkan rekening" : "Arsipkan rekening"}
+                    aria-label={`${acc.isArchived ? "Unarchive" : "Archive"} account ${acc.name}`}
+                    title={acc.isArchived ? "Unarchive account" : "Archive account"}
                     className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
                   >
                     <ArchiveIcon size={14} />
@@ -326,7 +324,7 @@ export default function AccountsPage() {
               footerExtra={
                 acc.linkedSavingsGoalName ? (
                   <p className="text-[11px] font-semibold text-white/90 pt-1">
-                    Tabungan 1-ke-1: {acc.linkedSavingsGoalName}
+                    Linked goal: {acc.linkedSavingsGoalName}
                   </p>
                 ) : undefined
               }
@@ -338,8 +336,8 @@ export default function AccountsPage() {
 
       <Modal
         open={formOpen}
-        title={editing ? "Edit Rekening" : "Tambah Rekening Baru"}
-        description="Nomor rekening disimpan cuma buat catatan dan salin cepat pas kamu transfer."
+        title={editing ? "Edit Account" : "Add Account"}
+        description="Account numbers are saved only for quick reference and one-click copying."
         onClose={() => setFormOpen(false)}
       >
         {formError && (
@@ -354,13 +352,13 @@ export default function AccountsPage() {
         <form onSubmit={handleSaveAccount} className="space-y-4">
           <div>
             <label htmlFor="acc-name" className="block text-sm font-semibold mb-1">
-              Label rekening
+              Account label
             </label>
             <input
               id="acc-name"
               type="text"
               required
-              placeholder="Contoh: BCA Gaji atau Jago Dana Darurat"
+              placeholder="For example: BCA Salary or Jago Emergency"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="control-input"
@@ -369,11 +367,11 @@ export default function AccountsPage() {
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Pilih Bank, E-Wallet, atau QRIS</span>
+              <span className="text-sm font-semibold">Choose a bank, e-wallet, or QRIS</span>
               <BankLogoMark bankName={bankName} fallbackColor={color} size="xs" />
             </div>
 
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter jenis bank">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter bank type">
               {BANK_GROUP_LABELS.map((grp) => {
                 const active = bankGroupFilter === grp.key;
                 return (
@@ -425,12 +423,12 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="acc-bank" className="field-label">
-                Nama Bank / E-Wallet
+                Bank or e-wallet name
               </label>
               <input
                 id="acc-bank"
                 required
-                placeholder="Atau ketik nama bank lain"
+                placeholder="Or type another bank name"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
                 className="control-input"
@@ -438,11 +436,11 @@ export default function AccountsPage() {
             </div>
             <div>
               <label htmlFor="acc-role" className="field-label">
-                Peran rekening
+                Account role
               </label>
               <FintechSelect
                 id="acc-role"
-                ariaLabel="Peran rekening"
+                ariaLabel="Account role"
                 value={role}
                 onChange={(v) => setRole(v as AccountRole)}
                 searchable={false}
@@ -459,16 +457,16 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="acc-number" className="field-label">
-                Nomor rekening{" "}
+                Account number{" "}
                 {role === "cash" || bankName.trim().toLowerCase() === "qris"
-                  ? "(opsional)"
-                  : "(wajib)"}
+                  ? "(optional)"
+                  : "(required)"}
               </label>
               <input
                 id="acc-number"
                 type="text"
                 required={role !== "cash" && bankName.trim().toLowerCase() !== "qris"}
-                placeholder="Mis. 8820123456"
+                placeholder="e.g. 8820123456"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 className="control-input font-mono-account"
@@ -476,12 +474,12 @@ export default function AccountsPage() {
             </div>
             <div>
               <label htmlFor="acc-holder" className="field-label">
-                Atas nama (opsional)
+                Account holder (optional)
               </label>
               <input
                 id="acc-holder"
                 type="text"
-                placeholder="Nama pemilik rekening"
+                placeholder="Name on the account"
                 value={accountHolder}
                 onChange={(e) => setAccountHolder(e.target.value)}
                 className="control-input"
@@ -492,7 +490,7 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="acc-balance" className="field-label">
-                Saldo awal (IDR)
+                Starting balance (IDR)
               </label>
               <IDRInput
                 id="acc-balance"
@@ -503,7 +501,7 @@ export default function AccountsPage() {
             </div>
             <div>
               <label htmlFor="acc-color" className="field-label">
-                Warna penanda
+                Badge color
               </label>
               <input
                 id="acc-color"
@@ -517,10 +515,10 @@ export default function AccountsPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
-              {saving ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Simpan Rekening"}
+              {saving ? "Saving..." : editing ? "Save changes" : "Save account"}
             </button>
           </div>
         </form>
@@ -528,8 +526,8 @@ export default function AccountsPage() {
 
       <Modal
         open={transferOpen}
-        title="Transfer Antar Rekening"
-        description="Pindahin saldo antar rekening kamu tanpa bikin pemasukan atau pengeluaran jadi dobel."
+        title="Transfer Between Accounts"
+        description="Move money from one account to another without counting it as income or spending."
         onClose={() => setTransferOpen(false)}
       >
         {tfError && (
@@ -553,14 +551,14 @@ export default function AccountsPage() {
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
                   {fromAcc && <BankLogoMark bankName={fromAcc.bankName} size="xs" />}
-                  <span className="truncate">{fromAcc?.name ?? "Sumber"}</span>
+                  <span className="truncate">{fromAcc?.name ?? "Source"}</span>
                 </span>
                 <span style={{ color: "var(--text-secondary)" }} aria-hidden="true">
                   -&gt;
                 </span>
                 <span className="inline-flex items-center gap-2 min-w-0">
                   {toAcc && <BankLogoMark bankName={toAcc.bankName} size="xs" />}
-                  <span className="truncate">{toAcc?.name ?? "Tujuan"}</span>
+                  <span className="truncate">{toAcc?.name ?? "Destination"}</span>
                 </span>
               </div>
             );
@@ -568,35 +566,35 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="tf-from" className="field-label">
-                Dari rekening
+                From account
               </label>
               <FintechSelect
                 id="tf-from"
-                ariaLabel="Dari rekening"
+                ariaLabel="From account"
                 value={fromId}
                 onChange={setFromId}
                 options={buildAccountOptions(activeAccounts, { privacyMode })}
-                searchPlaceholder="Cari rekening sumber..."
+                searchPlaceholder="Search source account..."
               />
             </div>
             <div>
               <label htmlFor="tf-to" className="field-label">
-                Ke rekening tujuan
+                To account
               </label>
               <FintechSelect
                 id="tf-to"
-                ariaLabel="Ke rekening tujuan"
+                ariaLabel="To account"
                 value={toId}
                 onChange={setToId}
                 options={buildAccountOptions(activeAccounts, { privacyMode })}
-                searchPlaceholder="Cari rekening tujuan..."
+                searchPlaceholder="Search destination account..."
               />
             </div>
           </div>
 
           <div>
             <label htmlFor="tf-amount" className="field-label">
-              Nominal transfer (IDR)
+              Transfer amount (IDR)
             </label>
             <IDRInput
               id="tf-amount"
@@ -612,7 +610,7 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="tf-fee" className="field-label">
-                Biaya admin (opsional)
+                Transfer fee (optional)
               </label>
               <IDRInput
                 id="tf-fee"
@@ -623,11 +621,11 @@ export default function AccountsPage() {
             </div>
             <div>
               <label htmlFor="tf-date" className="field-label">
-                Tanggal transfer
+                Transfer date
               </label>
               <FintechDatePicker
                 id="tf-date"
-                ariaLabel="Tanggal transfer"
+                ariaLabel="Transfer date"
                 value={tfDate}
                 onChange={setTfDate}
               />
@@ -636,12 +634,12 @@ export default function AccountsPage() {
 
           <div>
             <label htmlFor="tf-note" className="field-label">
-              Catatan
+              Note
             </label>
             <input
               id="tf-note"
               type="text"
-              placeholder="Mis. Pindah dana ke rekening tabungan"
+              placeholder="e.g. Monthly savings transfer"
               value={tfNote}
               onChange={(e) => setTfNote(e.target.value)}
               className="control-input"
@@ -650,10 +648,10 @@ export default function AccountsPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setTransferOpen(false)} className="btn-secondary rounded-full">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={tfSaving} className="btn-primary rounded-full px-6">
-              {tfSaving ? "Memproses..." : "Catat Transfer"}
+              {tfSaving ? "Recording..." : "Record transfer"}
             </button>
           </div>
         </form>

@@ -31,9 +31,9 @@ import {
 } from "@/src/components/ui/Primitives";
 
 const FREQ_LABELS = {
-  weekly: "Mingguan",
-  monthly: "Bulanan",
-  yearly: "Tahunan",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  yearly: "Yearly",
 };
 
 export default function RecurringPage() {
@@ -72,7 +72,7 @@ export default function RecurringPage() {
       setAccounts(accRes.accounts);
       setCategories(catRes.categories);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat jadwal berulang.");
+      setError(err instanceof Error ? err.message : "Could not load recurring schedules.");
     } finally {
       setLoading(false);
     }
@@ -117,7 +117,7 @@ export default function RecurringPage() {
       setFormOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat jadwal berulang.");
+      setError(err instanceof Error ? err.message : "Could not create recurring schedule.");
     } finally {
       setSaving(false);
     }
@@ -131,16 +131,16 @@ export default function RecurringPage() {
         body: JSON.stringify({}),
       });
       setNotice(
-        `"${ruleTitle}" sudah dicatat ke cashflow. Jadwal berikutnya: ${formatDateID(res.nextRunDate)}.`
+        `Recorded "${ruleTitle}" in Cashflow. Next due date: ${formatDateID(res.nextRunDate)}.`
       );
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengeksekusi jadwal.");
+      setError(err instanceof Error ? err.message : "Could not record this scheduled entry.");
     }
   }
 
   async function handleDeleteRule(ruleId: string) {
-    if (!window.confirm("Hapus jadwal transaksi berulang ini?")) return;
+    if (!window.confirm("Delete this recurring schedule?")) return;
     await apiRequest(`/api/recurring/${ruleId}`, { method: "DELETE" });
     await loadData();
   }
@@ -149,9 +149,9 @@ export default function RecurringPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tagihan Rutin &amp; Pengingat</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Recurring Bills &amp; Reminders</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Pantau tagihan rutin dan cicilan dalam 7 hari ke depan biar gak kena denda telat bayar.
+            Track bills and debt payments coming due in the next 7 days so nothing slips past its due date.
           </p>
         </div>
         <button
@@ -161,7 +161,7 @@ export default function RecurringPage() {
           className="btn-primary rounded-full px-5"
         >
           <PlusIcon size={17} />
-          <span>Tambah Jadwal</span>
+          <span>Add Schedule</span>
         </button>
       </div>
 
@@ -176,15 +176,15 @@ export default function RecurringPage() {
       )}
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi cek pengingat tagihan kamu..." />}
+      {loading && <LoadingPanel label="Checking upcoming bills..." />}
 
       {!loading && (
         <>
           <section className="space-y-3">
-            <h2 className="text-lg font-bold">Tagihan 7 Hari ke Depan</h2>
+            <h2 className="text-lg font-bold">Due in the Next 7 Days</h2>
             {reminders.length === 0 ? (
               <div className="surface-card rounded-[22px] p-5 text-sm" style={{ color: "var(--text-secondary)" }}>
-                Aman, belum ada tagihan atau cicilan yang jatuh tempo dalam 7 hari ke depan.
+                All clear. No bills or debt payments are due within the next 7 days.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -218,7 +218,7 @@ export default function RecurringPage() {
                               )}
                               <span>
                                 {rem.paymentBankName ? "· " : ""}
-                                Jatuh tempo: {formatDateID(rem.dueDate)}
+                                Due: {formatDateID(rem.dueDate)}
                               </span>
                             </div>
                           </div>
@@ -252,11 +252,11 @@ export default function RecurringPage() {
                             onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
                             className="btn-primary rounded-full px-4 text-xs min-h-[40px]"
                           >
-                            Catat Sekarang
+                            Record Now
                           </button>
                         ) : (
                           <Link href="/debts" className="btn-primary rounded-full px-4 text-xs min-h-[40px]">
-                            Bayar di Halaman Cicilan
+                            Pay on Debts Page
                           </Link>
                         )}
                       </div>
@@ -268,12 +268,12 @@ export default function RecurringPage() {
           </section>
 
           <GsapRevealSection className="space-y-3">
-            <h2 className="text-lg font-bold">Daftar Jadwal Rutin</h2>
+            <h2 className="text-lg font-bold">Saved Recurring Schedules</h2>
             {rules.length === 0 ? (
               <EmptyState
-                title="Belum ada jadwal transaksi rutin"
-                description="Simpan gaji bulanan, listrik, WiFi, kos, atau langganan biar tinggal 1 klik pas waktunya tiba."
-                actionLabel={accounts.length > 0 ? "Buat Jadwal Pertama" : undefined}
+                title="No recurring schedules yet"
+                description="Save monthly salary, rent, internet, utilities, or subscriptions so you can log them in one click."
+                actionLabel={accounts.length > 0 ? "Create first schedule" : undefined}
                 onAction={accounts.length > 0 ? openCreate : undefined}
               />
             ) : (
@@ -305,7 +305,7 @@ export default function RecurringPage() {
                               bankName={r.accountBankName}
                               label={r.accountName}
                             />
-                            <span>· Berikutnya: {formatDateID(r.nextRunDate)}</span>
+                            <span>· Next: {formatDateID(r.nextRunDate)}</span>
                             {r.categoryName && <span>· {r.categoryName}</span>}
                           </div>
                         </div>
@@ -328,13 +328,13 @@ export default function RecurringPage() {
                           onClick={() => handleExecuteRule(r.id, r.title)}
                           className="btn-secondary min-h-[38px] rounded-full px-3.5 text-xs"
                         >
-                          Catat
+                          Record
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteRule(r.id)}
-                          aria-label={`Hapus jadwal berulang ${r.title}`}
-                          title="Hapus jadwal"
+                          aria-label={`Delete recurring schedule ${r.title}`}
+                          title="Delete schedule"
                           className="btn-icon-danger"
                         >
                           <TrashIcon size={16} />
@@ -351,7 +351,7 @@ export default function RecurringPage() {
 
       <Modal
         open={formOpen}
-        title="Tambah Jadwal Transaksi Berulang"
+        title="Add Recurring Schedule"
         onClose={() => setFormOpen(false)}
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -363,19 +363,19 @@ export default function RecurringPage() {
               setCategoryId(categories.find((c) => c.type === next)?.id ?? "");
             }}
             options={[
-              { value: "expense", label: "Pengeluaran Rutin", tone: "expense" },
-              { value: "income", label: "Pemasukan Rutin", tone: "income" },
+              { value: "expense", label: "Recurring Expense", tone: "expense" },
+              { value: "income", label: "Recurring Income", tone: "income" },
             ]}
           />
 
           <div>
             <label htmlFor="rec-title" className="field-label">
-              Judul jadwal
+              Schedule title
             </label>
             <input
               id="rec-title"
               required
-              placeholder="Mis. Gaji Bulanan atau Tagihan Internet"
+              placeholder="e.g. Monthly Salary or Home Internet"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="control-input"
@@ -384,7 +384,7 @@ export default function RecurringPage() {
 
           <div>
             <label htmlFor="rec-amt" className="field-label">
-              Nominal (IDR)
+              Amount (IDR)
             </label>
             <IDRInput
               id="rec-amt"
@@ -400,28 +400,28 @@ export default function RecurringPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="rec-freq" className="field-label">
-                Frekuensi
+                Frequency
               </label>
               <FintechSelect
                 id="rec-freq"
-                ariaLabel="Frekuensi jadwal"
+                ariaLabel="Schedule frequency"
                 value={frequency}
                 onChange={(v) => setFrequency(v as "weekly" | "monthly" | "yearly")}
                 searchable={false}
                 options={[
-                  { value: "monthly", label: "Bulanan" },
-                  { value: "weekly", label: "Mingguan" },
-                  { value: "yearly", label: "Tahunan" },
+                  { value: "monthly", label: "Monthly" },
+                  { value: "weekly", label: "Weekly" },
+                  { value: "yearly", label: "Yearly" },
                 ]}
               />
             </div>
             <div>
               <label htmlFor="rec-date" className="field-label">
-                Tanggal berikutnya
+                Next due date
               </label>
               <FintechDatePicker
                 id="rec-date"
-                ariaLabel="Tanggal berikutnya"
+                ariaLabel="Next due date"
                 value={nextRunDate}
                 onChange={setNextRunDate}
               />
@@ -431,57 +431,55 @@ export default function RecurringPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="rec-acc" className="field-label">
-                Rekening terkait
+                Linked account
               </label>
               <FintechSelect
                 id="rec-acc"
-                ariaLabel="Rekening terkait"
+                ariaLabel="Linked account"
                 value={accountId}
                 onChange={setAccountId}
                 options={buildAccountOptions(accounts, { privacyMode })}
-                searchPlaceholder="Cari rekening..."
+                searchPlaceholder="Search accounts..."
               />
             </div>
             <div>
               <label htmlFor="rec-cat" className="field-label">
-                Kategori
+                Category
               </label>
               <FintechSelect
                 id="rec-cat"
-                ariaLabel="Kategori"
+                ariaLabel="Category"
                 value={categoryId}
                 onChange={setCategoryId}
                 options={buildCategoryOptions(
                   categories.filter((c) => c.type === type),
-                  { includeEmptyLabel: "Tanpa kategori" }
+                  { includeEmptyLabel: "Uncategorized" }
                 )}
-                searchPlaceholder="Cari kategori..."
+                searchPlaceholder="Search categories..."
               />
             </div>
           </div>
 
           <div
-            onClick={() => setAutoPost((v) => !v)}
-            className="cursor-pointer flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
             style={{
               backgroundColor: "var(--bg-input)",
               border: "1px solid var(--border-input)",
               boxShadow: "var(--shadow-input)",
             }}
           >
-            <div>
-              <p className="text-[13.5px] font-semibold">Nominal tetap</p>
+            <label htmlFor="rec-fixed-switch" className="cursor-pointer">
+              <p className="text-[13.5px] font-semibold">Fixed amount</p>
               <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Siap eksekusi 1 klik tanpa ubah angka
+                Ready for one-click recording without editing the amount
               </p>
-            </div>
-            <div onClick={(e) => e.stopPropagation()}>
-              <FintechSwitch
-                checked={autoPost}
-                onChange={setAutoPost}
-                ariaLabel="Tandai nominal tetap"
-              />
-            </div>
+            </label>
+            <FintechSwitch
+              id="rec-fixed-switch"
+              checked={autoPost}
+              onChange={setAutoPost}
+              ariaLabel="Mark as fixed amount"
+            />
           </div>
 
           <div
@@ -489,10 +487,10 @@ export default function RecurringPage() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full px-5">
-              Batal
+              Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
-              {saving ? "Menyimpan..." : "Simpan Jadwal"}
+              {saving ? "Saving..." : "Save Schedule"}
             </button>
           </div>
         </form>

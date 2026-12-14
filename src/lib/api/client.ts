@@ -23,7 +23,7 @@ export async function apiRequest<T>(
 
   const payload = (await res.json().catch(() => ({}))) as ApiResponse<T>;
   if (!res.ok || !payload.ok) {
-    throw new Error(payload.error || "Permintaan gagal diproses.");
+    throw new Error(payload.error || "Request failed. Try again.");
   }
   return payload.data as T;
 }

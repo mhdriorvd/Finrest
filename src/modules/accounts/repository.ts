@@ -21,7 +21,7 @@ export const createAccountSchema = z
     accountHolder: z.string().trim().max(80).default(""),
     role: z.enum(ACCOUNT_ROLES).default("operational"),
     initialBalance: z.number().int().min(0, "Saldo awal tidak boleh negatif.").default(0),
-    color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#065F46"),
+    color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
   })
   .superRefine((data, ctx) => {
     const isCashOrQris =

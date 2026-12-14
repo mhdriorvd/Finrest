@@ -29,18 +29,18 @@ import {
 } from "./Icons";
 
 const MONTHS_FULL_ID = [
-  "Januari",
-  "Februari",
-  "Maret",
+  "January",
+  "February",
+  "March",
   "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
+  "May",
+  "June",
+  "July",
+  "August",
   "September",
-  "Oktober",
+  "October",
   "November",
-  "Desember",
+  "December",
 ] as const;
 
 const MONTHS_SHORT_ID = [
@@ -48,17 +48,17 @@ const MONTHS_SHORT_ID = [
   "Feb",
   "Mar",
   "Apr",
-  "Mei",
+  "May",
   "Jun",
   "Jul",
-  "Agu",
+  "Aug",
   "Sep",
-  "Okt",
+  "Oct",
   "Nov",
-  "Des",
+  "Dec",
 ] as const;
 
-const WEEKDAYS_ID = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as const;
+const WEEKDAYS_ID = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 interface PopoverCoords {
   top: number;
@@ -164,11 +164,11 @@ export function FintechSelect({
   value,
   onChange,
   options,
-  placeholder = "Pilih opsi...",
+  placeholder = "Select an option...",
   disabled = false,
   searchable,
-  searchPlaceholder = "Cari...",
-  emptyLabel = "Tidak ada opsi yang cocok",
+  searchPlaceholder = "Search...",
+  emptyLabel = "No matching options",
   className = "",
   ariaLabel,
   size = "md",
@@ -296,7 +296,7 @@ export function FintechSelect({
                     style={{ borderBottom: "1px solid var(--border-subtle)" }}
                   >
                     <div
-                      className="flex items-center gap-2 rounded-xl px-2.5 h-9"
+                      className="flex items-center gap-2 rounded-xl px-2.5 h-9 transition-shadow focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
                       style={{
                         backgroundColor: "var(--bg-subtle)",
                       }}
@@ -306,6 +306,7 @@ export function FintechSelect({
                         ref={searchInputRef}
                         type="text"
                         value={query}
+                        aria-label={searchPlaceholder}
                         onChange={(e) => {
                           setQuery(e.target.value);
                           setActiveIndex(0);
@@ -318,7 +319,7 @@ export function FintechSelect({
                         <button
                           type="button"
                           onClick={() => setQuery("")}
-                          aria-label="Hapus pencarian"
+                          aria-label="Clear search"
                           className="inline-flex h-5 w-5 items-center justify-center rounded-full"
                           style={{ color: "var(--text-secondary)" }}
                         >
@@ -575,7 +576,7 @@ export function IDRInput({
           <button
             type="button"
             onClick={() => onChange("")}
-            aria-label="Hapus nominal"
+            aria-label="Clear amount"
             className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors"
             style={{
               backgroundColor: "var(--bg-subtle)",
@@ -592,9 +593,9 @@ export function IDRInput({
           {quickAmounts.map((amt) => {
             const label =
               amt >= 1_000_000
-                ? `+${amt / 1_000_000}jt`
+                ? `+${amt / 1_000_000}M`
                 : amt >= 1_000
-                  ? `+${amt / 1_000}rb`
+                  ? `+${amt / 1_000}k`
                   : `+${amt}`;
             return (
               <button
@@ -623,7 +624,7 @@ export function SearchInput({
   id,
   value,
   onChange,
-  placeholder = "Cari...",
+  placeholder = "Search...",
   ariaLabel,
   className = "",
 }: {
@@ -651,7 +652,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Hapus pencarian"
+          aria-label="Clear search"
           className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
           style={{
             backgroundColor: "var(--bg-subtle)",
@@ -669,7 +670,7 @@ export function PasswordInput({
   id,
   value,
   onChange,
-  placeholder = "Masukkan kata sandi",
+  placeholder = "Enter password",
   required = false,
   minLength,
   autoComplete,
@@ -703,7 +704,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+        aria-label={visible ? "Hide password" : "Show password"}
         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
@@ -726,7 +727,7 @@ function toIsoDate(year: number, month: number, day: number): string {
 function formatReadableDateID(iso: string): string {
   const parsed = parseIsoDate(iso);
   if (!parsed) return "";
-  return `${parsed.day} ${MONTHS_SHORT_ID[parsed.month - 1]} ${parsed.year}`;
+  return `${MONTHS_SHORT_ID[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
 }
 
 function getYesterdayISO(): string {
@@ -739,7 +740,7 @@ export function FintechDatePicker({
   id,
   value,
   onChange,
-  placeholder = "Pilih tanggal",
+  placeholder = "Select date",
   disabled = false,
   clearable = false,
   ariaLabel,
@@ -841,7 +842,7 @@ export function FintechDatePicker({
                   <button
                     type="button"
                     onClick={() => stepMonth(-1)}
-                    aria-label="Bulan sebelumnya"
+                    aria-label="Previous month"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
@@ -856,7 +857,7 @@ export function FintechDatePicker({
                   <button
                     type="button"
                     onClick={() => stepMonth(1)}
-                    aria-label="Bulan berikutnya"
+                    aria-label="Next month"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
@@ -925,7 +926,7 @@ export function FintechDatePicker({
                         color: "var(--brand-text-on-tint)",
                       }}
                     >
-                      Hari ini
+                      Today
                     </button>
                     <button
                       type="button"
@@ -936,7 +937,7 @@ export function FintechDatePicker({
                         color: "var(--text-secondary)",
                       }}
                     >
-                      Kemarin
+                      Yesterday
                     </button>
                   </div>
                   {clearable && value && (
@@ -946,7 +947,7 @@ export function FintechDatePicker({
                       className="text-[11.5px] font-semibold"
                       style={{ color: "var(--status-danger)" }}
                     >
-                      Hapus
+                      Clear
                     </button>
                   )}
                 </div>
@@ -1025,7 +1026,7 @@ export function FintechMonthPicker({
   id,
   value,
   onChange,
-  ariaLabel = "Pilih periode bulan",
+  ariaLabel = "Select month",
   className = "",
 }: {
   id?: string;
@@ -1103,7 +1104,7 @@ export function FintechMonthPicker({
                   <button
                     type="button"
                     onClick={() => setPickerYear((y) => y - 1)}
-                    aria-label="Tahun sebelumnya"
+                    aria-label="Previous year"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
                     style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
                   >
@@ -1113,7 +1114,7 @@ export function FintechMonthPicker({
                   <button
                     type="button"
                     onClick={() => setPickerYear((y) => y + 1)}
-                    aria-label="Tahun berikutnya"
+                    aria-label="Next year"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
                     style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
                   >
@@ -1158,7 +1159,7 @@ export function FintechMonthPicker({
                       color: "var(--brand-text-on-tint)",
                     }}
                   >
-                    Bulan ini
+                    This month
                   </button>
                 </div>
               </motion.div>
@@ -1177,7 +1178,7 @@ export function FintechMonthPicker({
       <button
         type="button"
         onClick={() => stepMonth(-1)}
-        aria-label="Bulan sebelumnya"
+        aria-label="Previous month"
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
@@ -1200,7 +1201,7 @@ export function FintechMonthPicker({
       <button
         type="button"
         onClick={() => stepMonth(1)}
-        aria-label="Bulan berikutnya"
+        aria-label="Next month"
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
@@ -1350,7 +1351,7 @@ export function buildAccountOptions(
     result.push({
       value: "",
       label: opts.includeAllLabel,
-      description: "Tampilkan transaksi dari semua rekening",
+      description: "Show transactions across all accounts",
     });
   }
   for (const acc of accounts) {
@@ -1389,7 +1390,7 @@ export function buildCategoryOptions(
     result.push({ value: "", label: opts.includeEmptyLabel });
   }
   for (const cat of categories) {
-    const badge = cat.type === "income" ? "Pemasukan" : cat.isEssential ? "Wajib" : "Harian";
+    const badge = cat.type === "income" ? "Income" : cat.isEssential ? "Essential" : "Daily";
     result.push({
       value: cat.id,
       label: cat.name,

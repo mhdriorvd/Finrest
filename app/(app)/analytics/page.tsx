@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { apiRequest } from "@/src/lib/api/client";
 import { formatIDR, formatMonthLabelID, getCurrentMonthISO } from "@/src/lib/format/currency";
+import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
@@ -40,7 +41,7 @@ export default function AnalyticsPage() {
       );
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat analitik.");
+      setError(err instanceof Error ? err.message : "Could not load analytics.");
     } finally {
       setLoading(false);
     }
@@ -54,15 +55,15 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Analitik &amp; Skor Keuangan</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Analytics &amp; Financial Score</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Cek tren cashflow 6-12 bulan, kategori paling boros, Burn Rate, dan skor 4 pilar kamu.
+            Review 6 to 12 month cashflow trends, top spending categories, burn rate, and your 4-pillar score.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FintechMonthPicker
             id="an-month"
-            ariaLabel="Bulan acuan analitik"
+            ariaLabel="Select analytics month"
             value={month}
             onChange={setMonth}
             className="w-[218px]"
@@ -71,7 +72,7 @@ export default function AnalyticsPage() {
             className="inline-flex rounded-full p-1"
             style={{ backgroundColor: "var(--bg-subtle)" }}
             role="tablist"
-            aria-label="Rentang bulan"
+            aria-label="Trend range"
           >
             {([6, 12] as const).map((r) => (
               <button
@@ -92,7 +93,7 @@ export default function AnalyticsPage() {
                     style={{ backgroundColor: "var(--brand-primary)" }}
                   />
                 )}
-                <span className="relative z-10">{r} Bulan</span>
+                <span className="relative z-10">{r} Months</span>
               </button>
             ))}
           </div>
@@ -100,21 +101,21 @@ export default function AnalyticsPage() {
       </div>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Lagi hitung tren dan skor keuangan kamu..." />}
+      {loading && <LoadingPanel label="Calculating trends and financial score..." />}
 
       {!loading && data && (
         <>
-          <section className="hero-emerald-card rounded-[26px] p-6 sm:p-7">
+          <section className="hero-navy-card rounded-[26px] p-6 sm:p-7">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
               <div>
                 <p className="text-xs font-semibold text-white/80">
-                  Skor Keuangan ({formatMonthLabelID(data.month)})
+                  Financial Score ({formatMonthLabelID(data.month)})
                 </p>
                 <p className="mt-1 text-4xl font-extrabold tabular-nums-idr">
                   {data.healthScore.totalScore} / 100
                 </p>
                 <p className="mt-1 text-sm font-semibold text-white/90">
-                  Status: {data.healthScore.gradeLabel}
+                  Status: {formatHealthGradeLabel(data.healthScore.gradeLabel)}
                 </p>
               </div>
               <div className="md:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -133,7 +134,7 @@ export default function AnalyticsPage() {
 
           {data.healthScore.recommendations.length > 0 && (
             <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-3">
-              <h2 className="text-base font-bold">Langkah yang Bisa Kamu Ambil</h2>
+              <h2 className="text-base font-bold">Suggested Next Steps</h2>
               <ul className="space-y-2 text-sm">
                 {data.healthScore.recommendations.map((rec, i) => (
                   <li
@@ -153,20 +154,20 @@ export default function AnalyticsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold">
-                    Uang Masuk vs Uang Keluar ({range} Bulan Terakhir)
+                    Income vs Expenses (Last {range} Months)
                   </h2>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Lihat apakah cashflow kamu konsisten surplus tiap bulan.
+                    See whether your monthly cashflow stays in surplus.
                   </p>
                 </div>
                 <div className="flex items-center gap-4 text-xs font-semibold">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" aria-hidden="true" />
-                    <span style={{ color: "var(--status-success)" }}>Pemasukan</span>
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#0096C7]" aria-hidden="true" />
+                    <span style={{ color: "var(--status-success)" }}>Income</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" aria-hidden="true" />
-                    <span style={{ color: "var(--status-danger)" }}>Pengeluaran</span>
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#C81E1E]" aria-hidden="true" />
+                    <span style={{ color: "var(--status-danger)" }}>Expenses</span>
                   </span>
                 </div>
               </div>
@@ -179,7 +180,7 @@ export default function AnalyticsPage() {
                   <YAxis
                     tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
                     tickFormatter={(v: number) =>
-                      privacyMode ? "•••" : `${Math.round(v / 1_000_000)}jt`
+                      privacyMode ? "•••" : `${Math.round(v / 1_000_000)}M`
                     }
                   />
                   <Tooltip
@@ -191,8 +192,8 @@ export default function AnalyticsPage() {
                       color: "var(--text-primary)",
                     }}
                   />
-                  <Bar dataKey="income" name="Uang Masuk" fill="#059669" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="expense" name="Uang Keluar" fill="#DC2626" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="income" name="Income" fill="#0096C7" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="expense" name="Expenses" fill="#C81E1E" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -203,15 +204,15 @@ export default function AnalyticsPage() {
             <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-base font-bold">
-                  Pengeluaran per Kategori ({formatMonthLabelID(data.month)})
+                  Spending by Category ({formatMonthLabelID(data.month)})
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Bandingin pengeluaran bulan ini sama rata-rata 3 bulan terakhir.
+                  Compare this month against your recent 3-month average.
                 </p>
               </div>
               {data.categoryBreakdown.length === 0 ? (
                 <p className="text-sm py-8 text-center" style={{ color: "var(--text-secondary)" }}>
-                  Belum ada data pengeluaran pada periode ini.
+                  No expense entries recorded for this period.
                 </p>
               ) : (
                 <>
@@ -255,11 +256,11 @@ export default function AnalyticsPage() {
             </section>
 
             <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-              <h2 className="text-base font-bold">Burn Rate &amp; Daya Tahan Saldo</h2>
+              <h2 className="text-base font-bold">Burn Rate &amp; Cash Runway</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums-idr">
                 <div className="rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
                   <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                    Rata-rata Pengeluaran / Bulan
+                    Average monthly spend
                   </p>
                   <p className="mt-1 text-xl font-extrabold">
                     {formatIDR(data.burnRate.averageMonthlyExpense, privacyMode)}
@@ -267,16 +268,16 @@ export default function AnalyticsPage() {
                 </div>
                 <div className="rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
                   <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                    Dana Bertahan (Runway)
+                    Cash runway
                   </p>
                   <p className="mt-1 text-xl font-extrabold">
-                    {data.burnRate.runwayMonths} bulan
+                    {data.burnRate.runwayMonths} months
                   </p>
                 </div>
               </div>
               <div className="space-y-2 text-sm" style={{ color: "var(--text-secondary)" }}>
                 <p>
-                  Total saldo rekening aktif kamu sekarang:{" "}
+                  Active liquid account balance:{" "}
                   <strong style={{ color: "var(--text-primary)" }}>
                     {formatIDR(data.burnRate.liquidAssets, privacyMode)}
                   </strong>

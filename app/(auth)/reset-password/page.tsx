@@ -35,7 +35,7 @@ export default function ResetPasswordPage() {
         setToken(res.devResetToken);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat token reset.");
+      setError(err instanceof Error ? err.message : "Could not generate a reset token.");
     } finally {
       setLoading(false);
     }
@@ -51,11 +51,11 @@ export default function ResetPasswordPage() {
         method: "PUT",
         body: JSON.stringify({ token, newPassword }),
       });
-      setMessage("Kata sandi sudah diganti. Kamu bisa langsung masuk pakai kata sandi baru.");
+      setMessage("Password updated. You can log in with your new password now.");
       setDevToken(null);
       setNewPassword("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reset kata sandi gagal.");
+      setError(err instanceof Error ? err.message : "Could not reset password.");
     } finally {
       setLoading(false);
     }
@@ -72,10 +72,10 @@ export default function ResetPasswordPage() {
       <main id="main-content" className="max-w-md w-full mx-auto my-8 space-y-5">
         <PageTransition className="surface-card rounded-[26px] p-7 sm:p-9">
           <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>
-            Reset Kata Sandi
+            Reset password
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Bikin token sekali pakai (berlaku 30 menit), lalu simpan kata sandi baru kamu.
+            Generate a one-time reset token (valid for 30 minutes), then save a new password.
           </p>
 
           {error && (
@@ -107,27 +107,27 @@ export default function ResetPasswordPage() {
               className="mt-3 rounded-2xl p-3.5 text-xs break-all font-mono-account"
               style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
             >
-              Token reset lokal: {devToken}
+              Local reset token: {devToken}
             </div>
           )}
 
           <form onSubmit={handleRequestToken} className="mt-5 space-y-3">
             <div>
               <label htmlFor="reset-email" className="block text-sm font-semibold mb-1">
-                Email akun
+                Account email
               </label>
               <input
                 id="reset-email"
                 type="email"
                 required
-                placeholder="nama@email.com"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="control-input"
               />
             </div>
             <button type="submit" disabled={loading} className="btn-secondary w-full rounded-full">
-              Buat Token Reset
+              Generate reset token
             </button>
           </form>
 
@@ -136,13 +136,13 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleConfirmReset} className="space-y-3">
             <div>
               <label htmlFor="reset-token" className="block text-sm font-semibold mb-1">
-                Token reset
+                Reset token
               </label>
               <input
                 id="reset-token"
                 type="text"
                 required
-                placeholder="Tempel token reset"
+                placeholder="Paste reset token"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 className="control-input font-mono-account text-sm"
@@ -150,25 +150,25 @@ export default function ResetPasswordPage() {
             </div>
             <div>
               <label htmlFor="reset-new-pw" className="block text-sm font-semibold mb-1">
-                Kata sandi baru (minimal 8 karakter)
+                New password (at least 8 characters)
               </label>
               <PasswordInput
                 id="reset-new-pw"
                 required
                 minLength={8}
-                placeholder="Kata sandi baru"
+                placeholder="Enter new password"
                 value={newPassword}
                 onChange={setNewPassword}
               />
             </div>
             <button type="submit" disabled={loading} className="btn-primary w-full rounded-full">
-              Simpan Kata Sandi Baru
+              Save new password
             </button>
           </form>
 
           <p className="mt-5 text-center text-sm">
             <Link href="/login" className="font-semibold hover:underline" style={{ color: "var(--brand-accent)" }}>
-              Balik ke halaman Masuk
+              Back to log in
             </Link>
           </p>
         </PageTransition>

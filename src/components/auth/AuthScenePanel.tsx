@@ -14,19 +14,19 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
   const isDark = theme === "dark";
 
   const headlineTop =
-    mode === "login" ? "Keuangan Kamu," : "Mulai Rapiin";
+    mode === "login" ? "Your money," : "Set up your";
   const headlineAccent =
-    mode === "login" ? "Tertata Rapi" : "Cashflow & Tabungan";
+    mode === "login" ? "clear and organized" : "cashflow and savings";
   const headlineEnd =
-    mode === "login" ? "di Satu Tempat." : "dalam Hitungan Menit.";
+    mode === "login" ? "in one place." : "in a few minutes.";
   const subtitle =
     mode === "login"
-      ? "Pantau saldo kartu rekening, jadwalkan payday transfer 1-ke-1, dan lunasi cicilan lebih tenang."
-      : "19 kategori bawaan, Mode Privasi 1-klik, dan penyimpanan terpisah per akun langsung siap dipakai.";
+      ? "Check every bank card balance, split your paycheck by account, and stay ahead of debt payments."
+      : "Starts with 19 ready-to-use categories, one-click privacy masking, and separate data storage for your account.";
 
   const skyGradient = isDark
-    ? "linear-gradient(180deg, #091326 0%, #102344 52%, #193664 100%)"
-    : "linear-gradient(180deg, #EAF1FF 0%, #F5F2FB 46%, #FCE3C6 100%)";
+    ? "linear-gradient(180deg, #021636 0%, #023E8A 54%, #0077B6 100%)"
+    : "linear-gradient(180deg, #E3F6FC 0%, #F1FAFD 48%, #CBEFF8 100%)";
 
   return (
     <section
@@ -35,24 +35,24 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
       }`}
       style={{
         background: skyGradient,
-        borderColor: isDark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)",
+        borderColor: isDark ? "rgba(144, 224, 239, 0.2)" : "rgba(2, 62, 138, 0.1)",
         boxShadow: isDark
           ? "0 24px 50px -20px rgba(0, 0, 0, 0.72)"
-          : "0 20px 44px -22px rgba(13, 27, 53, 0.22)",
-        color: isDark ? "#F8FAFC" : "#0B1526",
+          : "0 20px 44px -22px rgba(2, 62, 138, 0.24)",
+        color: isDark ? "#F0F8FF" : "#041B36",
       }}
     >
       {/* Subtle SoftAurora glow in night mode */}
       {isDark && (
         <SoftAurora
           className="pointer-events-none !absolute inset-0 z-0"
-          color1="#2563EB"
-          color2="#38BDF8"
+          color1="#0096C7"
+          color2="#90E0EF"
           speed={0.34}
           scale={1.4}
-          brightness={0.85}
-          opacity={0.24}
-          spectrum={0.22}
+          brightness={0.88}
+          opacity={0.28}
+          spectrum={0.2}
           mouseInfluence={0.14}
           clickPulse={false}
         />
@@ -67,13 +67,13 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
       >
         <defs>
           <radialGradient id="authSunGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={isDark ? "#E0F2FE" : "#FFFBEB"} stopOpacity="0.95" />
-            <stop offset="55%" stopColor={isDark ? "#93C5FD" : "#FDE68A"} stopOpacity="0.45" />
-            <stop offset="100%" stopColor={isDark ? "#3B82F6" : "#FDBA74"} stopOpacity="0" />
+            <stop offset="0%" stopColor={isDark ? "#E3F6FC" : "#FFFFFF"} stopOpacity="0.96" />
+            <stop offset="55%" stopColor={isDark ? "#90E0EF" : "#90E0EF"} stopOpacity="0.52" />
+            <stop offset="100%" stopColor={isDark ? "#0096C7" : "#0096C7"} stopOpacity="0" />
           </radialGradient>
           <linearGradient id="authRiver" x1="0.5" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stopColor={isDark ? "#60A5FA" : "#FDE68A"} stopOpacity="0.72" />
-            <stop offset="100%" stopColor={isDark ? "#1E3A8A" : "#64748B"} stopOpacity="0.3" />
+            <stop offset="0%" stopColor="#90E0EF" stopOpacity={isDark ? "0.72" : "0.85"} />
+            <stop offset="100%" stopColor="#023E8A" stopOpacity="0.35" />
           </linearGradient>
         </defs>
 
@@ -111,21 +111,21 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
         {/* Distant mountain range */}
         <path
           d="M0 282 L88 216 L168 258 L256 202 L346 254 L444 196 L532 246 L600 218 L600 420 L0 420 Z"
-          fill={isDark ? "#172E59" : "#D6A896"}
-          fillOpacity={isDark ? "0.86" : "0.52"}
+          fill={isDark ? "#0068A8" : "#90E0EF"}
+          fillOpacity={isDark ? "0.52" : "0.72"}
         />
 
         {/* Mid mountain silhouette */}
         <path
           d="M0 308 L112 248 L215 296 L310 264 L418 298 L512 242 L600 286 L600 420 L0 420 Z"
-          fill={isDark ? "#112243" : "#4A607A"}
-          fillOpacity={isDark ? "0.94" : "0.68"}
+          fill={isDark ? "#023E8A" : "#0096C7"}
+          fillOpacity={isDark ? "0.85" : "0.62"}
         />
 
-        {/* Calm foreground valley & deep midnight base */}
+        {/* Calm foreground valley & deep ocean navy base */}
         <path
           d="M0 328 Q160 304 300 326 T600 318 L600 420 L0 420 Z"
-          fill={isDark ? "#0A152B" : "#0E1F3A"}
+          fill={isDark ? "#021B42" : "#023E8A"}
         />
 
         {/* Reflective water stream */}
@@ -146,20 +146,20 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
         <span
           className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold backdrop-blur-md border"
           style={{
-            backgroundColor: isDark ? "rgba(15, 23, 42, 0.56)" : "rgba(255, 255, 255, 0.78)",
-            borderColor: isDark ? "rgba(148, 163, 184, 0.2)" : "rgba(13, 27, 53, 0.08)",
-            color: isDark ? "#E0F2FE" : "#0D1B35",
+            backgroundColor: isDark ? "rgba(2, 22, 54, 0.62)" : "rgba(255, 255, 255, 0.82)",
+            borderColor: isDark ? "rgba(144, 224, 239, 0.24)" : "rgba(2, 62, 138, 0.1)",
+            color: isDark ? "#E3F6FC" : "#023E8A",
           }}
         >
           <span
             className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: isDark ? "#38BDF8" : "#2563EB" }}
+            style={{ backgroundColor: isDark ? "#90E0EF" : "#0096C7" }}
             aria-hidden="true"
           />
           <ShinyText
-            text={isDark ? "Mode Malam · Tenang" : "Mode Siang · Finrest"}
-            color={isDark ? "#BAE6FD" : "#1E3A8A"}
-            shineColor={isDark ? "#FFFFFF" : "#3B82F6"}
+            text={isDark ? "Night mode" : "Day mode"}
+            color={isDark ? "#90E0EF" : "#023E8A"}
+            shineColor={isDark ? "#FFFFFF" : "#0096C7"}
             speed={2.8}
             delay={2}
           />
@@ -168,23 +168,23 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
         <div
           className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 backdrop-blur-md border"
           style={{
-            backgroundColor: isDark ? "rgba(15, 23, 42, 0.56)" : "rgba(255, 255, 255, 0.78)",
-            borderColor: isDark ? "rgba(148, 163, 184, 0.2)" : "rgba(13, 27, 53, 0.08)",
+            backgroundColor: isDark ? "rgba(2, 22, 54, 0.62)" : "rgba(255, 255, 255, 0.82)",
+            borderColor: isDark ? "rgba(144, 224, 239, 0.24)" : "rgba(2, 62, 138, 0.1)",
           }}
         >
-          <SunIcon size={14} style={{ color: isDark ? "#64748B" : "#D97706" }} />
+          <SunIcon size={14} style={{ color: isDark ? "#6282A3" : "#006BA6" }} />
           <SquishSwitch
             checked={isDark}
             onChange={() => toggleTheme()}
             width={38}
             height={22}
-            trackColor="#CBD5E1"
-            trackOnColor="#3B82F6"
+            trackColor="#CBE0EE"
+            trackOnColor="#0077B6"
             thumbColor="#FFFFFF"
             thumbOnColor="#FFFFFF"
-            ariaLabel={isDark ? "Ubah ke mode siang" : "Ubah ke mode malam"}
+            ariaLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
           />
-          <MoonIcon size={14} style={{ color: isDark ? "#93C5FD" : "#64748B" }} />
+          <MoonIcon size={14} style={{ color: isDark ? "#90E0EF" : "#476482" }} />
         </div>
       </div>
 
@@ -203,7 +203,7 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
           />
           <span
             className="block"
-            style={{ color: isDark ? "#60A5FA" : "#2563EB" }}
+            style={{ color: isDark ? "#90E0EF" : "#0077B6" }}
           >
             {headlineAccent}
           </span>
@@ -232,49 +232,49 @@ export function AuthScenePanel({ mode, compactMobile = false }: AuthScenePanelPr
             <div className="flex items-center gap-3 min-w-0">
               <span
                 className="h-9 w-9 shrink-0 rounded-xl inline-flex items-center justify-center text-xs font-extrabold text-white"
-                style={{ backgroundColor: "#0D1B35" }}
+                style={{ background: "linear-gradient(135deg, #023E8A, #0096C7)" }}
                 aria-hidden="true"
               >
                 1:1
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold truncate">Payday Split &amp; Rekening Terpisah</p>
-                <p className="text-[11px] truncate" style={{ color: isDark ? "#94A3B8" : "#5A6B82" }}>
-                  Salin nomor rekening tujuan &amp; ceklis 1 klik
+                <p className="text-xs font-bold truncate">Payday Split &amp; Dedicated Accounts</p>
+                <p className="text-[11px] truncate" style={{ color: isDark ? "#90B4CE" : "#476482" }}>
+                  Copy destination account numbers and mark each transfer done
                 </p>
               </div>
             </div>
             <span
               className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold"
               style={{
-                backgroundColor: isDark ? "rgba(52, 211, 153, 0.16)" : "#ECFDF5",
-                color: isDark ? "#34D399" : "#059669",
+                backgroundColor: isDark ? "rgba(144, 224, 239, 0.18)" : "#E3F6FC",
+                color: isDark ? "#90E0EF" : "#023E8A",
               }}
             >
-              Siap
+              Ready
             </span>
           </div>
 
-          {/* Mini Midnight ATM Preview Card */}
+          {/* Mini Ocean Blue ATM Preview Card */}
           <div
             className="rounded-[20px] p-4 border border-white/15 text-white backdrop-blur-md"
             style={{
-              background: "linear-gradient(135deg, rgba(8, 20, 38, 0.92) 0%, rgba(19, 44, 84, 0.9) 100%)",
-              boxShadow: "0 16px 32px -12px rgba(7, 19, 38, 0.55)",
+              background: "linear-gradient(135deg, rgba(2, 62, 138, 0.96) 0%, rgba(0, 119, 182, 0.94) 100%)",
+              boxShadow: "0 16px 32px -12px rgba(2, 62, 138, 0.52)",
             }}
           >
-            <div className="flex items-center justify-between text-[11px] text-white/75">
+            <div className="flex items-center justify-between text-[11px] text-white/80">
               <span className="font-bold text-white">Finrest Multi-Card</span>
               <span className="font-mono-account tracking-widest">•••• 4412</span>
             </div>
             <div className="mt-2.5 flex items-end justify-between gap-2">
               <div>
-                <p className="text-[10.5px] uppercase tracking-wider text-white/60">Kontrol Penuh</p>
-                <p className="text-sm font-bold text-white mt-0.5">Cashflow · Cicilan · Dana Darurat</p>
+                <p className="text-[10.5px] uppercase tracking-wider text-white/75">All Accounts</p>
+                <p className="text-sm font-bold text-white mt-0.5">Cashflow · Debt · Emergency Fund</p>
               </div>
               <span className="inline-flex items-center" aria-hidden="true">
-                <span className="h-4 w-4 rounded-full bg-white/30" />
-                <span className="-ml-1.5 h-4 w-4 rounded-full bg-[#60A5FA]/80" />
+                <span className="h-4 w-4 rounded-full bg-white/35" />
+                <span className="-ml-1.5 h-4 w-4 rounded-full bg-[#90E0EF]/85" />
               </span>
             </div>
           </div>
