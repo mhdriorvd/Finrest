@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import { PageTransition } from "@/src/components/motion/MotionPrimitives";
+import { useRealtimeAuthTheme } from "@/src/components/auth/useRealtimeAuthTheme";
 import { FinrestLogo } from "@/src/components/ui/Icons";
 import { PasswordInput } from "@/src/components/ui/FormControls";
 
 export default function ResetPasswordPage() {
+  useRealtimeAuthTheme();
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");

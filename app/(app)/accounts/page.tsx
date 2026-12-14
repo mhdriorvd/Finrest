@@ -41,12 +41,12 @@ const BANK_GROUP_LABELS = [
 ];
 
 const SEGMENT_PALETTE = [
-  "#023E8A",
-  "#0077B6",
-  "#0096C7",
-  "#48CAE4",
-  "#90E0EF",
-  "#64748B",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
 ];
 
 function MoreHorizontalIcon({ size = 16 }: { size?: number }) {

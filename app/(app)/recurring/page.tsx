@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import { formatDateID, formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { DueReminderItem, RecurringRuleRecord } from "@/src/modules/recurring/service";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
@@ -305,7 +306,7 @@ export default function RecurringPage() {
                               label={r.accountName}
                             />
                             <span>· Next {formatDateID(r.nextRunDate)}</span>
-                            {r.categoryName && <span>· {r.categoryName}</span>}
+                            {r.categoryName && <span>· {formatShortCategory(r.categoryName)}</span>}
                           </div>
                         </div>
                       </div>
@@ -316,7 +317,7 @@ export default function RecurringPage() {
                             color:
                               r.type === "income"
                                 ? "var(--status-success)"
-                                : "var(--status-danger)",
+                                : "var(--text-primary)",
                           }}
                         >
                           {r.type === "income" ? "+" : "-"}

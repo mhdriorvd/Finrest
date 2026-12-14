@@ -43,6 +43,7 @@ import {
   LoadingPanel,
   StatusChip,
 } from "@/src/components/ui/Primitives";
+import { FintechSelect, type FintechSelectOption } from "@/src/components/ui/FormControls";
 
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -116,7 +117,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedCardIndex, setSelectedCardIndex] = useState(0);
+  const [selectedCardId, setSelectedCardId] = useState<string>("all");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -143,9 +144,37 @@ export default function DashboardPage() {
   }
 
   const sparkValues = data.trends.map((t) => t.surplus);
-  const heroAccounts = data.accounts.slice(0, 4);
   const activeCardAccount =
-    selectedCardIndex > 0 ? heroAccounts[selectedCardIndex - 1] ?? null : null;
+    selectedCardId !== "all"
+      ? data.accounts.find((acc) => acc.id === selectedCardId) ?? null
+      : null;
+
+  const cardDropdownOptions: FintechSelectOption[] = [
+    {
+      value: "all",
+      label: "Finrest Card · All accounts",
+      description: `${data.accounts.length} ${data.accounts.length === 1 ? "account" : "accounts"} · Net worth`,
+      trailing: formatIDR(data.kpi.netWorth, privacyMode),
+      leading: (
+        <span
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-extrabold text-white"
+          style={{ background: "linear-gradient(135deg, #023E8A 0%, #0077B6 100%)" }}
+          aria-hidden="true"
+        >
+          F
+        </span>
+      ),
+      searchText: "finrest all accounts net worth master",
+    },
+    ...data.accounts.map((acc) => ({
+      value: acc.id,
+      label: acc.name,
+      description: acc.bankName,
+      trailing: formatIDR(acc.currentBalance, privacyMode),
+      leading: <BankLogoMark bankName={acc.bankName} size="xs" />,
+      searchText: `${acc.name} ${acc.bankName}`,
+    })),
+  ];
   const greeting = getTimeGreeting();
   const displayName = user?.displayName ?? "there";
 
@@ -191,9 +220,21 @@ export default function DashboardPage() {
 
       {/* Primary Asymmetric Bento Showcase Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left 7 Cols: Hero ATM Card + Mini-Logo Switcher + Frameless Quick Actions */}
+        {/* Left 7 Cols: Card Dropdown + Hero ATM Card + Frameless Quick Actions */}
         <div className="lg:col-span-7 flex flex-col gap-4">
           <div className="space-y-2.5">
+            {/* Card Selector Dropdown */}
+            {data.accounts.length > 0 && (
+              <FintechSelect
+                id="dashboard-card-switcher"
+                ariaLabel="Select card preview"
+                value={activeCardAccount ? activeCardAccount.id : "all"}
+                onChange={setSelectedCardId}
+                options={cardDropdownOptions}
+                searchPlaceholder="Search card or bank..."
+              />
+            )}
+
             {activeCardAccount ? (
               <AtmBankCard
                 variant="hero"
@@ -232,58 +273,6 @@ export default function DashboardPage() {
                   </div>
                 }
               />
-            )}
-
-            {/* Tactile Card Switcher Chips with Bank Marks */}
-            {heroAccounts.length > 0 && (
-              <div
-                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-                role="tablist"
-                aria-label="Select card preview"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCardIndex === 0}
-                  onClick={() => setSelectedCardIndex(0)}
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor:
-                      selectedCardIndex === 0 ? "var(--brand-primary)" : "var(--bg-surface)",
-                    color:
-                      selectedCardIndex === 0 ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                    border:
-                      selectedCardIndex === 0
-                        ? "1px solid var(--brand-primary)"
-                        : "1px solid var(--border-subtle)",
-                  }}
-                >
-                  All accounts
-                </button>
-                {heroAccounts.map((acc, idx) => {
-                  const active = selectedCardIndex === idx + 1;
-                  return (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSelectedCardIndex(idx + 1)}
-                      className="shrink-0 inline-flex items-center gap-1.5 rounded-full pl-2 pr-3 py-1 text-xs font-semibold transition-colors"
-                      style={{
-                        backgroundColor: active ? "var(--brand-primary)" : "var(--bg-surface)",
-                        color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                        border: active
-                          ? "1px solid var(--brand-primary)"
-                          : "1px solid var(--border-subtle)",
-                      }}
-                    >
-                      <BankLogoMark bankName={acc.bankName} size="xxs" />
-                      <span>{acc.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
             )}
           </div>
 
@@ -376,25 +365,25 @@ export default function DashboardPage() {
                   className="h-full rounded-l-full transition-all duration-500"
                   style={{
                     width: `${incomeSharePct}%`,
-                    backgroundColor: "var(--brand-accent)",
+                    backgroundColor: "var(--chart-income)",
                   }}
                 />
                 <span
                   className="h-full rounded-r-full transition-all duration-500"
                   style={{
                     width: `${expenseSharePct}%`,
-                    backgroundColor: "var(--status-danger)",
+                    backgroundColor: "var(--chart-expense)",
                   }}
                 />
               </div>
 
               <div className="flex items-center justify-between gap-2 text-xs tabular-nums-idr">
                 <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--brand-accent)" }} aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
                   In {formatIDR(data.kpi.monthlyIncome, privacyMode)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--status-danger)" }} aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-expense)" }} aria-hidden="true" />
                   Out {formatIDR(data.kpi.monthlyExpense, privacyMode)}
                 </span>
               </div>
@@ -556,7 +545,9 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={b.categoryName} type="expense" size="sm" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate">{b.categoryName}</p>
+                        <p className="text-sm font-semibold truncate">
+                          {formatShortCategory(b.categoryName)}
+                        </p>
                         <p className="text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                           {formatIDR(b.spentAmount, privacyMode)} of {formatIDR(b.limitAmount, privacyMode)}
                         </p>

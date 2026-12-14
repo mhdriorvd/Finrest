@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { formatIDR, getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import { SquishSwitch } from "@/src/components/reactbits";
 import { BankLogoMark } from "./BankLogos";
 import { CategoryAvatar } from "./CategoryAvatar";
@@ -1359,13 +1360,14 @@ export function buildCategoryOptions(
     result.push({ value: "", label: opts.includeEmptyLabel });
   }
   for (const cat of categories) {
+    const shortName = formatShortCategory(cat.name);
     const badge = cat.type === "income" ? "Income" : cat.isEssential ? "Essential" : "Daily";
     result.push({
       value: cat.id,
-      label: cat.name,
+      label: shortName,
       badge,
       leading: <CategoryAvatar name={cat.name} type={cat.type} size="xs" />,
-      searchText: `${cat.name} ${badge}`,
+      searchText: `${shortName} ${cat.name} ${badge}`,
     });
   }
   return result;

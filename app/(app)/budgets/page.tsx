@@ -7,6 +7,7 @@ import {
   formatMonthLabelID,
   getCurrentMonthISO,
 } from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import type { BudgetItem } from "@/src/modules/budgets/repository";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -41,12 +42,12 @@ interface BudgetResponse {
 }
 
 const SEGMENT_COLORS = [
-  "#023E8A",
-  "#0077B6",
-  "#0096C7",
-  "#48CAE4",
-  "#F59E0B",
-  "#C81E1E",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-expense)",
 ];
 
 function getRemainingDaysInMonth(ym: string): number | null {
@@ -161,14 +162,14 @@ export default function BudgetsPage() {
       .sort((a, b) => b.spentAmount - a.spentAmount);
     return active.slice(0, 6).map((item, idx) => ({
       id: item.id,
-      name: item.categoryName,
+      name: formatShortCategory(item.categoryName),
       amount: item.spentAmount,
       widthPct: Math.max(2, (item.spentAmount / denom) * 100),
       color:
         item.status === "overbudget"
-          ? "#C81E1E"
+          ? "var(--chart-expense)"
           : item.status === "warning"
-            ? "#D97706"
+            ? "var(--status-warning)"
             : SEGMENT_COLORS[idx % 4],
     }));
   }, [data]);
@@ -388,6 +389,8 @@ export default function BudgetsPage() {
                   ? Math.floor(item.remainingAmount / remainingDays)
                   : null;
 
+              const itemLabel = formatShortCategory(item.categoryName);
+
               return (
                 <article
                   key={item.id}
@@ -397,7 +400,7 @@ export default function BudgetsPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={item.categoryName} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-[15px] font-bold truncate">{item.categoryName}</h2>
+                        <h2 className="text-[15px] font-bold truncate">{itemLabel}</h2>
                         <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
                           {item.isEssential ? "Essential" : "Discretionary"}
                         </p>
@@ -446,7 +449,7 @@ export default function BudgetsPage() {
                       <button
                         type="button"
                         onClick={() => openAdd(item)}
-                        aria-label={`Edit budget limit for ${item.categoryName}`}
+                        aria-label={`Edit budget limit for ${itemLabel}`}
                         title="Edit budget limit"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
                         style={{ color: "var(--text-secondary)" }}
@@ -456,7 +459,7 @@ export default function BudgetsPage() {
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        aria-label={`Delete budget for ${item.categoryName}`}
+                        aria-label={`Delete budget for ${itemLabel}`}
                         title="Delete budget"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
                         style={{ color: "var(--status-danger)" }}

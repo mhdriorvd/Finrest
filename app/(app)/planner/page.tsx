@@ -237,45 +237,45 @@ export default function PlannerPage() {
               >
                 {essShare > 0 && (
                   <span
-                    className="h-full rounded-l-full bg-[#64748B] transition-all duration-300"
-                    style={{ width: `${essShare}%` }}
+                    className="h-full rounded-l-full transition-all duration-300"
+                    style={{ width: `${essShare}%`, backgroundColor: "var(--chart-6)" }}
                   />
                 )}
                 {liveEfShare > 0 && (
                   <span
-                    className="h-full bg-[#023E8A] transition-all duration-300"
-                    style={{ width: `${liveEfShare}%` }}
+                    className="h-full transition-all duration-300"
+                    style={{ width: `${liveEfShare}%`, backgroundColor: "var(--chart-1)" }}
                   />
                 )}
                 {liveDebtShare > 0 && (
                   <span
-                    className="h-full bg-[#D97706] transition-all duration-300"
-                    style={{ width: `${liveDebtShare}%` }}
+                    className="h-full transition-all duration-300"
+                    style={{ width: `${liveDebtShare}%`, backgroundColor: "var(--chart-5)" }}
                   />
                 )}
                 {liveGoalsShare > 0 && (
                   <span
-                    className="h-full rounded-r-full bg-[#0096C7] transition-all duration-300"
-                    style={{ width: `${liveGoalsShare}%` }}
+                    className="h-full rounded-r-full transition-all duration-300"
+                    style={{ width: `${liveGoalsShare}%`, backgroundColor: "var(--chart-3)" }}
                   />
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-6)" }} aria-hidden="true" />
                   Essentials {essShare}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#023E8A]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-1)" }} aria-hidden="true" />
                   Emergency {liveEfShare}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#D97706]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-5)" }} aria-hidden="true" />
                   Debt {liveDebtShare}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#0096C7]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-3)" }} aria-hidden="true" />
                   Goals {liveGoalsShare}%
                 </span>
               </div>

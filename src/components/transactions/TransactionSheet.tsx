@@ -9,7 +9,7 @@ import {
   getTodayISO,
   maskAccountNumber,
 } from "@/src/lib/format/currency";
-import { formatShortCategory } from "@/src/lib/format/category";
+import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { CategoryRecord, TransactionRecord } from "@/src/modules/transactions/repository";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
@@ -27,6 +27,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
   EditIcon,
+  PlusIcon,
   SearchIcon,
   WalletIcon,
 } from "@/src/components/ui/Icons";
@@ -91,6 +92,7 @@ export interface TransactionSheetProps {
   onChangePaidViaQris: (val: boolean) => void;
   accounts: AccountRecord[];
   categories: CategoryRecord[];
+  onCreateCategory?: (name: string, type: "income" | "expense") => Promise<CategoryRecord | null>;
   saving: boolean;
   formError: string | null;
   onClose: () => void;
@@ -116,6 +118,7 @@ export function TransactionSheet({
   onChangePaidViaQris,
   accounts,
   categories,
+  onCreateCategory,
   saving,
   formError,
   onClose,
@@ -129,8 +132,13 @@ export function TransactionSheet({
   const [step, setStep] = useState<1 | 2>(1);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [catSearch, setCatSearch] = useState("");
+  const [customCatOpen, setCustomCatOpen] = useState(false);
+  const [customCatName, setCustomCatName] = useState("");
+  const [customCatError, setCustomCatError] = useState<string | null>(null);
+  const [creatingCat, setCreatingCat] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [amountFocused, setAmountFocused] = useState(false);
+  const customCatInputRef = useRef<HTMLInputElement | null>(null);
 
   const todayIso = useMemo(() => getTodayISO(), []);
   const yesterdayIso = useMemo(() => getYesterdayISO(), []);
@@ -140,6 +148,9 @@ export function TransactionSheet({
       setStep(1);
       setShowAllCategories(false);
       setCatSearch("");
+      setCustomCatOpen(false);
+      setCustomCatName("");
+      setCustomCatError(null);
       setShowDatePicker(false);
       setAmountFocused(false);
       return;
@@ -171,15 +182,24 @@ export function TransactionSheet({
     [categories, categoryId]
   );
 
+  const orderedCategories = useMemo(() => {
+    if (txType !== "income") return categories;
+    return [...categories].sort((a, b) => {
+      const rankDiff = getIncomeCategoryRank(a.name) - getIncomeCategoryRank(b.name);
+      if (rankDiff !== 0) return rankDiff;
+      return a.name.localeCompare(b.name);
+    });
+  }, [categories, txType]);
+
   const visibleCategories = useMemo(() => {
     const q = catSearch.trim().toLowerCase();
     const list = q
-      ? categories.filter(
+      ? orderedCategories.filter(
           (c) =>
             c.name.toLowerCase().includes(q) ||
             formatShortCategory(c.name).toLowerCase().includes(q)
         )
-      : categories;
+      : orderedCategories;
 
     if (showAllCategories || q) {
       return list;
@@ -193,7 +213,7 @@ export function TransactionSheet({
       }
     }
     return preview;
-  }, [categories, catSearch, showAllCategories, categoryId]);
+  }, [orderedCategories, catSearch, showAllCategories, categoryId]);
 
   const isToday = date === todayIso;
   const isYesterday = date === yesterdayIso;
@@ -208,10 +228,64 @@ export function TransactionSheet({
     onChangeAmount(digits);
   }
 
-  function goToCardStep() {
+  useEffect(() => {
+    setCustomCatOpen(false);
+    setCustomCatName("");
+    setCustomCatError(null);
+  }, [txType]);
+
+  async function commitCustomCategory(): Promise<boolean> {
+    const trimmed = customCatName.trim();
+    if (trimmed.length < 2) {
+      setCustomCatError("Enter at least 2 characters.");
+      customCatInputRef.current?.focus();
+      return false;
+    }
+    const existing = categories.find(
+      (c) =>
+        c.name.trim().toLowerCase() === trimmed.toLowerCase() ||
+        formatShortCategory(c.name).toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existing) {
+      onChangeCategoryId(existing.id);
+      setCustomCatOpen(false);
+      setCustomCatName("");
+      setCustomCatError(null);
+      setShowAllCategories(false);
+      setCatSearch("");
+      return true;
+    }
+    if (!onCreateCategory) return false;
+    setCreatingCat(true);
+    setCustomCatError(null);
+    try {
+      const created = await onCreateCategory(trimmed, txType);
+      if (created) {
+        onChangeCategoryId(created.id);
+        setCustomCatOpen(false);
+        setCustomCatName("");
+        setShowAllCategories(false);
+        setCatSearch("");
+        return true;
+      }
+      setCustomCatError("Could not add category.");
+      return false;
+    } catch (err) {
+      setCustomCatError(err instanceof Error ? err.message : "Could not add category.");
+      return false;
+    } finally {
+      setCreatingCat(false);
+    }
+  }
+
+  async function goToCardStep() {
     if (numericAmount <= 0) {
       amountInputRef.current?.focus();
       return;
+    }
+    if (customCatOpen && customCatName.trim().length > 0) {
+      const ok = await commitCustomCategory();
+      if (!ok) return;
     }
     step2OpenedAtRef.current = Date.now();
     setStep(2);
@@ -220,7 +294,7 @@ export function TransactionSheet({
   function handleFormSubmit(e: FormEvent) {
     if (step === 1) {
       e.preventDefault();
-      goToCardStep();
+      void goToCardStep();
       return;
     }
     if (Date.now() - step2OpenedAtRef.current < 180) {
@@ -238,12 +312,8 @@ export function TransactionSheet({
         : "text-[2.75rem] sm:text-[3.1rem]";
 
   const amountAccentColor = isExpense
-    ? theme === "dark"
-      ? "#F87171"
-      : "#DC2626"
-    : theme === "dark"
-      ? "#90E0EF"
-      : "#0077B6";
+    ? "var(--chart-expense)"
+    : "var(--chart-income)";
 
   const summaryCategoryLabel = selectedCategory
     ? formatShortCategory(selectedCategory.name)
@@ -386,11 +456,11 @@ export function TransactionSheet({
                             style={{
                               background:
                                 opt.value === "expense"
-                                  ? "linear-gradient(135deg, #C81E1E 0%, #991B1B 100%)"
+                                  ? "linear-gradient(135deg, #E11D48 0%, #BE123C 100%)"
                                   : "linear-gradient(135deg, #023E8A 0%, #015A9B 55%, #0077B6 100%)",
                               boxShadow:
                                 opt.value === "expense"
-                                  ? "0 4px 12px -2px rgba(200, 30, 30, 0.42)"
+                                  ? "0 4px 12px -2px rgba(225, 29, 72, 0.4)"
                                   : "0 4px 12px -2px rgba(0, 119, 182, 0.42)",
                             }}
                           />
@@ -631,6 +701,8 @@ export function TransactionSheet({
                                 whileTap={{ scale: 0.97 }}
                                 onClick={() => {
                                   onChangeCategoryId(cat.id);
+                                  setCustomCatOpen(false);
+                                  setCustomCatError(null);
                                   if (showAllCategories) {
                                     setShowAllCategories(false);
                                     setCatSearch("");
@@ -668,6 +740,7 @@ export function TransactionSheet({
                               type="button"
                               onClick={() => {
                                 onChangeCategoryId("");
+                                setCustomCatOpen(false);
                                 setShowAllCategories(false);
                                 setCatSearch("");
                               }}
@@ -691,7 +764,123 @@ export function TransactionSheet({
                               Uncategorized
                             </button>
                           )}
+
+                          {onCreateCategory && (
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.97 }}
+                              onClick={() => {
+                                setCustomCatOpen((prev) => {
+                                  const next = !prev;
+                                  if (next) {
+                                    setShowAllCategories(false);
+                                    setCatSearch("");
+                                    setCustomCatError(null);
+                                    window.setTimeout(() => customCatInputRef.current?.focus(), 60);
+                                  }
+                                  return next;
+                                });
+                              }}
+                              aria-expanded={customCatOpen}
+                              className={`${
+                                (visibleCategories.length + (showAllCategories && !catSearch ? 1 : 0)) % 2 === 0
+                                  ? "col-span-2"
+                                  : ""
+                              } w-full min-w-0 flex items-center gap-2 rounded-[14px] px-2.5 py-2 text-xs font-semibold transition-all`}
+                              style={{
+                                backgroundColor: customCatOpen
+                                  ? "var(--brand-tint)"
+                                  : "var(--bg-subtle)",
+                                border: customCatOpen
+                                  ? theme === "dark"
+                                    ? "1.5px solid #90E0EF"
+                                    : "1.5px solid #0096C7"
+                                  : "1px dashed var(--border-control)",
+                                color: customCatOpen
+                                  ? theme === "dark"
+                                    ? "#90E0EF"
+                                    : "#023E8A"
+                                  : "var(--text-secondary)",
+                              }}
+                            >
+                              <span
+                                className="h-6 w-6 rounded-[7px] shrink-0 inline-flex items-center justify-center"
+                                style={{
+                                  backgroundColor: customCatOpen
+                                    ? "var(--brand-primary)"
+                                    : "var(--bg-surface)",
+                                  color: customCatOpen ? "#ffffff" : "var(--brand-accent)",
+                                }}
+                                aria-hidden="true"
+                              >
+                                <PlusIcon size={13} strokeWidth={2.4} />
+                              </span>
+                              <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
+                                Other (Custom)
+                              </span>
+                            </motion.button>
+                          )}
                         </div>
+
+                        {customCatOpen && onCreateCategory && (
+                          <div className="space-y-1.5 pt-0.5">
+                            <div
+                              className="flex items-center gap-2 rounded-[14px] px-2.5 py-1.5 transition-shadow focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
+                              style={{
+                                backgroundColor: "var(--bg-subtle)",
+                                border: "1px solid var(--border-control)",
+                              }}
+                            >
+                              <CategoryAvatar
+                                name={customCatName.trim() || "Other"}
+                                type={txType}
+                                size="xs"
+                              />
+                              <input
+                                ref={customCatInputRef}
+                                type="text"
+                                maxLength={60}
+                                value={customCatName}
+                                onChange={(e) => {
+                                  setCustomCatName(e.target.value);
+                                  if (customCatError) setCustomCatError(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    void commitCustomCategory();
+                                  }
+                                }}
+                                aria-label="Custom category name"
+                                placeholder={
+                                  isExpense
+                                    ? "Type category (e.g. Skincare, Pet Care)..."
+                                    : "Type category (e.g. Rental, Royalty)..."
+                                }
+                                className="min-w-0 flex-1 bg-transparent py-1 text-xs font-medium outline-none placeholder:text-[var(--text-placeholder)]"
+                                style={{ color: "var(--text-primary)" }}
+                              />
+                              <button
+                                type="button"
+                                disabled={creatingCat || customCatName.trim().length < 2}
+                                onClick={() => void commitCustomCategory()}
+                                className="shrink-0 rounded-[10px] px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity disabled:opacity-45"
+                                style={{ backgroundColor: "var(--brand-primary)" }}
+                              >
+                                {creatingCat ? "..." : "Add"}
+                              </button>
+                            </div>
+                            {customCatError && (
+                              <p
+                                className="text-[11px] font-semibold px-1"
+                                style={{ color: "var(--status-danger)" }}
+                              >
+                                {customCatError}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* Quick Date Pills + On-demand Calendar */}
@@ -1064,10 +1253,10 @@ export function TransactionSheet({
                     key="tx-step-next-btn"
                     type="button"
                     whileTap={{ scale: 0.985 }}
-                    disabled={numericAmount <= 0}
+                    disabled={numericAmount <= 0 || creatingCat}
                     onClick={(e) => {
                       e.preventDefault();
-                      goToCardStep();
+                      void goToCardStep();
                     }}
                     className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-full px-5 text-[14.5px] font-extrabold text-white tracking-tight transition-all disabled:opacity-45 disabled:cursor-not-allowed"
                     style={{
@@ -1089,10 +1278,10 @@ export function TransactionSheet({
                     className="w-full min-h-[50px] rounded-full px-5 text-[14.5px] font-extrabold text-white tracking-tight transition-all disabled:opacity-45 disabled:cursor-not-allowed tabular-nums-idr"
                     style={{
                       background: isExpense
-                        ? "linear-gradient(135deg, #C81E1E 0%, #991B1B 100%)"
+                        ? "linear-gradient(135deg, #E11D48 0%, #BE123C 100%)"
                         : "linear-gradient(135deg, #023E8A 0%, #015A9B 54%, #0077B6 100%)",
                       boxShadow: isExpense
-                        ? "0 8px 20px -6px rgba(220, 38, 38, 0.5)"
+                        ? "0 8px 20px -6px rgba(225, 29, 72, 0.48)"
                         : "0 8px 20px -6px rgba(0, 150, 199, 0.5), inset 0 1px 0 rgba(144, 224, 239, 0.35)",
                     }}
                   >

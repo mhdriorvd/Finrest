@@ -33,15 +33,17 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--border-control` | `#CDDCE9` | Inputs and interactive control edges |
 | `--text-primary` | `#041B36` | Primary text & KPI numerals (17.56:1 on `#FFFFFF`) |
 | `--text-secondary` | `#4A6582` | Labels, metadata, timestamps (5.92:1 on `#FFFFFF`) |
-| `--text-tertiary` | `#647D99` | Subtle captions / placeholders |
+| `--text-tertiary` | `#5E7894` | Subtle captions / placeholders (4.65:1 on `#FFFFFF`) |
 | `--brand-primary` | `#023E8A` | Deep Ocean Blue: primary CTAs, active tabs (10.20:1 with `#FFFFFF`) |
 | `--brand-hover` | `#005A9C` | Primary CTA hover |
 | `--brand-accent` | `#006BA6` | Cerulean AA text accent, links, active nav (5.75:1 on `#FFFFFF`) |
 | `--brand-sky` | `#90E0EF` | Aqua Sky: card glare, chart highlights, micro-accents |
 | `--brand-tint` | `#E5F5FC` | Selected state tint |
 | `--status-success` | `#006BA6` | Positive cashflow / income / on-track (5.75:1 on `#FFFFFF`) |
-| `--status-danger` | `#C81E1E` | Expenses / overbudget / overdue (5.83:1 on `#FFFFFF`, 5.24:1 on `#FEF2F2`) |
+| `--status-danger` | `#BE123C` | Modern Rose 700: expense KPIs, overbudget, overdue (6.91:1 on `#FFFFFF`, 6.37:1 on `#FFF1F2`) |
+| `--expense-solid` | `#E11D48` | Modern Rose 600: Expense charts, buttons, active Expense tab (4.70:1 with `#FFFFFF`) |
 | `--status-warning` | `#B45309` | Near limit / caution (4.84:1 on `#FFFBEB`) |
+| `--chart-income` / `--chart-expense` | `#0077B6` / `#E11D48` | BarChart & cashflow proportion bars (both >= 4.7:1 on `#FFFFFF`) |
 
 ### Dark Mode — Deep Ocean Obsidian
 | Token | Value | Role & Contrast Note |
@@ -58,8 +60,9 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--text-secondary` | `#90B4CE` | Secondary labels (8.18:1 on `#0C1628`) |
 | `--brand-primary` | `#0077B6` | Primary CTA surface (4.87:1 with `#FFFFFF`) |
 | `--brand-accent` | `#90E0EF` | Aqua Sky links, active nav, positive status (12.04:1 on `#0C1628`) |
-| `--status-danger` | `#F87171` | Expenses / alerts (6.49:1 on `#0C1628`) |
+| `--status-danger` | `#FB7185` | Modern Rose 400: expense KPIs, alerts, Dark Mode charts (6.72:1 on `#0C1628`) |
 | `--status-warning` | `#FBBF24` | Near limit / caution (10.75:1 on `#0C1628`) |
+| `--chart-income` / `--chart-expense` | `#38BDF8` / `#FB7185` | High-contrast Dark Mode charts (8.44:1 and 6.72:1 on `#0C1628`) |
 
 ---
 

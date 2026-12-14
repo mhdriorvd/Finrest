@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { apiRequest } from "@/src/lib/api/client";
 import { formatIDR, formatMonthLabelID, getCurrentMonthISO } from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -25,11 +26,19 @@ import {
 } from "@/src/components/motion/GsapPrimitives";
 import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
 import { ErrorPanel, LoadingPanel, StatusChip } from "@/src/components/ui/Primitives";
-import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
+import {
+  CategoryAvatar,
+  resolveCategoryChartColor,
+  resolveCategoryMeta,
+  type CategoryToneFamily,
+} from "@/src/components/ui/CategoryAvatar";
 import { FintechMonthPicker } from "@/src/components/ui/FormControls";
 
 export default function AnalyticsPage() {
-  const { privacyMode } = useAppPreferences();
+  const { theme, privacyMode } = useAppPreferences();
+  const isDark = theme === "dark";
+  const barIncomeColor = isDark ? "#38BDF8" : "#0077B6";
+  const barExpenseColor = isDark ? "#FB7185" : "#E11D48";
   const [month, setMonth] = useState(getCurrentMonthISO());
   const [range, setRange] = useState<6 | 12>(6);
   const [data, setData] = useState<AnalyticsOverview | null>(null);
@@ -55,9 +64,29 @@ export default function AnalyticsPage() {
     void loadData();
   }, [loadData]);
 
+  const formattedCategoryBreakdown = useMemo(() => {
+    const familyCounts: Record<CategoryToneFamily, number> = {
+      ocean: 0,
+      indigo: 0,
+      amber: 0,
+      rose: 0,
+      slate: 0,
+    };
+    return (data?.categoryBreakdown ?? []).map((c) => {
+      const { tone } = resolveCategoryMeta(c.categoryName, "expense");
+      const shadeIdx = familyCounts[tone];
+      familyCounts[tone] = shadeIdx + 1;
+      return {
+        ...c,
+        displayName: formatShortCategory(c.categoryName),
+        chartColor: resolveCategoryChartColor(c.categoryName, theme, shadeIdx, "expense"),
+      };
+    });
+  }, [data, theme]);
+
   const totalCategorySpent = useMemo(
-    () => (data?.categoryBreakdown ?? []).reduce((s, c) => s + c.amount, 0),
-    [data]
+    () => formattedCategoryBreakdown.reduce((s, c) => s + c.amount, 0),
+    [formattedCategoryBreakdown]
   );
 
   return (
@@ -298,11 +327,19 @@ export default function AnalyticsPage() {
                 </div>
                 <div className="flex items-center gap-4 text-xs font-semibold">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#0077B6]" aria-hidden="true" />
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: barIncomeColor }}
+                      aria-hidden="true"
+                    />
                     <span style={{ color: "var(--text-secondary)" }}>Income</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#C81E1E]" aria-hidden="true" />
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: barExpenseColor }}
+                      aria-hidden="true"
+                    />
                     <span style={{ color: "var(--text-secondary)" }}>Expenses</span>
                   </span>
                 </div>
@@ -349,14 +386,14 @@ export default function AnalyticsPage() {
                     <Bar
                       dataKey="income"
                       name="Income"
-                      fill="#0077B6"
+                      fill={barIncomeColor}
                       barSize={18}
                       radius={[6, 6, 2, 2]}
                     />
                     <Bar
                       dataKey="expense"
                       name="Expenses"
-                      fill="#C81E1E"
+                      fill={barExpenseColor}
                       barSize={18}
                       radius={[6, 6, 2, 2]}
                     />
@@ -395,16 +432,16 @@ export default function AnalyticsPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={data.categoryBreakdown}
+                          data={formattedCategoryBreakdown}
                           dataKey="amount"
-                          nameKey="categoryName"
+                          nameKey="displayName"
                           innerRadius={64}
                           outerRadius={94}
                           paddingAngle={2.5}
                           stroke="none"
                         >
-                          {data.categoryBreakdown.map((entry) => (
-                            <Cell key={entry.categoryId} fill={entry.color} />
+                          {formattedCategoryBreakdown.map((entry) => (
+                            <Cell key={entry.categoryId} fill={entry.chartColor} />
                           ))}
                         </Pie>
                         <Tooltip
@@ -435,12 +472,12 @@ export default function AnalyticsPage() {
 
                   {/* Ranked Horizontal Category Breakdown Bars */}
                   <ul className="lg:col-span-7 space-y-3.5 text-xs sm:text-sm tabular-nums-idr">
-                    {data.categoryBreakdown.slice(0, 6).map((c) => (
+                    {formattedCategoryBreakdown.slice(0, 6).map((c) => (
                       <li key={c.categoryId} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <CategoryAvatar name={c.categoryName} size="xs" />
-                            <span className="truncate font-semibold">{c.categoryName}</span>
+                            <span className="truncate font-semibold">{c.displayName}</span>
                           </div>
                           <div className="shrink-0 text-right">
                             <strong>{formatIDR(c.amount, privacyMode)}</strong>{" "}
@@ -457,7 +494,7 @@ export default function AnalyticsPage() {
                             className="h-full rounded-full transition-all duration-500"
                             style={{
                               width: `${Math.min(100, c.sharePercent)}%`,
-                              backgroundColor: c.color,
+                              backgroundColor: c.chartColor,
                             }}
                           />
                         </div>

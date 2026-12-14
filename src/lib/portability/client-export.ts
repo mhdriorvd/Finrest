@@ -9,6 +9,7 @@ import {
   formatMonthLabelID,
   maskAccountNumber,
 } from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import type { TransactionRecord } from "@/src/modules/transactions/repository";
@@ -90,7 +91,7 @@ export function downloadTransactionsCsv(
         t.date,
         t.type,
         t.accountName,
-        t.categoryName ?? "",
+        t.categoryName ? formatShortCategory(t.categoryName) : "",
         t.amount,
         t.adminFee,
         t.note,
@@ -125,7 +126,7 @@ export async function downloadTransactionsXlsx(
     { type: String, value: t.date },
     { type: String, value: t.type },
     { type: String, value: t.accountName },
-    { type: String, value: t.categoryName ?? "-" },
+    { type: String, value: t.categoryName ? formatShortCategory(t.categoryName) : "-" },
     { type: Number, value: t.amount },
     { type: Number, value: t.adminFee },
     { type: String, value: t.note },

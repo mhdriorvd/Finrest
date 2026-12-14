@@ -1,37 +1,33 @@
 "use client";
 
-import { useMemo } from "react";
 import { motion } from "motion/react";
 import { SquishSwitch } from "@/src/components/reactbits";
-import { useAppPreferences } from "@/src/components/providers/AppProviders";
+import type { AuthTheme } from "@/src/components/auth/useRealtimeAuthTheme";
 import { FinrestLogo, MoonIcon, SunIcon } from "@/src/components/ui/Icons";
 
 interface AuthScenePanelProps {
   mode: "login" | "register";
   variant?: "desktop" | "mobile";
+  theme: AuthTheme;
+  greeting: string;
+  dateLabel: string;
+  timeLabel: string;
+  onToggleTheme: () => void;
 }
 
-function formatEditorialDate(): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-}
-
-export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProps) {
-  const { theme, toggleTheme } = useAppPreferences();
+export function AuthScenePanel({
+  mode,
+  variant = "desktop",
+  theme,
+  greeting,
+  dateLabel,
+  timeLabel,
+  onToggleTheme,
+}: AuthScenePanelProps) {
   const isDark = theme === "dark";
-  const dateLabel = useMemo(() => formatEditorialDate(), []);
-
-  const title =
-    mode === "login"
-      ? isDark
-        ? "Good night"
-        : "Good morning"
-      : isDark
-        ? "Start fresh tonight"
-        : "Good morning";
+  const title = greeting;
+  const dateTimeLabel =
+    dateLabel && timeLabel ? `${dateLabel} · ${timeLabel}` : dateLabel || "\u00A0";
 
   const bottomBg = isDark ? "#07162E" : "#0B1B34";
 
@@ -97,7 +93,7 @@ export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProp
               <SunIcon size={14} style={{ color: isDark ? "#7394B6" : "#023E8A" }} />
               <SquishSwitch
                 checked={isDark}
-                onChange={() => toggleTheme()}
+                onChange={() => onToggleTheme()}
                 width={38}
                 height={22}
                 trackColor="#BFD8EA"
@@ -119,10 +115,10 @@ export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProp
               {title}
             </h1>
             <p
-              className="mt-0.5 text-xs font-medium transition-colors duration-300"
+              className="mt-0.5 text-xs font-medium tabular-nums-idr transition-colors duration-300"
               style={{ color: isDark ? "rgba(226, 240, 252, 0.82)" : "#2E4B68" }}
             >
-              {dateLabel}
+              {dateTimeLabel}
             </p>
           </div>
         </div>
@@ -183,7 +179,7 @@ export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProp
             <SunIcon size={14} style={{ color: isDark ? "#7394B6" : "#023E8A" }} />
             <SquishSwitch
               checked={isDark}
-              onChange={() => toggleTheme()}
+              onChange={() => onToggleTheme()}
               width={40}
               height={22}
               trackColor="#BFD8EA"
@@ -205,10 +201,10 @@ export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProp
             {title}
           </h2>
           <p
-            className="mt-1.5 text-sm font-medium transition-colors duration-300"
+            className="mt-1.5 text-sm font-medium tabular-nums-idr transition-colors duration-300"
             style={{ color: isDark ? "rgba(226, 240, 252, 0.82)" : "#2E4B68" }}
           >
-            {dateLabel}
+            {dateTimeLabel}
           </p>
         </div>
 
@@ -244,7 +240,7 @@ export function AuthScenePanel({ mode, variant = "desktop" }: AuthScenePanelProp
           >
             {mode === "login"
               ? "Cashflow, debt payoff, and dedicated savings"
-              : "19 starter categories and private D1 storage"}
+              : "24 starter categories and private D1 storage"}
           </p>
         </div>
       </div>

@@ -508,9 +508,9 @@ export default function SavingsPage() {
 
             {/* Visual 50/30/20 Proportion Bar */}
             <div className="flex h-2.5 w-full overflow-hidden rounded-full gap-0.5" aria-hidden="true">
-              <span className="h-full w-[50%] rounded-l-full bg-[#023E8A]" />
-              <span className="h-full w-[30%] bg-[#0077B6]" />
-              <span className="h-full w-[20%] rounded-r-full bg-[#90E0EF]" />
+              <span className="h-full w-[50%] rounded-l-full" style={{ backgroundColor: "var(--chart-1)" }} />
+              <span className="h-full w-[30%]" style={{ backgroundColor: "var(--chart-2)" }} />
+              <span className="h-full w-[20%] rounded-r-full" style={{ backgroundColor: "var(--chart-3)" }} />
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums-idr">

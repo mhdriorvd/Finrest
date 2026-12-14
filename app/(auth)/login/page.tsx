@@ -6,7 +6,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import { PageTransition } from "@/src/components/motion/MotionPrimitives";
 import { AuthScenePanel } from "@/src/components/auth/AuthScenePanel";
-import { useAppPreferences } from "@/src/components/providers/AppProviders";
+import { useRealtimeAuthTheme } from "@/src/components/auth/useRealtimeAuthTheme";
 import { PasswordInput } from "@/src/components/ui/FormControls";
 
 const MOBILE_MIDNIGHT_VARS = {
@@ -26,8 +26,8 @@ const MOBILE_MIDNIGHT_VARS = {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { theme } = useAppPreferences();
-  const isDark = theme === "dark";
+  const { authTheme, isDark, greeting, dateLabel, timeLabel, toggleAuthTheme } =
+    useRealtimeAuthTheme();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -63,7 +63,15 @@ export default function LoginPage() {
         className="lg:hidden min-h-dvh flex flex-col transition-colors duration-300"
         style={{ backgroundColor: mobileCanvasBg, color: "#F0F8FF" }}
       >
-        <AuthScenePanel mode="login" variant="mobile" />
+        <AuthScenePanel
+          mode="login"
+          variant="mobile"
+          theme={authTheme}
+          greeting={greeting}
+          dateLabel={dateLabel}
+          timeLabel={timeLabel}
+          onToggleTheme={toggleAuthTheme}
+        />
 
         <div
           className="relative z-10 flex-1 flex flex-col justify-between px-5 pb-8 -mt-2"
@@ -166,7 +174,15 @@ export default function LoginPage() {
       {/* Desktop Full-Bleed Split Screen */}
       <div className="hidden lg:grid min-h-dvh lg:grid-cols-12">
         <div className="lg:col-span-6 p-4 xl:p-5">
-          <AuthScenePanel mode="login" variant="desktop" />
+          <AuthScenePanel
+            mode="login"
+            variant="desktop"
+            theme={authTheme}
+            greeting={greeting}
+            dateLabel={dateLabel}
+            timeLabel={timeLabel}
+            onToggleTheme={toggleAuthTheme}
+          />
         </div>
 
         <section

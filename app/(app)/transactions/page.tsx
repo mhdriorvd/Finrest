@@ -24,7 +24,7 @@ import { EditIcon, PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
 import { QrisChipBadge } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
-import { formatShortCategory } from "@/src/lib/format/category";
+import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
 import {
   FintechMonthPicker,
   FintechSelect,
@@ -160,14 +160,21 @@ function TransactionsContent() {
     [categories, txType]
   );
 
+  function pickDefaultCategoryId(type: "income" | "expense"): string {
+    const matching = categories.filter((c) => c.type === type);
+    if (type === "income") {
+      matching.sort((a, b) => getIncomeCategoryRank(a.name) - getIncomeCategoryRank(b.name));
+    }
+    return matching[0]?.id ?? "";
+  }
+
   function openNewTx(initialType: "income" | "expense" = "expense") {
     setEditingTx(null);
     setTxType(initialType);
     setAmount("");
     setDate(getTodayISO());
     setAccountId(accounts[0]?.id ?? "");
-    const firstCat = categories.find((c) => c.type === initialType);
-    setCategoryId(firstCat?.id ?? "");
+    setCategoryId(pickDefaultCategoryId(initialType));
     setNote("");
     setPaidViaQris(false);
     setFormError(null);
@@ -238,6 +245,22 @@ function TransactionsContent() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete transaction.");
     }
+  }
+
+  async function handleQuickCreateCategory(
+    name: string,
+    type: "income" | "expense"
+  ): Promise<CategoryRecord | null> {
+    const res = await apiRequest<{ category: CategoryRecord }>("/api/categories", {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        type,
+        isEssential: false,
+      }),
+    });
+    setCategories((prev) => [...prev, res.category]);
+    return res.category;
   }
 
   async function handleAddCategory(e: FormEvent) {
@@ -355,7 +378,7 @@ function TransactionsContent() {
             <div className="flex flex-wrap items-center gap-5 sm:gap-7 tabular-nums-idr">
               <div>
                 <p className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--brand-accent)" }} aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
                   Money In
                 </p>
                 <p
@@ -370,7 +393,7 @@ function TransactionsContent() {
 
               <div>
                 <p className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--status-danger)" }} aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-expense)" }} aria-hidden="true" />
                   Money Out
                 </p>
                 <p
@@ -391,11 +414,11 @@ function TransactionsContent() {
           >
             <span
               className="h-full rounded-l-full transition-all duration-500"
-              style={{ width: `${incomePct}%`, backgroundColor: "var(--brand-accent)" }}
+              style={{ width: `${incomePct}%`, backgroundColor: "var(--chart-income)" }}
             />
             <span
               className="h-full rounded-r-full transition-all duration-500"
-              style={{ width: `${expensePct}%`, backgroundColor: "var(--status-danger)" }}
+              style={{ width: `${expensePct}%`, backgroundColor: "var(--chart-expense)" }}
             />
           </div>
         </section>
@@ -551,14 +574,14 @@ function TransactionsContent() {
                               fullSwipe={false}
                               rowColor="var(--bg-surface)"
                               textColor="var(--text-primary)"
-                              actionColor="#c81e1e"
+                              actionColor="#e11d48"
                               drawerColor="#0077b6"
                               onRowClick={() => openEditTx(tx)}
                               actions={[
                                 {
                                   id: "delete",
                                   label: "Delete",
-                                  color: "#c81e1e",
+                                  color: "#e11d48",
                                   icon: <TrashIcon size={16} />,
                                   dismiss: false,
                                   onSelect: () => void handleDeleteTx(tx.id),
@@ -680,8 +703,7 @@ function TransactionsContent() {
         onChangeTxType={(t) => {
           setTxType(t);
           if (t === "income") setPaidViaQris(false);
-          const first = categories.find((c) => c.type === t);
-          setCategoryId(first?.id ?? "");
+          setCategoryId(pickDefaultCategoryId(t));
         }}
         amount={amount}
         onChangeAmount={setAmount}
@@ -697,6 +719,7 @@ function TransactionsContent() {
         onChangePaidViaQris={setPaidViaQris}
         accounts={accounts}
         categories={filteredCategories}
+        onCreateCategory={handleQuickCreateCategory}
         saving={saving}
         formError={formError}
         onClose={() => setTxModalOpen(false)}
