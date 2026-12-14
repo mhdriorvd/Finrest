@@ -10,6 +10,7 @@ import {
 } from "@/src/lib/finance/savings-planner";
 import type { AuthUser } from "@/src/modules/auth/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
+import { usePwaInstall } from "@/src/components/pwa/PwaProvider";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
 import { ErrorPanel, LoadingPanel } from "@/src/components/ui/Primitives";
@@ -19,6 +20,8 @@ import { UserAvatar } from "@/src/components/ui/UserAvatar";
 export default function SettingsPage() {
   const router = useRouter();
   const { theme, toggleTheme, setPrivacyMode } = useAppPreferences();
+  const { isStandalone, canPromptInstall, isIos, promptInstall } = usePwaInstall();
+  const [installingPwa, setInstallingPwa] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -155,6 +158,19 @@ export default function SettingsPage() {
       setError(err instanceof Error ? err.message : "Could not update password.");
     } finally {
       setSavingPw(false);
+    }
+  }
+
+  async function handleInstallApp() {
+    setInstallingPwa(true);
+    setError(null);
+    try {
+      const outcome = await promptInstall();
+      if (outcome === "accepted") {
+        setNotice("Finrest is being added to your device.");
+      }
+    } finally {
+      setInstallingPwa(false);
     }
   }
 
@@ -357,6 +373,51 @@ export default function SettingsPage() {
                   onChange={() => toggleTheme()}
                   ariaLabel="Toggle dark mode"
                 />
+              </div>
+
+              <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">Install Finrest App</p>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                    {isStandalone
+                      ? "Installed and running in standalone app mode"
+                      : canPromptInstall
+                        ? "Add Finrest to your home screen or desktop for instant access"
+                        : isIos
+                          ? "Tap Share in Safari, then choose Add to Home Screen"
+                          : "Use your browser menu to Install App or Add to Home Screen"}
+                  </p>
+                </div>
+                {isStandalone ? (
+                  <span
+                    className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      color: "var(--accent-primary)",
+                    }}
+                  >
+                    Installed
+                  </span>
+                ) : canPromptInstall ? (
+                  <button
+                    type="button"
+                    disabled={installingPwa}
+                    onClick={() => void handleInstallApp()}
+                    className="btn-secondary min-h-[38px] px-3.5 text-xs shrink-0"
+                  >
+                    {installingPwa ? "Opening..." : "Install App"}
+                  </button>
+                ) : (
+                  <span
+                    className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    {isIos ? "Safari Menu" : "PWA Ready"}
+                  </span>
+                )}
               </div>
             </div>
 

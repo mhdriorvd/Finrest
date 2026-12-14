@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { SmoothScrollProvider } from "@/src/components/motion/SmoothScrollProvider";
+import { PwaProvider } from "@/src/components/pwa/PwaProvider";
 
 type Theme = "light" | "dark";
 
@@ -117,11 +118,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SmoothScrollProvider>
-        <AppPreferencesContext.Provider value={value}>
-          {children}
-        </AppPreferencesContext.Provider>
-      </SmoothScrollProvider>
+      <PwaProvider>
+        <SmoothScrollProvider>
+          <AppPreferencesContext.Provider value={value}>
+            {children}
+          </AppPreferencesContext.Provider>
+        </SmoothScrollProvider>
+      </PwaProvider>
     </MotionConfig>
   );
 }

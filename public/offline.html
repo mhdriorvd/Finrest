@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#023E8A" />
+    <title>Offline | Finrest</title>
+    <style>
+      :root {
+        --bg: #f6f9fc;
+        --card: #ffffff;
+        --border: rgba(15, 23, 42, 0.08);
+        --text: #0b162a;
+        --muted: #51637a;
+        --accent: #023e8a;
+        --accent-hover: #0077b6;
+        --accent-soft: rgba(0, 150, 199, 0.12);
+        --shadow: 0 20px 45px -20px rgba(2, 62, 138, 0.2);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #050d1a;
+          --card: #0c1829;
+          --border: rgba(144, 224, 239, 0.14);
+          --text: #eef6ff;
+          --muted: #93acc7;
+          --accent: #0096c7;
+          --accent-hover: #29b6e6;
+          --accent-soft: rgba(144, 224, 239, 0.14);
+          --shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+        }
+      }
+
+      html[data-theme="dark"] {
+        --bg: #050d1a;
+        --card: #0c1829;
+        --border: rgba(144, 224, 239, 0.14);
+        --text: #eef6ff;
+        --muted: #93acc7;
+        --accent: #0096c7;
+        --accent-hover: #29b6e6;
+        --accent-soft: rgba(144, 224, 239, 0.14);
+        --shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+      }
+
+      html[data-theme="light"] {
+        --bg: #f6f9fc;
+        --card: #ffffff;
+        --border: rgba(15, 23, 42, 0.08);
+        --text: #0b162a;
+        --muted: #51637a;
+        --accent: #023e8a;
+        --accent-hover: #0077b6;
+        --accent-soft: rgba(0, 150, 199, 0.12);
+        --shadow: 0 20px 45px -20px rgba(2, 62, 138, 0.2);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 32px 28px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+
+      .logo {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 20px;
+        display: block;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 14px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 0 0 24px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      button {
+        width: 100%;
+        min-height: 46px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 150ms ease, transform 120ms ease;
+      }
+
+      button:hover {
+        background: var(--accent-hover);
+      }
+
+      button:active {
+        transform: scale(0.985);
+      }
+
+      .hint {
+        margin-top: 14px;
+        margin-bottom: 0;
+        font-size: 12px;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("finrest_theme");
+          if (saved === "dark" || saved === "light") {
+            document.documentElement.setAttribute("data-theme", saved);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="card">
+      <svg
+        class="logo"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+        role="img"
+        aria-label="Finrest"
+      >
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#023E8A" />
+            <stop offset="100%" stop-color="#0096C7" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" rx="22" fill="url(#bg)" />
+        <g transform="translate(-5.5, 2) scale(0.97)">
+          <path
+            d="M23 12.5H78.5L73 24.1H36.1V39.8H65.5L60.1 51.7H36.1V78.1H23V12.5Z"
+            fill="#FFFFFF"
+          />
+          <path
+            d="M42.9 57.4A23.8 23.8 0 1 0 83.8 45.2L88.4 40.7L69.5 37.3L70.9 55.3L78.2 50.4A16.1 16.1 0 1 1 50.8 57.4Z"
+            fill="#90E0EF"
+          />
+        </g>
+      </svg>
+
+      <div class="pill"><span class="dot"></span>No connection</div>
+      <h1>You are offline</h1>
+      <p>
+        Finrest needs an active internet connection to sync your latest account balances and
+        transactions securely.
+      </p>
+      <button type="button" id="retry-btn">Try Again</button>
+      <p class="hint" id="status-hint">Waiting for your connection to return.</p>
+    </main>
+
+    <script>
+      var btn = document.getElementById("retry-btn");
+      var hint = document.getElementById("status-hint");
+      btn.addEventListener("click", function () {
+        window.location.reload();
+      });
+      window.addEventListener("online", function () {
+        hint.textContent = "Connection restored. Reloading Finrest...";
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>

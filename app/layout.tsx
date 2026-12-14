@@ -3,16 +3,31 @@ import { AppProviders } from "@/src/components/providers/AppProviders";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  applicationName: "Finrest",
   title: "Finrest | Cashflow, Debt Payoff & Dedicated Savings",
   description:
     "Track daily cashflow, pay down debt with Avalanche or Snowball, and keep each savings goal in its own account.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icon.svg",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Finrest",
+  },
+  formatDetection: {
+    telephone: false,
   },
 };
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#023E8A" },
     { media: "(prefers-color-scheme: dark)", color: "#050D1A" },
@@ -47,6 +62,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

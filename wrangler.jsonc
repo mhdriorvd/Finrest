@@ -14,7 +14,13 @@
     "run_worker_first": [
       "/*",
       "!/_next/static/*",
-      "!/*/_next/static/*"
+      "!/*/_next/static/*",
+      "!/icons/*",
+      "!/images/*",
+      "!/icon.svg",
+      "!/manifest.webmanifest",
+      "!/offline.html",
+      "!/sw.js"
     ]
   },
   "observability": {
