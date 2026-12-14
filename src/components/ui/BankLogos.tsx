@@ -719,16 +719,17 @@ export function AccountInlineBadge({
 export function QrisChipBadge() {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-tight"
+      className="inline-flex shrink-0 items-center gap-1 rounded-[6px] px-1.5 py-[1px] text-[10px] font-bold tracking-[0.04em] leading-snug"
       style={{
-        backgroundColor: "var(--status-danger-bg)",
-        color: "var(--status-danger)",
+        backgroundColor: "var(--bg-subtle)",
+        color: "var(--text-secondary)",
+        border: "1px solid var(--border-subtle)",
       }}
     >
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="9.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="1.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="9.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="1.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
         <rect x="9.5" y="9.5" width="2.2" height="2.2" fill="currentColor" />
         <rect x="12.5" y="12.5" width="2.2" height="2.2" fill="currentColor" />
       </svg>

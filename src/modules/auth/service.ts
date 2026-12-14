@@ -11,6 +11,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl: string | null;
   paydayDate: number;
   dependentStatus: DependentStatus;
   emergencyMonthsTarget: number;
@@ -43,6 +44,7 @@ interface UserRow {
   password_hash: string;
   password_salt: string;
   display_name: string;
+  avatar_url?: string | null;
   payday_date: number;
   dependent_status: string;
   emergency_months_target: number;
@@ -50,11 +52,29 @@ interface UserRow {
   created_at: string;
 }
 
+const avatarColumnChecked = new WeakSet<object>();
+
+async function ensureAvatarColumn(d1: D1Database): Promise<void> {
+  if (avatarColumnChecked.has(d1)) return;
+  try {
+    const info = await d1.prepare("PRAGMA table_info(users)").all<{ name: string }>();
+    const hasCol = (info.results ?? []).some((col) => col.name === "avatar_url");
+    if (!hasCol) {
+      await d1.prepare("ALTER TABLE users ADD COLUMN avatar_url TEXT").run();
+    }
+    avatarColumnChecked.add(d1);
+  } catch {
+    // Ignore if concurrent migration already added the column.
+    avatarColumnChecked.add(d1);
+  }
+}
+
 function mapUserRow(row: UserRow): AuthUser {
   return {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    avatarUrl: row.avatar_url ?? null,
     paydayDate: Number(row.payday_date),
     dependentStatus: row.dependent_status as DependentStatus,
     emergencyMonthsTarget: Number(row.emergency_months_target),
@@ -133,6 +153,7 @@ export async function registerUser(
       id: userId,
       email,
       displayName: input.displayName.trim(),
+      avatarUrl: null,
       paydayDate: 25,
       dependentStatus: "single_no_dependents",
       emergencyMonthsTarget: 6,
@@ -224,13 +245,14 @@ export async function getSessionContext(
   if (!rawToken || rawToken.length < 32) {
     return null;
   }
+  await ensureAvatarColumn(d1);
   const tokenHash = await sha256Hex(rawToken);
   const row = await d1
     .prepare(
       `SELECT
          s.id AS session_id,
          s.expires_at AS session_expires_at,
-         u.id, u.email, u.password_hash, u.password_salt, u.display_name,
+         u.id, u.email, u.password_hash, u.password_salt, u.display_name, u.avatar_url,
          u.payday_date, u.dependent_status, u.emergency_months_target,
          u.privacy_mode_default, u.created_at
        FROM sessions s
@@ -284,34 +306,68 @@ export async function updateUserProfile(
     dependentStatus: DependentStatus;
     emergencyMonthsTarget: number;
     privacyModeDefault: boolean;
+    avatarUrl?: string | null;
   }
 ): Promise<AuthUser> {
+  await ensureAvatarColumn(d1);
   const nowIso = new Date().toISOString();
-  await d1
-    .prepare(
-      `UPDATE users
-       SET display_name = ?,
-           payday_date = ?,
-           dependent_status = ?,
-           emergency_months_target = ?,
-           privacy_mode_default = ?,
-           updated_at = ?
-       WHERE id = ?`
-    )
-    .bind(
-      input.displayName.trim(),
-      input.paydayDate,
-      input.dependentStatus,
-      input.emergencyMonthsTarget,
-      input.privacyModeDefault ? 1 : 0,
-      nowIso,
-      userId
-    )
-    .run();
+  const hasAvatarUpdate = input.avatarUrl !== undefined;
+  const normalizedAvatar =
+    typeof input.avatarUrl === "string" && input.avatarUrl.trim() !== ""
+      ? input.avatarUrl.trim()
+      : null;
+
+  if (hasAvatarUpdate) {
+    await d1
+      .prepare(
+        `UPDATE users
+         SET display_name = ?,
+             avatar_url = ?,
+             payday_date = ?,
+             dependent_status = ?,
+             emergency_months_target = ?,
+             privacy_mode_default = ?,
+             updated_at = ?
+         WHERE id = ?`
+      )
+      .bind(
+        input.displayName.trim(),
+        normalizedAvatar,
+        input.paydayDate,
+        input.dependentStatus,
+        input.emergencyMonthsTarget,
+        input.privacyModeDefault ? 1 : 0,
+        nowIso,
+        userId
+      )
+      .run();
+  } else {
+    await d1
+      .prepare(
+        `UPDATE users
+         SET display_name = ?,
+             payday_date = ?,
+             dependent_status = ?,
+             emergency_months_target = ?,
+             privacy_mode_default = ?,
+             updated_at = ?
+         WHERE id = ?`
+      )
+      .bind(
+        input.displayName.trim(),
+        input.paydayDate,
+        input.dependentStatus,
+        input.emergencyMonthsTarget,
+        input.privacyModeDefault ? 1 : 0,
+        nowIso,
+        userId
+      )
+      .run();
+  }
 
   const updated = await d1.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first<UserRow>();
   if (!updated) {
-    throw new AuthError("Akun tidak ditemukan.", 404);
+    throw new AuthError("Account not found.", 404);
   }
   return mapUserRow(updated);
 }

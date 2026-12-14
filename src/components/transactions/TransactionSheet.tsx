@@ -2,12 +2,20 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { formatDateID, formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import {
+  formatDateID,
+  formatIDR,
+  formatSignedIDR,
+  getTodayISO,
+  maskAccountNumber,
+} from "@/src/lib/format/currency";
+import { formatShortCategory } from "@/src/lib/format/category";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { CategoryRecord, TransactionRecord } from "@/src/modules/transactions/repository";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { BankLogoMark } from "@/src/components/ui/BankLogos";
+import { resolveAtmCardTheme } from "@/src/components/ui/AtmBankCard";
+import { BankLogoMark, QrisChipBadge } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import { FintechDatePicker } from "@/src/components/ui/FormControls";
 import {
@@ -15,12 +23,13 @@ import {
   ArrowUpRightIcon,
   CalendarIcon,
   CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CloseIcon,
   EditIcon,
   SearchIcon,
+  WalletIcon,
 } from "@/src/components/ui/Icons";
-
-const QUICK_AMOUNTS = [20_000, 50_000, 100_000, 500_000] as const;
 
 function formatGroupedDigits(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
@@ -38,20 +47,29 @@ function getYesterdayISO(): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatCompactIDR(value: number, privacyMode: boolean): string {
-  if (privacyMode) return "Rp •••";
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  if (abs >= 1_000_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
-  }
-  if (abs >= 1_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}Rp ${Math.round(abs / 1_000)}k`;
-  }
-  return `${sign}Rp ${abs}`;
+function formatCardLast4(accountNumber: string, privacyMode: boolean): string {
+  const cleaned = accountNumber.replace(/\s+/g, "").trim();
+  if (!cleaned) return "CASH WALLET";
+  if (privacyMode) return maskAccountNumber(cleaned, true);
+  if (cleaned.length <= 4) return cleaned;
+  return `•••• ${cleaned.slice(-4)}`;
+}
+
+function MiniEmvChip({ idSuffix }: { idSuffix: string }) {
+  const gradId = `mini-chip-${idSuffix}`;
+  return (
+    <svg width="26" height="19" viewBox="0 0 42 31" fill="none" aria-hidden="true" className="shrink-0">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="42" y2="31" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F5E1A4" />
+          <stop offset="50%" stopColor="#D7B263" />
+          <stop offset="100%" stopColor="#F0D78C" />
+        </linearGradient>
+      </defs>
+      <rect x="0.75" y="0.75" width="40.5" height="29.5" rx="6" fill={`url(#${gradId})`} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+      <path d="M14 1v29M28 1v29M1 11h13M28 11h13M1 20h13M28 20h13M14 15.5h14" stroke="rgba(90,62,14,0.48)" strokeWidth="1.2" />
+    </svg>
+  );
 }
 
 export interface TransactionSheetProps {
@@ -106,19 +124,24 @@ export function TransactionSheet({
   const { theme, privacyMode } = useAppPreferences();
   const { lockScroll, unlockScroll } = useSmoothScroll();
   const amountInputRef = useRef<HTMLInputElement | null>(null);
+  const step2OpenedAtRef = useRef(0);
 
+  const [step, setStep] = useState<1 | 2>(1);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [catSearch, setCatSearch] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [amountFocused, setAmountFocused] = useState(false);
 
   const todayIso = useMemo(() => getTodayISO(), []);
   const yesterdayIso = useMemo(() => getYesterdayISO(), []);
 
   useEffect(() => {
     if (!open) {
+      setStep(1);
       setShowAllCategories(false);
       setCatSearch("");
       setShowDatePicker(false);
+      setAmountFocused(false);
       return;
     }
     lockScroll();
@@ -143,15 +166,19 @@ export function TransactionSheet({
 
   const numericAmount = useMemo(() => Number(amount.replace(/[^0-9]/g, "")) || 0, [amount]);
   const displayAmount = useMemo(() => formatGroupedDigits(amount), [amount]);
-  const selectedAccount = useMemo(
-    () => accounts.find((a) => a.id === accountId) ?? null,
-    [accounts, accountId]
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.id === categoryId) ?? null,
+    [categories, categoryId]
   );
 
   const visibleCategories = useMemo(() => {
     const q = catSearch.trim().toLowerCase();
     const list = q
-      ? categories.filter((c) => c.name.toLowerCase().includes(q))
+      ? categories.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            formatShortCategory(c.name).toLowerCase().includes(q)
+        )
       : categories;
 
     if (showAllCategories || q) {
@@ -174,13 +201,53 @@ export function TransactionSheet({
   const isExpense = txType === "expense";
 
   function handleAmountInput(raw: string) {
-    const digits = raw.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+    const digits = raw
+      .replace(/[^0-9]/g, "")
+      .replace(/^0+(?=\d)/, "")
+      .slice(0, 12);
     onChangeAmount(digits);
   }
 
-  function addQuickAmount(delta: number) {
-    onChangeAmount(String(numericAmount + delta));
+  function goToCardStep() {
+    if (numericAmount <= 0) {
+      amountInputRef.current?.focus();
+      return;
+    }
+    step2OpenedAtRef.current = Date.now();
+    setStep(2);
   }
+
+  function handleFormSubmit(e: FormEvent) {
+    if (step === 1) {
+      e.preventDefault();
+      goToCardStep();
+      return;
+    }
+    if (Date.now() - step2OpenedAtRef.current < 180) {
+      e.preventDefault();
+      return;
+    }
+    onSubmit(e);
+  }
+
+  const amountFontClass =
+    displayAmount.length > 10
+      ? "text-[1.8rem] sm:text-[2.15rem]"
+      : displayAmount.length > 7
+        ? "text-[2.25rem] sm:text-[2.6rem]"
+        : "text-[2.75rem] sm:text-[3.1rem]";
+
+  const amountAccentColor = isExpense
+    ? theme === "dark"
+      ? "#F87171"
+      : "#DC2626"
+    : theme === "dark"
+      ? "#90E0EF"
+      : "#0077B6";
+
+  const summaryCategoryLabel = selectedCategory
+    ? formatShortCategory(selectedCategory.name)
+    : "Uncategorized";
 
   const ctaLabel = saving
     ? "Saving..."
@@ -234,13 +301,47 @@ export function TransactionSheet({
               />
             </div>
 
-            {/* Compact Header: Type Switcher Pill + Close */}
+            {/* Compact Header: Step 1 Type Switcher OR Step 2 Back + Card Picker Title */}
             <div className="flex items-center justify-between gap-3 px-4 sm:px-5 pt-2 sm:pt-4 pb-2 shrink-0">
               <h2 id="tx-sheet-title" className="sr-only">
-                {editingTx ? "Edit transaction" : "Add transaction"}
+                {step === 2
+                  ? "Choose debit card"
+                  : editingTx
+                    ? "Edit transaction"
+                    : "Add transaction"}
               </h2>
 
-              {!editingTx ? (
+              {step === 2 ? (
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    aria-label="Back to transaction details"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:opacity-85"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      border: "1px solid var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    <ChevronLeftIcon size={17} />
+                  </button>
+                  <div className="min-w-0">
+                    <p
+                      className="text-[15px] font-bold tracking-tight truncate"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      Choose debit card
+                    </p>
+                    <p
+                      className="text-[11.5px] font-medium truncate"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {isExpense ? "Select source card for this expense" : "Select card to receive this income"}
+                    </p>
+                  </div>
+                </div>
+              ) : !editingTx ? (
                 <div
                   role="tablist"
                   aria-label="Transaction type"
@@ -339,13 +440,13 @@ export function TransactionSheet({
               </button>
             </div>
 
-            {/* Form Container with Scrollable Body + Sticky Bottom CTA */}
-            <form onSubmit={onSubmit} className="flex flex-1 min-h-0 flex-col">
-              <div className="flex-1 overflow-y-auto thin-scroll px-4 sm:px-5 pb-4 pt-1 space-y-4">
+            {/* Form Container with Animated 2-Step Body + Sticky Bottom CTA */}
+            <form onSubmit={handleFormSubmit} className="flex flex-1 min-h-0 flex-col">
+              <div className="flex-1 overflow-y-auto thin-scroll px-4 sm:px-5 pb-4 pt-1">
                 {formError && (
                   <div
                     role="alert"
-                    className="rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
+                    className="mb-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
                     style={{
                       backgroundColor: "var(--status-danger-bg)",
                       color: "var(--status-danger)",
@@ -355,491 +456,599 @@ export function TransactionSheet({
                   </div>
                 )}
 
-                {/* Hero Amount Stage */}
-                <div
-                  className="rounded-[22px] px-4 py-4 sm:py-5 text-center transition-colors"
-                  style={{
-                    background: isExpense
-                      ? theme === "dark"
-                        ? "linear-gradient(180deg, rgba(220, 38, 38, 0.12) 0%, rgba(11, 23, 42, 0.5) 100%)"
-                        : "linear-gradient(180deg, #FEF2F2 0%, #FFF7F7 100%)"
-                      : theme === "dark"
-                        ? "linear-gradient(180deg, rgba(0, 150, 199, 0.16) 0%, rgba(11, 23, 42, 0.5) 100%)"
-                        : "linear-gradient(180deg, #E4F5FB 0%, #F2FAFD 100%)",
-                    border: isExpense
-                      ? theme === "dark"
-                        ? "1px solid rgba(248, 113, 113, 0.22)"
-                        : "1px solid rgba(220, 38, 38, 0.14)"
-                      : theme === "dark"
-                        ? "1px solid rgba(144, 224, 239, 0.22)"
-                        : "1px solid rgba(0, 150, 199, 0.2)",
-                  }}
-                >
-                  <label
-                    htmlFor="tx-hero-amount"
-                    className="block text-[11px] font-bold uppercase tracking-[0.08em]"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {isExpense ? "Expense amount" : "Income amount"}
-                  </label>
-
-                  <div className="mt-1.5 relative flex items-baseline justify-center gap-1.5 px-8">
-                    <span
-                      className="text-lg sm:text-xl font-extrabold select-none shrink-0"
-                      style={{
-                        color: isExpense
-                          ? "var(--status-danger)"
-                          : theme === "dark"
-                            ? "#90E0EF"
-                            : "#023E8A",
-                        opacity: 0.72,
-                      }}
+                <AnimatePresence mode="wait" initial={false}>
+                  {step === 1 ? (
+                    <motion.div
+                      key="tx-step-details"
+                      initial={{ opacity: 0, x: -16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -16 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4"
                     >
-                      Rp
-                    </span>
-                    <input
-                      ref={amountInputRef}
-                      id="tx-hero-amount"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      required
-                      placeholder="0"
-                      value={displayAmount}
-                      onChange={(e) => handleAmountInput(e.target.value)}
-                      className={`w-full max-w-[280px] rounded-xl bg-transparent text-center font-extrabold leading-none tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)] tabular-nums-idr placeholder:opacity-35 ${
-                        displayAmount.length > 9
-                          ? "text-[1.7rem] sm:text-[2rem]"
-                          : "text-[2.15rem] sm:text-[2.45rem]"
-                      }`}
-                      style={{
-                        color: displayAmount
-                          ? isExpense
-                            ? "var(--status-danger)"
-                            : theme === "dark"
-                              ? "#90E0EF"
-                              : "#023E8A"
-                          : "var(--text-primary)",
-                      }}
-                    />
-                    {displayAmount && (
-                      <button
-                        type="button"
-                        onClick={() => onChangeAmount("")}
-                        aria-label="Clear amount"
-                        className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          border: "1px solid var(--border-subtle)",
-                          color: "var(--text-secondary)",
-                        }}
+                      {/* Modern Minimal Hero Amount Stage */}
+                      <div
+                        onClick={() => amountInputRef.current?.focus()}
+                        className="relative cursor-text pt-3 pb-5 text-center"
+                        style={{ borderBottom: "1px solid var(--border-subtle)" }}
                       >
-                        <CloseIcon size={12} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Quick Amount Preset Pills */}
-                  <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
-                    {QUICK_AMOUNTS.map((amt) => {
-                      const label =
-                        amt >= 1_000_000 ? `+${amt / 1_000_000}M` : `+${amt / 1_000}k`;
-                      return (
-                        <motion.button
-                          key={amt}
-                          type="button"
-                          whileTap={{ scale: 0.94 }}
-                          onClick={() => addQuickAmount(amt)}
-                          className="rounded-full px-3 py-1 text-[11.5px] font-bold tabular-nums-idr transition-colors"
+                        <label
+                          htmlFor="tx-hero-amount"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.02em]"
                           style={{
-                            backgroundColor: "var(--bg-surface)",
-                            border: "1px solid var(--border-subtle)",
-                            color: "var(--text-primary)",
-                            boxShadow: "0 1px 3px rgba(2, 62, 138, 0.05)",
+                            backgroundColor: "var(--bg-subtle)",
+                            color: "var(--text-secondary)",
                           }}
                         >
-                          {label}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
+                          <span
+                            className="h-1.5 w-1.5 rounded-full transition-colors duration-200"
+                            style={{ backgroundColor: amountAccentColor }}
+                            aria-hidden="true"
+                          />
+                          <span>{isExpense ? "Expense · IDR" : "Income · IDR"}</span>
+                        </label>
 
-                {/* 1-Tap Account Horizontal Selector */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-bold tracking-tight"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {isExpense ? "From account" : "Deposit to account"}
-                    </span>
-                    {selectedAccount && (
-                      <span
-                        className="text-[11.5px] font-semibold tabular-nums-idr"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        Balance {formatIDR(selectedAccount.currentBalance, privacyMode)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
-                    {accounts.map((acc) => {
-                      const active = acc.id === accountId;
-                      return (
-                        <motion.button
-                          key={acc.id}
-                          type="button"
-                          whileTap={{ scale: 0.97 }}
-                          onClick={() => onChangeAccountId(acc.id)}
-                          aria-pressed={active}
-                          className="shrink-0 flex items-center gap-2.5 rounded-2xl px-3 py-2 text-left transition-all"
-                          style={{
-                            backgroundColor: active
-                              ? "var(--brand-tint)"
-                              : "var(--bg-surface)",
-                            border: active
-                              ? theme === "dark"
-                                ? "1.5px solid #90E0EF"
-                                : "1.5px solid #0096C7"
-                              : "1px solid var(--border-subtle)",
-                            boxShadow: active
-                              ? "0 4px 12px -4px rgba(0, 150, 199, 0.25)"
-                              : "none",
-                          }}
-                        >
-                          <BankLogoMark bankName={acc.bankName} fallbackColor={acc.color} size="xs" />
-                          <div className="min-w-0">
-                            <p
-                              className="text-[12.5px] font-bold leading-tight truncate max-w-[120px]"
+                        <div className="relative mt-3.5 flex min-h-[56px] sm:min-h-[64px] items-center justify-center px-9">
+                          <div className="inline-flex max-w-full items-baseline justify-center gap-1.5">
+                            <span
+                              className="text-xl sm:text-2xl font-bold tracking-tight select-none shrink-0 transition-all duration-200"
                               style={{
-                                color: active
+                                color: amountAccentColor,
+                                opacity: displayAmount ? 0.95 : 0.5,
+                              }}
+                            >
+                              Rp
+                            </span>
+
+                            <span className="relative inline-grid max-w-full items-center justify-items-start overflow-hidden">
+                              <span
+                                aria-hidden="true"
+                                className={`invisible whitespace-pre pr-1.5 font-extrabold leading-[1.05] tracking-[-0.035em] tabular-nums-idr ${amountFontClass}`}
+                              >
+                                {displayAmount || "0"}
+                              </span>
+                              <input
+                                ref={amountInputRef}
+                                id="tx-hero-amount"
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                required
+                                placeholder="0"
+                                value={displayAmount}
+                                onFocus={() => setAmountFocused(true)}
+                                onBlur={() => setAmountFocused(false)}
+                                onChange={(e) => handleAmountInput(e.target.value)}
+                                className={`absolute inset-0 w-full bg-transparent text-left font-extrabold leading-[1.05] tracking-[-0.035em] outline-none tabular-nums-idr placeholder:opacity-25 ${amountFontClass}`}
+                                style={{
+                                  color: "var(--text-primary)",
+                                  caretColor: amountAccentColor,
+                                }}
+                              />
+                            </span>
+                          </div>
+
+                          {displayAmount && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onChangeAmount("");
+                                amountInputRef.current?.focus();
+                              }}
+                              aria-label="Clear amount"
+                              className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full transition-opacity hover:opacity-80"
+                              style={{
+                                backgroundColor: "var(--bg-subtle)",
+                                color: "var(--text-secondary)",
+                              }}
+                            >
+                              <CloseIcon size={12} />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Subtle animated focus underline */}
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mt-3 h-[2px] w-full max-w-[180px] overflow-hidden rounded-full"
+                          style={{ backgroundColor: "var(--border-subtle)" }}
+                        >
+                          <div
+                            className="h-full w-full origin-center rounded-full transition-all duration-200 ease-out"
+                            style={{
+                              backgroundColor: amountAccentColor,
+                              transform: amountFocused || displayAmount ? "scaleX(1)" : "scaleX(0.28)",
+                              opacity: amountFocused ? 1 : displayAmount ? 0.55 : 0.3,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* 1-Tap Category Visual Chips (6-item 2-Col Grid) */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-xs font-bold tracking-tight"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            Category
+                          </span>
+                          {categories.length > 6 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAllCategories((v) => !v);
+                                if (showAllCategories) setCatSearch("");
+                              }}
+                              className="text-[11.5px] font-bold transition-opacity hover:opacity-80"
+                              style={{ color: "var(--brand-accent)" }}
+                            >
+                              {showAllCategories ? "Show less" : `Show all (${categories.length})`}
+                            </button>
+                          )}
+                        </div>
+
+                        {showAllCategories && categories.length > 6 && (
+                          <div
+                            className="flex items-center gap-2 rounded-xl px-3 py-1.5 transition-shadow focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
+                            style={{
+                              backgroundColor: "var(--bg-subtle)",
+                              border: "1px solid var(--border-subtle)",
+                            }}
+                          >
+                            <SearchIcon size={14} style={{ color: "var(--text-secondary)" }} />
+                            <input
+                              type="text"
+                              value={catSearch}
+                              onChange={(e) => setCatSearch(e.target.value)}
+                              aria-label="Search categories"
+                              placeholder="Search categories..."
+                              className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--text-placeholder)]"
+                              style={{ color: "var(--text-primary)" }}
+                            />
+                            {catSearch && (
+                              <button
+                                type="button"
+                                onClick={() => setCatSearch("")}
+                                aria-label="Clear category search"
+                                style={{ color: "var(--text-secondary)" }}
+                              >
+                                <CloseIcon size={12} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2">
+                          {visibleCategories.map((cat) => {
+                            const active = cat.id === categoryId;
+                            const shortLabel = formatShortCategory(cat.name);
+                            return (
+                              <motion.button
+                                key={cat.id}
+                                type="button"
+                                whileTap={{ scale: 0.97 }}
+                                onClick={() => {
+                                  onChangeCategoryId(cat.id);
+                                  if (showAllCategories) {
+                                    setShowAllCategories(false);
+                                    setCatSearch("");
+                                  }
+                                }}
+                                aria-pressed={active}
+                                title={cat.name}
+                                className="w-full min-w-0 flex items-center gap-2 rounded-[14px] px-2.5 py-2 text-xs font-semibold transition-all"
+                                style={{
+                                  backgroundColor: active
+                                    ? "var(--brand-tint)"
+                                    : "var(--bg-surface)",
+                                  border: active
+                                    ? theme === "dark"
+                                      ? "1.5px solid #90E0EF"
+                                      : "1.5px solid #0096C7"
+                                    : "1px solid var(--border-subtle)",
+                                  color: active
+                                    ? theme === "dark"
+                                      ? "#90E0EF"
+                                      : "#023E8A"
+                                    : "var(--text-primary)",
+                                }}
+                              >
+                                <CategoryAvatar name={cat.name} type={txType} size="xs" />
+                                <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
+                                  {shortLabel}
+                                </span>
+                              </motion.button>
+                            );
+                          })}
+
+                          {showAllCategories && !catSearch && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onChangeCategoryId("");
+                                setShowAllCategories(false);
+                                setCatSearch("");
+                              }}
+                              aria-pressed={categoryId === ""}
+                              className="w-full min-w-0 flex items-center justify-center rounded-[14px] px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition-all"
+                              style={{
+                                backgroundColor:
+                                  categoryId === "" ? "var(--brand-tint)" : "var(--bg-subtle)",
+                                border:
+                                  categoryId === ""
+                                    ? "1.5px solid var(--brand-accent)"
+                                    : "1px solid var(--border-subtle)",
+                                color:
+                                  categoryId === ""
+                                    ? theme === "dark"
+                                      ? "#90E0EF"
+                                      : "#023E8A"
+                                    : "var(--text-secondary)",
+                              }}
+                            >
+                              Uncategorized
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quick Date Pills + On-demand Calendar */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-xs font-bold tracking-tight"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            Date
+                          </span>
+                          <span
+                            className="text-[11.5px] font-semibold"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {formatDateID(date)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onChangeDate(todayIso);
+                              setShowDatePicker(false);
+                            }}
+                            className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
+                            style={{
+                              backgroundColor: isToday ? "var(--brand-tint)" : "var(--bg-surface)",
+                              border: isToday
+                                ? theme === "dark"
+                                  ? "1.5px solid #90E0EF"
+                                  : "1.5px solid #0096C7"
+                                : "1px solid var(--border-subtle)",
+                              color: isToday
+                                ? theme === "dark"
+                                  ? "#90E0EF"
+                                  : "#023E8A"
+                                : "var(--text-secondary)",
+                            }}
+                          >
+                            Today
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onChangeDate(yesterdayIso);
+                              setShowDatePicker(false);
+                            }}
+                            className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
+                            style={{
+                              backgroundColor: isYesterday
+                                ? "var(--brand-tint)"
+                                : "var(--bg-surface)",
+                              border: isYesterday
+                                ? theme === "dark"
+                                  ? "1.5px solid #90E0EF"
+                                  : "1.5px solid #0096C7"
+                                : "1px solid var(--border-subtle)",
+                              color: isYesterday
+                                ? theme === "dark"
+                                  ? "#90E0EF"
+                                  : "#023E8A"
+                                : "var(--text-secondary)",
+                            }}
+                          >
+                            Yesterday
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setShowDatePicker((v) => !v)}
+                            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
+                            style={{
+                              backgroundColor:
+                                isCustomDate || showDatePicker
+                                  ? "var(--brand-tint)"
+                                  : "var(--bg-surface)",
+                              border:
+                                isCustomDate || showDatePicker
+                                  ? theme === "dark"
+                                    ? "1.5px solid #90E0EF"
+                                    : "1.5px solid #0096C7"
+                                  : "1px solid var(--border-subtle)",
+                              color:
+                                isCustomDate || showDatePicker
                                   ? theme === "dark"
                                     ? "#90E0EF"
                                     : "#023E8A"
-                                  : "var(--text-primary)",
+                                  : "var(--text-secondary)",
+                            }}
+                          >
+                            <CalendarIcon size={13} />
+                            <span>{isCustomDate ? formatDateID(date) : "Pick date"}</span>
+                          </button>
+                        </div>
+
+                        {showDatePicker && (
+                          <div className="pt-1">
+                            <FintechDatePicker
+                              id="tx-date-custom"
+                              ariaLabel="Select transaction date"
+                              value={date}
+                              onChange={(nextIso) => {
+                                onChangeDate(nextIso);
+                                setShowDatePicker(false);
                               }}
-                            >
-                              {acc.name}
-                            </p>
-                            <p
-                              className="text-[10.5px] font-medium tabular-nums-idr mt-0.5"
-                              style={{ color: "var(--text-secondary)" }}
-                            >
-                              {formatCompactIDR(acc.currentBalance, privacyMode)}
-                            </p>
+                            />
                           </div>
-                          {active && (
-                            <span
-                              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white"
-                              style={{
-                                backgroundColor: theme === "dark" ? "#0096C7" : "#023E8A",
-                              }}
-                            >
-                              <CheckIcon size={10} strokeWidth={2.8} />
-                            </span>
-                          )}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        )}
+                      </div>
 
-                {/* 1-Tap Category Visual Chips */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-bold tracking-tight"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      Category
-                    </span>
-                    {categories.length > 6 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowAllCategories((v) => !v);
-                          if (showAllCategories) setCatSearch("");
-                        }}
-                        className="text-[11.5px] font-bold transition-opacity hover:opacity-80"
-                        style={{ color: "var(--brand-accent)" }}
-                      >
-                        {showAllCategories ? "Show fewer" : `All (${categories.length})`}
-                      </button>
-                    )}
-                  </div>
-
-                  {showAllCategories && categories.length > 6 && (
-                    <div
-                      className="flex items-center gap-2 rounded-xl px-3 py-1.5 transition-shadow focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        border: "1px solid var(--border-subtle)",
-                      }}
-                    >
-                      <SearchIcon size={14} style={{ color: "var(--text-secondary)" }} />
-                      <input
-                        type="text"
-                        value={catSearch}
-                        onChange={(e) => setCatSearch(e.target.value)}
-                        aria-label="Search categories"
-                        placeholder="Search categories..."
-                        className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--text-placeholder)]"
-                        style={{ color: "var(--text-primary)" }}
-                      />
-                      {catSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setCatSearch("")}
-                          aria-label="Clear category search"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          <CloseIcon size={12} />
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {visibleCategories.map((cat) => {
-                      const active = cat.id === categoryId;
-                      return (
-                        <motion.button
-                          key={cat.id}
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => onChangeCategoryId(cat.id)}
-                          aria-pressed={active}
-                          className="inline-flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 text-xs font-semibold transition-all max-w-full"
-                          style={{
-                            backgroundColor: active
-                              ? "var(--brand-tint)"
-                              : "var(--bg-surface)",
-                            border: active
-                              ? theme === "dark"
-                                ? "1.5px solid #90E0EF"
-                                : "1.5px solid #0096C7"
-                              : "1px solid var(--border-subtle)",
-                            color: active
-                              ? theme === "dark"
-                                ? "#90E0EF"
-                                : "#023E8A"
-                              : "var(--text-primary)",
-                          }}
-                        >
-                          <CategoryAvatar name={cat.name} type={txType} size="xs" />
-                          <span className="truncate">{cat.name}</span>
-                        </motion.button>
-                      );
-                    })}
-
-                    {showAllCategories && !catSearch && (
-                      <button
-                        type="button"
-                        onClick={() => onChangeCategoryId("")}
-                        aria-pressed={categoryId === ""}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all"
-                        style={{
-                          backgroundColor:
-                            categoryId === "" ? "var(--brand-tint)" : "var(--bg-subtle)",
-                          border:
-                            categoryId === ""
-                              ? "1.5px solid var(--brand-accent)"
-                              : "1px solid var(--border-subtle)",
-                          color:
-                            categoryId === ""
-                              ? theme === "dark"
-                                ? "#90E0EF"
-                                : "#023E8A"
-                              : "var(--text-secondary)",
-                        }}
-                      >
-                        Uncategorized
-                      </button>
-                    )}
-
-                    {!showAllCategories && categories.length > 6 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllCategories(true)}
-                        className="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors"
+                      {/* Unified Note Input + Inline QRIS Toggle Pill */}
+                      <div
+                        className="flex items-center gap-2 rounded-2xl px-3.5 py-2 transition-colors focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
                         style={{
                           backgroundColor: "var(--bg-subtle)",
-                          border: "1px dashed var(--border-input-hover)",
-                          color: "var(--text-secondary)",
+                          border: "1px solid var(--border-subtle)",
                         }}
                       >
-                        +{categories.length - 6} more
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Quick Date Pills + On-demand Calendar */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-bold tracking-tight"
-                      style={{ color: "var(--text-secondary)" }}
+                        <EditIcon
+                          size={15}
+                          className="shrink-0"
+                          style={{ color: "var(--text-secondary)" }}
+                        />
+                        <label htmlFor="tx-sheet-note" className="sr-only">
+                          Short note
+                        </label>
+                        <input
+                          id="tx-sheet-note"
+                          type="text"
+                          placeholder="Add a note (optional)..."
+                          value={note}
+                          onChange={(e) => onChangeNote(e.target.value)}
+                          className="min-w-0 flex-1 bg-transparent py-1 text-[13.5px] font-medium outline-none placeholder:text-[var(--text-placeholder)]"
+                          style={{ color: "var(--text-primary)" }}
+                        />
+                        {isExpense && (
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.94 }}
+                            onClick={() => onChangePaidViaQris(!paidViaQris)}
+                            aria-pressed={paidViaQris}
+                            aria-label="Mark as paid via QRIS"
+                            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold transition-all"
+                            style={{
+                              backgroundColor: paidViaQris
+                                ? "var(--brand-tint)"
+                                : "var(--bg-surface)",
+                              border: paidViaQris
+                                ? theme === "dark"
+                                  ? "1.5px solid #90E0EF"
+                                  : "1.5px solid #0096C7"
+                                : "1px solid var(--border-subtle)",
+                              color: paidViaQris
+                                ? theme === "dark"
+                                  ? "#90E0EF"
+                                  : "#023E8A"
+                                : "var(--text-secondary)",
+                            }}
+                          >
+                            <BankLogoMark bankName="QRIS" size="xxs" />
+                            <span>QRIS</span>
+                            {paidViaQris && <CheckIcon size={11} strokeWidth={2.6} />}
+                          </motion.button>
+                        )}
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="tx-step-card-picker"
+                      initial={{ opacity: 0, x: 16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 16 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4 pt-1"
                     >
-                      Date
-                    </span>
-                    <span
-                      className="text-[11.5px] font-semibold"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {formatDateID(date)}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeDate(todayIso);
-                        setShowDatePicker(false);
-                      }}
-                      className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
-                      style={{
-                        backgroundColor: isToday ? "var(--brand-tint)" : "var(--bg-surface)",
-                        border: isToday
-                          ? theme === "dark"
-                            ? "1.5px solid #90E0EF"
-                            : "1.5px solid #0096C7"
-                          : "1px solid var(--border-subtle)",
-                        color: isToday
-                          ? theme === "dark"
-                            ? "#90E0EF"
-                            : "#023E8A"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      Today
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeDate(yesterdayIso);
-                        setShowDatePicker(false);
-                      }}
-                      className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
-                      style={{
-                        backgroundColor: isYesterday ? "var(--brand-tint)" : "var(--bg-surface)",
-                        border: isYesterday
-                          ? theme === "dark"
-                            ? "1.5px solid #90E0EF"
-                            : "1.5px solid #0096C7"
-                          : "1px solid var(--border-subtle)",
-                        color: isYesterday
-                          ? theme === "dark"
-                            ? "#90E0EF"
-                            : "#023E8A"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      Yesterday
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowDatePicker((v) => !v)}
-                      className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all"
-                      style={{
-                        backgroundColor:
-                          isCustomDate || showDatePicker
-                            ? "var(--brand-tint)"
-                            : "var(--bg-surface)",
-                        border:
-                          isCustomDate || showDatePicker
-                            ? theme === "dark"
-                              ? "1.5px solid #90E0EF"
-                              : "1.5px solid #0096C7"
-                            : "1px solid var(--border-subtle)",
-                        color:
-                          isCustomDate || showDatePicker
-                            ? theme === "dark"
-                              ? "#90E0EF"
-                              : "#023E8A"
-                            : "var(--text-secondary)",
-                      }}
-                    >
-                      <CalendarIcon size={13} />
-                      <span>{isCustomDate ? formatDateID(date) : "Pick date"}</span>
-                    </button>
-                  </div>
-
-                  {showDatePicker && (
-                    <div className="pt-1">
-                      <FintechDatePicker
-                        id="tx-date-custom"
-                        ariaLabel="Select transaction date"
-                        value={date}
-                        onChange={(nextIso) => {
-                          onChangeDate(nextIso);
-                          setShowDatePicker(false);
+                      {/* Compact Transaction Summary Bar */}
+                      <div
+                        className="flex items-center justify-between gap-3 rounded-[16px] px-3.5 py-3"
+                        style={{
+                          backgroundColor: "var(--bg-subtle)",
+                          border: "1px solid var(--border-subtle)",
                         }}
-                      />
-                    </div>
-                  )}
-                </div>
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <CategoryAvatar
+                            name={selectedCategory?.name || summaryCategoryLabel}
+                            type={txType}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p
+                              className="text-[13.5px] font-bold truncate"
+                              style={{ color: "var(--text-primary)" }}
+                            >
+                              {note.trim() || summaryCategoryLabel}
+                            </p>
+                            <p
+                              className="text-[11.5px] font-medium truncate"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {summaryCategoryLabel} · {formatDateID(date)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right space-y-0.5">
+                          <p
+                            className="text-[14px] font-extrabold tabular-nums-idr"
+                            style={{
+                              color: isExpense ? "var(--text-primary)" : "var(--status-success)",
+                            }}
+                          >
+                            {formatSignedIDR(isExpense ? -numericAmount : numericAmount)}
+                          </p>
+                          {isExpense && paidViaQris && (
+                            <div className="flex justify-end">
+                              <QrisChipBadge />
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
-                {/* Unified Note Input + Inline QRIS Toggle Pill */}
-                <div
-                  className="flex items-center gap-2 rounded-2xl px-3.5 py-2 transition-colors focus-within:ring-2 focus-within:ring-[var(--brand-focus)]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <EditIcon
-                    size={15}
-                    className="shrink-0"
-                    style={{ color: "var(--text-secondary)" }}
-                  />
-                  <label htmlFor="tx-sheet-note" className="sr-only">
-                    Short note
-                  </label>
-                  <input
-                    id="tx-sheet-note"
-                    type="text"
-                    placeholder="Add a note (optional)..."
-                    value={note}
-                    onChange={(e) => onChangeNote(e.target.value)}
-                    className="min-w-0 flex-1 bg-transparent py-1 text-[13.5px] font-medium outline-none placeholder:text-[var(--text-placeholder)]"
-                    style={{ color: "var(--text-primary)" }}
-                  />
-                  {isExpense && (
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.94 }}
-                      onClick={() => onChangePaidViaQris(!paidViaQris)}
-                      aria-pressed={paidViaQris}
-                      aria-label="Mark as paid via QRIS"
-                      className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold transition-all"
-                      style={{
-                        backgroundColor: paidViaQris
-                          ? "var(--brand-tint)"
-                          : "var(--bg-surface)",
-                        border: paidViaQris
-                          ? theme === "dark"
-                            ? "1.5px solid #90E0EF"
-                            : "1.5px solid #0096C7"
-                          : "1px solid var(--border-subtle)",
-                        color: paidViaQris
-                          ? theme === "dark"
-                            ? "#90E0EF"
-                            : "#023E8A"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      <BankLogoMark bankName="QRIS" size="xxs" />
-                      <span>QRIS</span>
-                      {paidViaQris && <CheckIcon size={11} strokeWidth={2.6} />}
-                    </motion.button>
+                      {/* Visual Mini Debit Card Selector (Uniform Height Cards) */}
+                      {accounts.length === 0 ? (
+                        <div
+                          className="rounded-[18px] px-4 py-8 text-center text-xs font-medium"
+                          style={{
+                            backgroundColor: "var(--bg-subtle)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          No debit cards or accounts available yet. Add one in Cards &amp; Accounts first.
+                        </div>
+                      ) : (
+                        <div
+                          role="radiogroup"
+                          aria-label={isExpense ? "Select source debit card" : "Select destination debit card"}
+                          className="space-y-2.5"
+                        >
+                          {accounts.map((acc) => {
+                            const active = acc.id === accountId;
+                            const cardTheme = resolveAtmCardTheme(acc.bankName, false);
+                            const baseBalance =
+                              editingTx && acc.id === editingTx.accountId
+                                ? editingTx.type === "income"
+                                  ? acc.currentBalance - editingTx.amount
+                                  : acc.currentBalance + editingTx.amount
+                                : acc.currentBalance;
+                            const projectedBalance = isExpense
+                              ? baseBalance - numericAmount
+                              : baseBalance + numericAmount;
+                            const isLowBalance = isExpense && projectedBalance < 0;
+
+                            return (
+                              <motion.button
+                                key={acc.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                whileTap={{ scale: 0.985 }}
+                                onClick={() => onChangeAccountId(acc.id)}
+                                className="relative w-full h-[126px] rounded-[20px] p-4 text-left text-white overflow-hidden transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)] focus-visible:ring-offset-2"
+                                style={{
+                                  background: cardTheme.gradient,
+                                  opacity: active ? 1 : 0.78,
+                                  boxShadow: active
+                                    ? theme === "dark"
+                                      ? "0 0 0 2.5px #90E0EF, 0 14px 28px -12px rgba(0, 150, 199, 0.55)"
+                                      : "0 0 0 2.5px #0096C7, 0 14px 28px -12px rgba(2, 62, 138, 0.48)"
+                                    : "0 6px 16px -10px rgba(4, 27, 54, 0.32)",
+                                }}
+                              >
+                                {/* Subtle geometric card arcs */}
+                                <svg
+                                  aria-hidden="true"
+                                  viewBox="0 0 380 140"
+                                  fill="none"
+                                  className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]"
+                                  preserveAspectRatio="xMaxYMin slice"
+                                >
+                                  <circle cx="330" cy="24" r="98" stroke="white" strokeWidth="1" />
+                                  <circle cx="330" cy="24" r="66" stroke="white" strokeWidth="1" />
+                                  <circle cx="48" cy="130" r="76" fill={cardTheme.accentDot} fillOpacity="0.3" />
+                                </svg>
+
+                                <div className="relative z-10 flex h-full flex-col justify-between">
+                                  {/* Top Row: Bank Mark + Card Name + Selection Indicator */}
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <span className="rounded-[10px] bg-white/95 p-1 shadow-xs shrink-0">
+                                        <BankLogoMark bankName={acc.bankName} size="xs" />
+                                      </span>
+                                      <div className="min-w-0">
+                                        <p className="text-[13.5px] font-bold leading-tight truncate text-white">
+                                          {acc.name}
+                                        </p>
+                                        <p className="font-mono-account text-[11px] text-white/75 tracking-[0.06em] truncate mt-0.5">
+                                          {acc.bankName} · {formatCardLast4(acc.accountNumber, privacyMode)}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <span
+                                      aria-hidden="true"
+                                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all"
+                                      style={{
+                                        backgroundColor: active
+                                          ? "#FFFFFF"
+                                          : "rgba(255, 255, 255, 0.14)",
+                                        border: active
+                                          ? "1.5px solid #FFFFFF"
+                                          : "1.5px solid rgba(255, 255, 255, 0.35)",
+                                        color: "#023E8A",
+                                      }}
+                                    >
+                                      {active && <CheckIcon size={13} strokeWidth={3} />}
+                                    </span>
+                                  </div>
+
+                                  {/* Bottom Row: Balance + Projected Balance + Mini EMV Chip */}
+                                  <div className="flex items-end justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <p className="text-[10px] uppercase tracking-[0.07em] font-semibold text-white/70 truncate">
+                                        {active
+                                          ? privacyMode
+                                            ? "Balance after"
+                                            : `After entry · now ${formatIDR(acc.currentBalance)}`
+                                          : "Available balance"}
+                                      </p>
+                                      <div className="flex items-baseline gap-2 mt-0.5">
+                                        <span className="text-[18px] font-extrabold leading-none tabular-nums-idr text-white truncate">
+                                          {formatIDR(
+                                            active ? projectedBalance : acc.currentBalance,
+                                            privacyMode
+                                          )}
+                                        </span>
+                                        {active && isLowBalance && (
+                                          <span className="shrink-0 rounded-full bg-amber-400/25 border border-amber-200/40 px-2 py-0.5 text-[10px] font-bold text-amber-100">
+                                            Low balance
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <MiniEmvChip idSuffix={acc.id} />
+                                  </div>
+                                </div>
+                              </motion.button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </motion.div>
                   )}
-                </div>
+                </AnimatePresence>
               </div>
 
               {/* Sticky Full-Width Bottom Action Bar (Safe-Area Protected) */}
@@ -850,22 +1059,46 @@ export function TransactionSheet({
                   borderTop: "1px solid var(--border-subtle)",
                 }}
               >
-                <motion.button
-                  type="submit"
-                  whileTap={{ scale: 0.985 }}
-                  disabled={saving || numericAmount <= 0 || !accountId}
-                  className="w-full min-h-[50px] rounded-full px-5 text-[14.5px] font-extrabold text-white tracking-tight transition-all disabled:opacity-45 disabled:cursor-not-allowed tabular-nums-idr"
-                  style={{
-                    background: isExpense
-                      ? "linear-gradient(135deg, #C81E1E 0%, #991B1B 100%)"
-                      : "linear-gradient(135deg, #023E8A 0%, #015A9B 54%, #0077B6 100%)",
-                    boxShadow: isExpense
-                      ? "0 8px 20px -6px rgba(220, 38, 38, 0.5)"
-                      : "0 8px 20px -6px rgba(0, 150, 199, 0.5), inset 0 1px 0 rgba(144, 224, 239, 0.35)",
-                  }}
-                >
-                  {ctaLabel}
-                </motion.button>
+                {step === 1 ? (
+                  <motion.button
+                    key="tx-step-next-btn"
+                    type="button"
+                    whileTap={{ scale: 0.985 }}
+                    disabled={numericAmount <= 0}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goToCardStep();
+                    }}
+                    className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-full px-5 text-[14.5px] font-extrabold text-white tracking-tight transition-all disabled:opacity-45 disabled:cursor-not-allowed"
+                    style={{
+                      background: "linear-gradient(135deg, #023E8A 0%, #015A9B 54%, #0077B6 100%)",
+                      boxShadow:
+                        "0 8px 20px -6px rgba(0, 150, 199, 0.5), inset 0 1px 0 rgba(144, 224, 239, 0.35)",
+                    }}
+                  >
+                    <WalletIcon size={17} />
+                    <span>Choose Debit Card</span>
+                    <ChevronRightIcon size={16} />
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    key="tx-step-submit-btn"
+                    type="submit"
+                    whileTap={{ scale: 0.985 }}
+                    disabled={saving || numericAmount <= 0 || !accountId}
+                    className="w-full min-h-[50px] rounded-full px-5 text-[14.5px] font-extrabold text-white tracking-tight transition-all disabled:opacity-45 disabled:cursor-not-allowed tabular-nums-idr"
+                    style={{
+                      background: isExpense
+                        ? "linear-gradient(135deg, #C81E1E 0%, #991B1B 100%)"
+                        : "linear-gradient(135deg, #023E8A 0%, #015A9B 54%, #0077B6 100%)",
+                      boxShadow: isExpense
+                        ? "0 8px 20px -6px rgba(220, 38, 38, 0.5)"
+                        : "0 8px 20px -6px rgba(0, 150, 199, 0.5), inset 0 1px 0 rgba(144, 224, 239, 0.35)",
+                    }}
+                  >
+                    {ctaLabel}
+                  </motion.button>
+                )}
               </div>
             </form>
           </motion.div>

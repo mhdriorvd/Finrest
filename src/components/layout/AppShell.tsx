@@ -5,12 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/src/lib/api/client";
-import { getInitials } from "@/src/lib/format/currency";
 import type { AuthUser } from "@/src/modules/auth/service";
 import { PageTransition } from "@/src/components/motion/MotionPrimitives";
 import { MobileBottomNav } from "@/src/components/layout/MobileBottomNav";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
+import { UserAvatar } from "@/src/components/ui/UserAvatar";
 import {
   BudgetIcon,
   CashflowIcon,
@@ -103,6 +103,7 @@ export function AppShell({
     useAppPreferences();
   const { lockScroll, unlockScroll } = useSmoothScroll();
 
+  const [liveUser, setLiveUser] = useState<AuthUser>(user);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -110,12 +111,25 @@ export function AppShell({
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    setLiveUser(user);
+  }, [user]);
+
+  useEffect(() => {
+    function onUserUpdated(e: Event) {
+      const detail = (e as CustomEvent<AuthUser>).detail;
+      if (detail) setLiveUser(detail);
+    }
+    window.addEventListener("finrest:user-updated", onUserUpdated);
+    return () => window.removeEventListener("finrest:user-updated", onUserUpdated);
+  }, []);
+
+  useEffect(() => {
     try {
-      if (localStorage.getItem("finrest_privacy_mode") === null && user.privacyModeDefault) {
+      if (localStorage.getItem("finrest_privacy_mode") === null && liveUser.privacyModeDefault) {
         setPrivacyMode(true);
       }
     } catch {}
-  }, [user.privacyModeDefault, setPrivacyMode]);
+  }, [liveUser.privacyModeDefault, setPrivacyMode]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -177,12 +191,12 @@ export function AppShell({
     Object.entries(ROUTE_TITLES).find(([prefix]) => isActive(prefix))?.[1] ?? "Finrest";
 
   return (
-    <AppUserContext.Provider value={user}>
+    <AppUserContext.Provider value={liveUser}>
       <div className="min-h-dvh flex">
         {/* Desktop Modern Slim Left Sidebar */}
-        <aside className="fintech-sidebar hidden lg:flex lg:flex-col lg:justify-between sticky top-0 h-dvh w-[248px] shrink-0 p-4 overflow-y-auto thin-scroll">
+        <aside className="fintech-sidebar hidden lg:flex lg:flex-col lg:justify-between sticky top-0 h-dvh w-[240px] shrink-0 px-3.5 py-4 overflow-y-auto thin-scroll">
           <div className="space-y-5">
-            <div className="flex items-center justify-between px-1.5 pt-0.5">
+            <div className="flex items-center justify-between px-2 pt-0.5">
               <Link href="/dashboard" aria-label="Finrest home" className="inline-flex items-center">
                 <FinrestLogo />
               </Link>
@@ -190,24 +204,24 @@ export function AppShell({
 
             <Link
               href="/transactions?new=1"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full min-h-[44px] px-4 text-[13.5px] font-bold text-white transition-transform duration-150 hover:scale-[1.015] active:scale-[0.98]"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-[12px] min-h-[42px] px-3.5 text-[13.5px] font-semibold text-white transition-all duration-150 hover:brightness-105 active:scale-[0.985]"
               style={{
                 background:
-                  "linear-gradient(135deg, #023E8A 0%, #0077B6 52%, #0096C7 100%)",
+                  "linear-gradient(135deg, #023E8A 0%, #0068A8 56%, #0077B6 100%)",
                 boxShadow:
-                  "0 10px 22px -8px rgba(0, 150, 199, 0.56), inset 0 1px 0 rgba(144, 224, 239, 0.5)",
+                  "0 8px 18px -10px rgba(2, 62, 138, 0.58), inset 0 1px 0 rgba(144, 224, 239, 0.35)",
               }}
             >
-              <PlusIcon size={17} strokeWidth={2.4} />
+              <PlusIcon size={16} strokeWidth={2.4} />
               <span>Add Transaction</span>
             </Link>
 
-            <nav aria-label="Main navigation" className="space-y-5">
+            <nav aria-label="Main navigation" className="space-y-4">
               {NAV_GROUPS.map((section) => (
                 <div key={section.group}>
                   <p
-                    className="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-[0.07em]"
-                    style={{ color: "var(--text-secondary)" }}
+                    className="px-2.5 mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em]"
+                    style={{ color: "var(--text-secondary)", opacity: 0.8 }}
                   >
                     {section.group}
                   </p>
@@ -220,13 +234,24 @@ export function AppShell({
                           <Link
                             href={item.href}
                             aria-current={active ? "page" : undefined}
-                            className="flex items-center gap-2.5 min-h-[38px] bg-transparent px-2.5 text-[13.5px] transition-colors"
+                            className="relative flex items-center gap-2.5 min-h-[36px] bg-transparent px-2.5 text-[13.5px] transition-colors"
                             style={{
                               color: active ? "var(--brand-accent)" : "var(--text-secondary)",
                               fontWeight: active ? 700 : 500,
                             }}
                           >
-                            <Icon size={18} strokeWidth={active ? 2.25 : 1.75} className="shrink-0 transition-colors" />
+                            {active && (
+                              <span
+                                className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
+                                style={{ backgroundColor: "var(--brand-accent)" }}
+                                aria-hidden="true"
+                              />
+                            )}
+                            <Icon
+                              size={17}
+                              strokeWidth={active ? 2.25 : 1.75}
+                              className="shrink-0 transition-colors"
+                            />
                             <span className="truncate">{item.label}</span>
                           </Link>
                         </li>
@@ -238,23 +263,23 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="pt-4 mt-4 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+          <div className="pt-3.5 mt-4 border-t" style={{ borderColor: "var(--border-subtle)" }}>
             <div className="flex items-stretch gap-2">
               <Link
                 href="/settings"
-                className="flex-1 min-w-0 flex items-center gap-2.5 rounded-[12px] px-2.5 py-2 group transition-opacity hover:opacity-90"
-                style={{ backgroundColor: "var(--bg-subtle)" }}
+                className="flex-1 min-w-0 flex items-center gap-2.5 rounded-[12px] px-2.5 py-2 group transition-colors"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  border: "1px solid var(--border-subtle)",
+                }}
               >
-                <span
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white"
-                  style={{
-                    background: "linear-gradient(135deg, #023E8A 0%, #0077B6 55%, #0096C7 100%)",
-                  }}
-                >
-                  {getInitials(user.displayName)}
-                </span>
+                <UserAvatar
+                  displayName={liveUser.displayName}
+                  avatarUrl={liveUser.avatarUrl}
+                  size="xs"
+                />
                 <p className="min-w-0 text-xs font-bold truncate group-hover:underline">
-                  {user.displayName}
+                  {liveUser.displayName}
                 </p>
               </Link>
 
@@ -270,7 +295,7 @@ export function AppShell({
                   border:
                     theme === "dark"
                       ? "1px solid var(--brand-accent)"
-                      : "1px solid transparent",
+                      : "1px solid var(--border-subtle)",
                   color: theme === "dark" ? "var(--brand-accent)" : "var(--text-secondary)",
                 }}
               >
@@ -283,8 +308,8 @@ export function AppShell({
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Clean Minimal Top Utility Bar */}
-          <header className="fintech-topbar sticky top-0 z-30 h-[62px]">
-            <div className="w-full h-full px-4 sm:px-6 lg:px-7 flex items-center justify-between gap-3">
+          <header className="fintech-topbar sticky top-0 z-30 h-[58px]">
+            <div className="w-full h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
               {/* Mobile/Tablet Left */}
               <div className="flex items-center gap-2.5 lg:hidden min-w-0">
                 <button
@@ -293,8 +318,12 @@ export function AppShell({
                   onClick={() => setDrawerOpen(true)}
                   aria-expanded={drawerOpen}
                   aria-label="Open navigation menu"
-                  className="glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full"
-                  style={{ color: "var(--text-primary)" }}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    border: "1px solid var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
                 >
                   <MenuIcon size={18} />
                 </button>
@@ -304,16 +333,9 @@ export function AppShell({
               </div>
 
               {/* Desktop Left Context */}
-              <div className="hidden lg:flex items-center gap-2.5 min-w-0">
-                <span className="text-sm font-bold tracking-tight">{currentTitle}</span>
-                <span
-                  className="text-xs rounded-full px-2.5 py-0.5 font-medium"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  Shift + P privacy
+              <div className="hidden lg:flex items-center gap-2 min-w-0">
+                <span className="text-[13.5px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                  {currentTitle}
                 </span>
               </div>
 
@@ -325,13 +347,16 @@ export function AppShell({
                   aria-pressed={privacyMode}
                   title="Privacy mode (Shift + P)"
                   aria-label={privacyMode ? "Show balances" : "Hide balances"}
-                  className="glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
                   style={{
-                    backgroundColor: privacyMode ? "var(--brand-tint)" : undefined,
-                    color: privacyMode ? "var(--brand-text-on-tint)" : "var(--text-primary)",
+                    backgroundColor: privacyMode ? "var(--brand-tint)" : "var(--bg-surface)",
+                    border: privacyMode
+                      ? "1px solid var(--brand-accent)"
+                      : "1px solid var(--border-subtle)",
+                    color: privacyMode ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
                   }}
                 >
-                  {privacyMode ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+                  {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
                 </button>
 
                 <div ref={profileMenuRef} className="relative flex items-center">
@@ -341,33 +366,32 @@ export function AppShell({
                     aria-expanded={profileOpen}
                     aria-haspopup="menu"
                     aria-label="Account menu"
-                    className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full bg-transparent pl-1.5 pr-1 py-1 transition-opacity hover:opacity-90"
+                    className="inline-flex items-center gap-2.5 rounded-[12px] bg-transparent pl-2 pr-1 py-1 transition-opacity hover:opacity-90"
                   >
                     <span
-                      className="hidden sm:inline-block max-w-[168px] truncate text-[13.5px] font-semibold"
+                      className="hidden sm:inline-block max-w-[160px] truncate text-[13px] font-semibold"
                       style={{ color: "var(--text-primary)" }}
                     >
-                      {user.displayName}
+                      {liveUser.displayName}
                     </span>
                     <span
-                      className="hidden sm:block h-6 w-px shrink-0"
+                      className="hidden sm:block h-5 w-px shrink-0"
                       style={{ backgroundColor: "var(--border-subtle)" }}
                       aria-hidden="true"
                     />
-                    <span
-                      className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white transition-transform active:scale-95"
+                    <UserAvatar
+                      displayName={liveUser.displayName}
+                      avatarUrl={liveUser.avatarUrl}
+                      size="md"
+                      className="transition-transform active:scale-95"
                       style={{
-                        background:
-                          "linear-gradient(135deg, #023E8A 0%, #0077B6 55%, #0096C7 100%)",
                         boxShadow: profileOpen
-                          ? "0 0 0 3px rgba(0, 150, 199, 0.28)"
-                          : "0 2px 8px rgba(2, 62, 138, 0.22)",
+                          ? "0 0 0 2.5px var(--brand-sky)"
+                          : "none",
                       }}
-                    >
-                      {getInitials(user.displayName)}
-                    </span>
+                    />
                     <ChevronDownIcon
-                      size={15}
+                      size={14}
                       strokeWidth={2.1}
                       className={`shrink-0 transition-transform duration-200 ${
                         profileOpen ? "rotate-180" : ""
@@ -385,105 +409,76 @@ export function AppShell({
                         initial={{ opacity: 0, y: -6, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute right-0 top-[calc(100%+10px)] z-50 w-[272px] sm:w-[292px] overflow-hidden rounded-[16px]"
+                        transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute right-0 top-[calc(100%+8px)] z-50 w-[252px] overflow-hidden rounded-[18px] p-2"
                         style={{
                           backgroundColor: "var(--bg-surface-strong)",
-                          border: "1px solid var(--border-subtle)",
-                          boxShadow: "var(--shadow-modal)",
+                          border: "1px solid var(--border-control)",
+                          boxShadow: "var(--shadow-popover)",
                         }}
                       >
-                        {/* Ocean Blue Scenic Banner Header */}
+                        {/* Clean Neo-Bank Account Identity Header */}
                         <div
-                          className="relative overflow-hidden px-5 py-5"
-                          style={{
-                            background:
-                              "linear-gradient(135deg, #023E8A 0%, #0068A8 56%, #0096C7 100%)",
-                          }}
+                          className="flex items-center gap-3 rounded-[12px] px-3 py-2.5"
+                          style={{ backgroundColor: "var(--bg-subtle)" }}
                         >
-                          {/* Subtle Architectural Skyline Silhouette & Aqua Glow */}
-                          <svg
-                            viewBox="0 0 300 96"
-                            preserveAspectRatio="none"
-                            className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-                            aria-hidden="true"
-                          >
-                            <circle cx="255" cy="18" r="54" fill="#90E0EF" fillOpacity="0.45" />
-                            <path
-                              d="M0 96V42h24v54H0zm28 0V26h30v70H28zm36 0V50h22v46H64zm28 0V18h34v78H92zm40 0V36h26v60h-26zm32 0V22h32v74h-32zm38 0V44h28v52h-28zm34 0V30h34v66h-34zm38 0V48h26v48h-26z"
-                              fill="#FFFFFF"
-                              fillOpacity="0.35"
-                            />
-                            <path
-                              d="M0 78Q75 64 150 78T300 72V96H0Z"
-                              fill="#02285C"
-                              fillOpacity="0.45"
-                            />
-                          </svg>
-
-                          <div className="relative z-10 flex items-center gap-3.5">
-                            <span
-                              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-extrabold shadow-md"
-                              style={{
-                                backgroundColor: "#FFFFFF",
-                                color: "#023E8A",
-                                boxShadow: "0 4px 12px rgba(2, 30, 74, 0.28)",
-                              }}
+                          <UserAvatar
+                            displayName={liveUser.displayName}
+                            avatarUrl={liveUser.avatarUrl}
+                            size="lg"
+                          />
+                          <div className="min-w-0">
+                            <p
+                              className="truncate text-[13.5px] font-bold leading-snug"
+                              style={{ color: "var(--text-primary)" }}
                             >
-                              {getInitials(user.displayName)}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-[15px] font-bold leading-snug text-white">
-                                {user.displayName}
-                              </p>
-                              <p className="mt-0.5 truncate text-xs text-white/80">
-                                {user.email}
-                              </p>
-                            </div>
+                              {liveUser.displayName}
+                            </p>
+                            <p
+                              className="truncate text-[11.5px]"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {liveUser.email}
+                            </p>
                           </div>
                         </div>
 
-                        {/* Account Actions Body */}
-                        <div className="px-5 py-4 space-y-3">
-                          <p
-                            className="text-[11px] font-extrabold uppercase tracking-[0.08em]"
-                            style={{ color: "var(--text-secondary)" }}
+                        {/* Crisp Action Rows */}
+                        <div className="mt-1.5 space-y-0.5">
+                          <Link
+                            href="/settings"
+                            role="menuitem"
+                            onClick={() => setProfileOpen(false)}
+                            className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                            style={{ color: "var(--text-primary)" }}
                           >
-                            My Account
-                          </p>
+                            <SettingsIcon
+                              size={15}
+                              style={{ color: "var(--text-secondary)" }}
+                            />
+                            <span>Account Settings</span>
+                          </Link>
 
-                          <div className="space-y-1">
-                            <Link
-                              href="/settings"
-                              role="menuitem"
-                              onClick={() => setProfileOpen(false)}
-                              className="flex items-center gap-2.5 py-2 text-[14px] font-medium transition-colors hover:opacity-80"
-                              style={{ color: "var(--text-primary)" }}
-                            >
-                              <SettingsIcon
-                                size={16}
-                                style={{ color: "var(--text-secondary)" }}
-                              />
-                              <span>Settings</span>
-                            </Link>
+                          <div
+                            className="my-1 h-px mx-2"
+                            style={{ backgroundColor: "var(--border-subtle)" }}
+                            role="separator"
+                          />
 
-                            <button
-                              type="button"
-                              role="menuitem"
-                              disabled={loggingOut}
-                              onClick={() => {
-                                setProfileOpen(false);
-                                void handleLogout();
-                              }}
-                              className="flex w-full items-center gap-2.5 py-2 text-left text-[14px] font-semibold transition-colors hover:opacity-80 disabled:opacity-50"
-                              style={{
-                                color: theme === "dark" ? "#90E0EF" : "#006BA6",
-                              }}
-                            >
-                              <LogoutIcon size={16} />
-                              <span>{loggingOut ? "Signing out..." : "Log out"}</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={loggingOut}
+                            onClick={() => {
+                              setProfileOpen(false);
+                              void handleLogout();
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-semibold transition-colors hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
+                            style={{ color: "var(--status-danger)" }}
+                          >
+                            <LogoutIcon size={15} />
+                            <span>{loggingOut ? "Signing out..." : "Log out"}</span>
+                          </button>
                         </div>
                       </motion.div>
                     )}
@@ -495,7 +490,7 @@ export function AppShell({
 
           <main
             id="main-content"
-            className="flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12"
+            className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 lg:pb-12"
           >
             <PageTransition key={pathname}>{children}</PageTransition>
           </main>
@@ -552,17 +547,12 @@ export function AppShell({
                     className="flex-1 min-w-0 flex items-center gap-2.5 rounded-[14px] px-2.5 py-2 transition-opacity hover:opacity-90"
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
-                    <span
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #023E8A 0%, #0077B6 55%, #0096C7 100%)",
-                      }}
-                      aria-hidden="true"
-                    >
-                      {getInitials(user.displayName)}
-                    </span>
-                    <p className="min-w-0 text-sm font-bold truncate">{user.displayName}</p>
+                    <UserAvatar
+                      displayName={liveUser.displayName}
+                      avatarUrl={liveUser.avatarUrl}
+                      size="sm"
+                    />
+                    <p className="min-w-0 text-sm font-bold truncate">{liveUser.displayName}</p>
                   </Link>
 
                   <button
@@ -600,18 +590,25 @@ export function AppShell({
                           const active = isActive(item.href);
                           return (
                             <li key={item.href}>
-                              <Link
-                                href={item.href}
-                                aria-current={active ? "page" : undefined}
-                                className="flex items-center gap-3 min-h-[42px] bg-transparent px-3 text-sm transition-colors"
-                                style={{
-                                  color: active ? "var(--brand-accent)" : "var(--text-secondary)",
-                                  fontWeight: active ? 700 : 500,
-                                }}
-                              >
-                                <Icon size={18} strokeWidth={active ? 2.25 : 1.75} className="shrink-0 transition-colors" />
-                                <span>{item.label}</span>
-                              </Link>
+                                <Link
+                                  href={item.href}
+                                  aria-current={active ? "page" : undefined}
+                                  className="relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm transition-colors"
+                                  style={{
+                                    color: active ? "var(--brand-accent)" : "var(--text-secondary)",
+                                    fontWeight: active ? 700 : 500,
+                                  }}
+                                >
+                                  {active && (
+                                    <span
+                                      className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
+                                      style={{ backgroundColor: "var(--brand-accent)" }}
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <Icon size={18} strokeWidth={active ? 2.25 : 1.75} className="shrink-0 transition-colors" />
+                                  <span>{item.label}</span>
+                                </Link>
                             </li>
                           );
                         })}
@@ -624,7 +621,7 @@ export function AppShell({
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="btn-danger w-full mt-4 rounded-full"
+                  className="btn-danger w-full mt-4"
                 >
                   <LogoutIcon size={17} />
                   <span>{loggingOut ? "Signing out..." : "Log out"}</span>

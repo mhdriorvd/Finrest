@@ -247,18 +247,18 @@ export default function ReportsPage() {
   if (loading) return <LoadingPanel label="Loading export and backup tools..." />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Exports, Import &amp; Backup</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Download monthly PDF reports, export or import CSV and Excel files with duplicate checks, or back up your account as JSON.
+        <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Exports &amp; Backup</h1>
+        <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON.
         </p>
       </div>
 
       {notice && (
         <div
           role="status"
-          className="rounded-2xl p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-medium"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -267,30 +267,29 @@ export default function ReportsPage() {
       {error && <ErrorPanel message={error} onRetry={loadBase} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-          <h2 className="text-lg font-bold">Monthly PDF Report &amp; Spreadsheets</h2>
-          <div>
-            <label htmlFor="rep-month" className="field-label">
-              Report month
-            </label>
-            <FintechMonthPicker
-              id="rep-month"
-              ariaLabel="Report month"
-              value={month}
-              onChange={setMonth}
-              className="w-full sm:w-60"
-            />
+        <section className="neo-list-group flex flex-col justify-between">
+          <div className="p-5 space-y-4">
+            <h2 className="text-[15px] font-bold tracking-tight">Monthly PDF &amp; Spreadsheets</h2>
+            <div>
+              <label htmlFor="rep-month" className="field-label">
+                Report month
+              </label>
+              <FintechMonthPicker
+                id="rep-month"
+                ariaLabel="Report month"
+                value={month}
+                onChange={setMonth}
+                className="w-full sm:w-56"
+              />
+            </div>
           </div>
+
           <div
-            className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
-            style={{
-              backgroundColor: "var(--bg-input)",
-              border: "1px solid var(--border-input)",
-              boxShadow: "var(--shadow-input)",
-            }}
+            className="px-5 py-3.5 flex items-center justify-between gap-3"
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <label htmlFor="rep-mask-switch" className="cursor-pointer">
-              <p className="text-[13.5px] font-semibold">Mask account numbers in PDF</p>
+              <p className="text-sm font-semibold">Mask account numbers in PDF</p>
               <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
                 Show numbers as •••• 1234 for document privacy
               </p>
@@ -303,40 +302,55 @@ export default function ReportsPage() {
               ariaLabel="Mask account numbers in PDF report"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary rounded-full px-5">
-              Download PDF Report
+
+          <div
+            className="px-5 py-4 flex flex-wrap gap-2"
+            style={{
+              backgroundColor: "var(--bg-subtle)",
+              borderTop: "1px solid var(--border-subtle)",
+            }}
+          >
+            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]">
+              Download PDF
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("xlsx")}
-              className="btn-secondary rounded-full"
+              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
             >
-              Export Excel (.xlsx)
+              Excel (.xlsx)
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("csv")}
-              className="btn-secondary rounded-full"
+              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
             >
-              Export CSV
+              CSV
             </button>
           </div>
         </section>
 
-        <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-          <h2 className="text-lg font-bold">JSON Backup &amp; Restore</h2>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            Your backup includes only your account records, never password hashes or session tokens.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary rounded-full px-5">
+        <section className="neo-list-group flex flex-col justify-between">
+          <div className="p-5 space-y-2.5">
+            <h2 className="text-[15px] font-bold tracking-tight">JSON Backup &amp; Restore</h2>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Exports all accounts, transactions, budgets, debts, and savings goals into one portable JSON snapshot. Password hashes and session tokens are never included.
+            </p>
+          </div>
+          <div
+            className="px-5 py-4 flex flex-wrap items-center gap-2.5"
+            style={{
+              backgroundColor: "var(--bg-subtle)",
+              borderTop: "1px solid var(--border-subtle)",
+            }}
+          >
+            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]">
               Download JSON Backup
             </button>
-            <label className="btn-secondary rounded-full">
-              <span>Choose Backup File (.json)</span>
+            <label className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]">
+              <span>Restore from JSON</span>
               <input
                 type="file"
                 accept=".json,application/json"
@@ -349,127 +363,126 @@ export default function ReportsPage() {
       </div>
 
       <GsapRevealSection>
-        <section className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
+        <section className="bento-card p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-bold">Import Transactions from CSV or Excel (.xlsx)</h2>
-          <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-            Upload a statement file, map Date (YYYY-MM-DD), Type, Amount, and Note columns, and import with automatic duplicate filtering.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label htmlFor="imp-file" className="field-label">
-              1. Choose a CSV or XLSX file
-            </label>
-            <input
-              id="imp-file"
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={handleFileSelect}
-              className="control-input text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--brand-text-on-tint)]"
-            />
+            <h2 className="text-[15px] font-bold tracking-tight">Import Transactions (CSV / Excel)</h2>
+            <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+              Upload a bank statement, map columns, and import with automatic duplicate checks.
+            </p>
           </div>
-          <div>
-            <label htmlFor="imp-acc" className="field-label">
-              Destination account
-            </label>
-            <FintechSelect
-              id="imp-acc"
-              ariaLabel="Destination account for import"
-              value={importAccountId}
-              onChange={setImportAccountId}
-              options={buildAccountOptions(accounts, { privacyMode })}
-              searchPlaceholder="Search accounts..."
-            />
-          </div>
-        </div>
 
-        {rawHeaders.length > 0 && (
-          <div className="space-y-4 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              {[
-                { id: "c-date", label: "Date column", val: colDate, set: setColDate },
-                { id: "c-type", label: "Type column", val: colType, set: setColType },
-                { id: "c-amt", label: "Amount column", val: colAmount, set: setColAmount },
-                { id: "c-note", label: "Note column", val: colNote, set: setColNote },
-              ].map((col) => (
-                <div key={col.id}>
-                  <label htmlFor={col.id} className="field-label">
-                    {col.label}
-                  </label>
-                  <FintechSelect
-                    id={col.id}
-                    ariaLabel={col.label}
-                    value={col.val}
-                    onChange={col.set}
-                    searchable={false}
-                    minPanelWidth={190}
-                    options={rawHeaders.map((h, idx) => ({
-                      value: String(idx),
-                      label: h || `Column ${idx + 1}`,
-                    }))}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div
-              className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
-              style={{
-                backgroundColor: "var(--bg-input)",
-                border: "1px solid var(--border-input)",
-                boxShadow: "var(--shadow-input)",
-              }}
-            >
-              <label htmlFor="imp-dup-switch" className="cursor-pointer">
-                <p className="text-[13.5px] font-semibold">Skip duplicate rows automatically</p>
-                <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Avoid double entries when date, amount, account, and note match
-                </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="imp-file" className="field-label">
+                Statement file (.csv or .xlsx)
               </label>
-              <FintechSwitch
-                id="imp-dup-switch"
-                size="sm"
-                checked={skipDuplicates}
-                onChange={setSkipDuplicates}
-                ariaLabel="Skip duplicate rows automatically"
+              <input
+                id="imp-file"
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={handleFileSelect}
+                className="control-input text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--brand-text-on-tint)]"
               />
             </div>
-
-            <div className="overflow-x-auto border rounded-xl" style={{ borderColor: "var(--border-subtle)" }}>
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <th className="p-2.5">Date</th>
-                    <th className="p-2.5">Type</th>
-                    <th className="p-2.5">Amount</th>
-                    <th className="p-2.5">Note</th>
-                  </tr>
-                </thead>
-                <tbody className="soft-divide">
-                  {rawRows.slice(0, 5).map((r, i) => (
-                    <tr key={i}>
-                      <td className="p-2.5">{r[Number(colDate)]}</td>
-                      <td className="p-2.5">{r[Number(colType)]}</td>
-                      <td className="p-2.5">{r[Number(colAmount)]}</td>
-                      <td className="p-2.5">{r[Number(colNote)]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div>
+              <label htmlFor="imp-acc" className="field-label">
+                Destination account
+              </label>
+              <FintechSelect
+                id="imp-acc"
+                ariaLabel="Destination account for import"
+                value={importAccountId}
+                onChange={setImportAccountId}
+                options={buildAccountOptions(accounts, { privacyMode })}
+                searchPlaceholder="Search accounts..."
+              />
             </div>
-
-            <button
-              type="button"
-              disabled={busy || accounts.length === 0}
-              onClick={handleRunImport}
-              className="btn-primary rounded-full px-6"
-            >
-              {busy ? "Importing..." : `Import ${rawRows.length} Rows`}
-            </button>
           </div>
-        )}
+
+          {rawHeaders.length > 0 && (
+            <div className="space-y-4 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                {[
+                  { id: "c-date", label: "Date column", val: colDate, set: setColDate },
+                  { id: "c-type", label: "Type column", val: colType, set: setColType },
+                  { id: "c-amt", label: "Amount column", val: colAmount, set: setColAmount },
+                  { id: "c-note", label: "Note column", val: colNote, set: setColNote },
+                ].map((col) => (
+                  <div key={col.id}>
+                    <label htmlFor={col.id} className="field-label">
+                      {col.label}
+                    </label>
+                    <FintechSelect
+                      id={col.id}
+                      ariaLabel={col.label}
+                      value={col.val}
+                      onChange={col.set}
+                      searchable={false}
+                      minPanelWidth={190}
+                      options={rawHeaders.map((h, idx) => ({
+                        value: String(idx),
+                        label: h || `Column ${idx + 1}`,
+                      }))}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="flex items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  border: "1px solid var(--border-subtle)",
+                }}
+              >
+                <label htmlFor="imp-dup-switch" className="cursor-pointer">
+                  <p className="text-[13.5px] font-semibold">Skip duplicate rows automatically</p>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                    Avoid double entries when date, amount, account, and note match
+                  </p>
+                </label>
+                <FintechSwitch
+                  id="imp-dup-switch"
+                  size="sm"
+                  checked={skipDuplicates}
+                  onChange={setSkipDuplicates}
+                  ariaLabel="Skip duplicate rows automatically"
+                />
+              </div>
+
+              <div className="overflow-x-auto border rounded-[14px]" style={{ borderColor: "var(--border-subtle)" }}>
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
+                      <th className="p-2.5">Date</th>
+                      <th className="p-2.5">Type</th>
+                      <th className="p-2.5">Amount</th>
+                      <th className="p-2.5">Note</th>
+                    </tr>
+                  </thead>
+                  <tbody className="soft-divide">
+                    {rawRows.slice(0, 5).map((r, i) => (
+                      <tr key={i}>
+                        <td className="p-2.5">{r[Number(colDate)]}</td>
+                        <td className="p-2.5">{r[Number(colType)]}</td>
+                        <td className="p-2.5">{r[Number(colAmount)]}</td>
+                        <td className="p-2.5">{r[Number(colNote)]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <button
+                type="button"
+                disabled={busy || accounts.length === 0}
+                onClick={handleRunImport}
+                className="btn-primary px-5"
+              >
+                {busy ? "Importing..." : `Import ${rawRows.length} Rows`}
+              </button>
+            </div>
+          )}
         </section>
       </GsapRevealSection>
 
@@ -492,7 +505,7 @@ export default function ReportsPage() {
               <button
                 type="button"
                 onClick={() => setRestoreCandidate(null)}
-                className="btn-secondary rounded-full"
+                className="btn-secondary"
               >
                 Cancel
               </button>

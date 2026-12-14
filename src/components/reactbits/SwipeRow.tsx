@@ -51,6 +51,7 @@ export interface SwipeRowProps {
   onOpenChange?: (open: boolean) => void;
   onAction?: (action: SwipeAction) => void;
   onCommit?: (action: SwipeAction) => void;
+  onRowClick?: () => void;
   closeOnAction?: boolean;
   haptic?: boolean;
   label?: string;
@@ -134,9 +135,10 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
   onOpenChange,
   onAction,
   onCommit,
+  onRowClick,
   closeOnAction = true,
   haptic = true,
-  label = 'Baris transaksi',
+  label = 'Transaction row',
   className = '',
   surfaceClassName = '',
   style
@@ -241,7 +243,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
     if (reduce) spread.set(on ? 1 : 0);
     else animate(spread, on ? 1 : 0, SPRING_UI);
     if (on && primary) {
-      setSay(`Lepas untuk ${primary.label}`);
+      setSay(`Release to ${primary.label}`);
       if (haptic && grip.current?.touch) navigator.vibrate?.(8);
     }
   };
@@ -336,6 +338,12 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
       if (open) {
         setOpen(false);
         settle(0);
+      } else if (
+        e.type === 'pointerup' &&
+        Math.abs(e.clientY - g.y0) < HYST &&
+        Math.abs(e.clientX - g.x0) < HYST
+      ) {
+        onRowClick?.();
       }
       return;
     }
@@ -369,7 +377,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
     heading.current = D;
     x.set(s * D);
     setOpen(true);
-    setSay(`${n} aksi tersedia`);
+    setSay(`${n} actions available`);
   };
   const closeNow = () => {
     heading.current = 0;
@@ -475,7 +483,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
         </motion.div>
         <motion.div
           ref={surface}
-          className={`relative z-[1] touch-pan-y [background:var(--sr-row)] [color:var(--sr-text)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)_and_(pointer:fine)]:cursor-grab [@media(hover:hover)_and_(pointer:fine)]:group-data-[dragging]:cursor-grabbing [@media(pointer:coarse)]:select-none group-data-[dragging]:select-none group-data-[dragging]:[&_*]:select-none ${surfaceClassName}`.trim()}
+          className={`relative z-[1] touch-pan-y [background:var(--sr-row)] [color:var(--sr-text)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${onRowClick ? 'cursor-pointer' : '[@media(hover:hover)_and_(pointer:fine)]:cursor-grab'} [@media(hover:hover)_and_(pointer:fine)]:group-data-[dragging]:cursor-grabbing [@media(pointer:coarse)]:select-none group-data-[dragging]:select-none group-data-[dragging]:[&_*]:select-none ${surfaceClassName}`.trim()}
           style={{ transform: surfaceXf }}
           onPointerDown={down}
         >

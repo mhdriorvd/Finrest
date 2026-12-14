@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatIDR,
@@ -38,6 +38,23 @@ interface BudgetResponse {
   warningCount: number;
   overbudgetCount: number;
   items: BudgetItem[];
+}
+
+const SEGMENT_COLORS = [
+  "#023E8A",
+  "#0077B6",
+  "#0096C7",
+  "#48CAE4",
+  "#F59E0B",
+  "#C81E1E",
+];
+
+function getRemainingDaysInMonth(ym: string): number | null {
+  const currentYm = getCurrentMonthISO();
+  if (ym !== currentYm) return null;
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return Math.max(1, daysInMonth - now.getDate() + 1);
 }
 
 export default function BudgetsPage() {
@@ -131,14 +148,39 @@ export default function BudgetsPage() {
     data && data.totalLimit > 0
       ? Math.min(100, Math.round((data.totalSpent / data.totalLimit) * 100))
       : 0;
+  const totalRemaining = data ? data.totalLimit - data.totalSpent : 0;
+  const remainingDays = useMemo(() => getRemainingDaysInMonth(month), [month]);
+  const dailyAllowance =
+    remainingDays && totalRemaining > 0 ? Math.floor(totalRemaining / remainingDays) : null;
+
+  const segmentedBar = useMemo(() => {
+    if (!data || data.items.length === 0) return [];
+    const denom = Math.max(data.totalLimit, data.totalSpent, 1);
+    const active = [...data.items]
+      .filter((i) => i.spentAmount > 0)
+      .sort((a, b) => b.spentAmount - a.spentAmount);
+    return active.slice(0, 6).map((item, idx) => ({
+      id: item.id,
+      name: item.categoryName,
+      amount: item.spentAmount,
+      widthPct: Math.max(2, (item.spentAmount / denom) * 100),
+      color:
+        item.status === "overbudget"
+          ? "#C81E1E"
+          : item.status === "warning"
+            ? "#D97706"
+            : SEGMENT_COLORS[idx % 4],
+    }));
+  }, [data]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Compact Neo-Bank Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Monthly Budgets</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Set spending limits per category. Alerts appear at 80% and 100% of each limit.
+          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Monthly Budgets</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+            Category spending caps with alerts at 80% and 100%.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -147,13 +189,21 @@ export default function BudgetsPage() {
             ariaLabel="Select budget month"
             value={month}
             onChange={setMonth}
-            className="w-[218px]"
+            className="w-[196px]"
           />
-          <button type="button" onClick={handleCopyPrev} className="btn-secondary rounded-full">
+          <button
+            type="button"
+            onClick={handleCopyPrev}
+            className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+          >
             Copy Last Month
           </button>
-          <button type="button" onClick={() => openAdd()} className="btn-primary rounded-full px-5">
-            <PlusIcon size={17} />
+          <button
+            type="button"
+            onClick={() => openAdd()}
+            className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+          >
+            <PlusIcon size={16} />
             <span>Set Limit</span>
           </button>
         </div>
@@ -162,55 +212,139 @@ export default function BudgetsPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-2xl p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-medium"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
         </div>
       )}
 
+      {/* Clean Data-First Summary Bento Card with Segmented Allocation Bar + Daily Allowance */}
       {data && (
-        <section className="hero-navy-card rounded-[26px] p-6 sm:p-7">
+        <section className="bento-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-white/85">
-                Total Budget · {formatMonthLabelID(month)}
+              <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                Spent in {formatMonthLabelID(month)}
               </p>
-              <p className="mt-1 text-3xl font-extrabold tabular-nums-idr">
-                <AnimatedIDR value={data.totalLimit} privacyMode={privacyMode} />
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="hero-glass-tile rounded-full px-3 py-1">
-                Spent: {formatIDR(data.totalSpent, privacyMode)} ({totalPct}%)
-              </span>
-              {data.warningCount > 0 && (
-                <span className="rounded-full bg-amber-300/25 px-3 py-1 text-amber-100">
-                  {data.warningCount} near limit
+              <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
+                <p
+                  className="text-2xl sm:text-[2rem] font-extrabold tracking-[-0.03em] leading-tight"
+                  style={{
+                    color:
+                      totalRemaining < 0 ? "var(--status-danger)" : "var(--text-primary)",
+                  }}
+                >
+                  <AnimatedIDR value={data.totalSpent} privacyMode={privacyMode} />
+                </p>
+                <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  / {formatIDR(data.totalLimit, privacyMode)}
                 </span>
+              </div>
+
+              {/* Smart Daily Allowance or Remaining Summary */}
+              {data.totalLimit > 0 && (
+                <p
+                  className="mt-1.5 text-xs font-medium tabular-nums-idr"
+                  style={{
+                    color:
+                      totalRemaining < 0 ? "var(--status-danger)" : "var(--text-secondary)",
+                  }}
+                >
+                  {totalRemaining < 0 ? (
+                    <>Over total budget by {formatIDR(Math.abs(totalRemaining), privacyMode)}</>
+                  ) : dailyAllowance !== null && remainingDays !== null ? (
+                    <>
+                      Safe to spend:{" "}
+                      <strong style={{ color: "var(--brand-accent)" }}>
+                        {formatIDR(dailyAllowance, privacyMode)} / day
+                      </strong>{" "}
+                      ({remainingDays} {remainingDays === 1 ? "day" : "days"} left)
+                    </>
+                  ) : (
+                    <>
+                      Remaining:{" "}
+                      <strong style={{ color: "var(--text-primary)" }}>
+                        {formatIDR(totalRemaining, privacyMode)}
+                      </strong>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusChip
+                tone={
+                  data.overbudgetCount > 0
+                    ? "danger"
+                    : data.warningCount > 0
+                      ? "warning"
+                      : "success"
+                }
+              >
+                {totalPct}% used
+              </StatusChip>
+              {data.warningCount > 0 && (
+                <StatusChip tone="warning">{data.warningCount} near limit</StatusChip>
               )}
               {data.overbudgetCount > 0 && (
-                <span className="rounded-full bg-red-300/25 px-3 py-1 text-red-100">
-                  {data.overbudgetCount} over limit
-                </span>
+                <StatusChip tone="danger">{data.overbudgetCount} over limit</StatusChip>
               )}
             </div>
           </div>
 
-          <div className="mt-4">
-            <GsapProgressBar
-              percent={totalPct}
-              barColor="#ffffff"
-              trackColor="rgba(255,255,255,0.22)"
-              heightClass="h-2.5"
-            />
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-white/85 tabular-nums-idr">
-            <span>Spent {formatIDR(data.totalSpent, privacyMode)}</span>
-            <span>
-              Left {formatIDR(Math.max(0, data.totalLimit - data.totalSpent), privacyMode)}
-            </span>
-          </div>
+          {/* iOS-Style Segmented Category Allocation Bar */}
+          {data.totalLimit > 0 && (
+            <div className="space-y-2.5 pt-1">
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full gap-0.5 p-0.5"
+                style={{ backgroundColor: "var(--bg-subtle)" }}
+                aria-hidden="true"
+              >
+                {segmentedBar.length > 0 ? (
+                  segmentedBar.map((seg, i) => (
+                    <span
+                      key={seg.id}
+                      className={`h-full transition-all duration-500 ${
+                        i === 0 ? "rounded-l-full" : ""
+                      } ${
+                        i === segmentedBar.length - 1 && totalPct >= 98 ? "rounded-r-full" : "rounded-[2px]"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, seg.widthPct)}%`,
+                        backgroundColor: seg.color,
+                      }}
+                    />
+                  ))
+                ) : (
+                  <span className="h-full w-0" />
+                )}
+              </div>
+
+              {segmentedBar.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] tabular-nums-idr">
+                  {segmentedBar.map((seg) => (
+                    <span
+                      key={seg.id}
+                      className="inline-flex items-center gap-1.5 font-medium"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{ backgroundColor: seg.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate max-w-[130px]">{seg.name}</span>
+                      <strong style={{ color: "var(--text-primary)" }}>
+                        {formatIDR(seg.amount, privacyMode)}
+                      </strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -226,92 +360,114 @@ export default function BudgetsPage() {
         />
       )}
 
+      {/* Crisp Neo-Bank Category Budget Grid */}
       {!loading && data && data.items.length > 0 && (
         <GsapRevealSection>
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {data.items.map((item) => {
-            const tone =
-              item.status === "overbudget"
-                ? "danger"
-                : item.status === "warning"
-                  ? "warning"
-                  : "success";
-            const statusText =
-              item.status === "overbudget"
-                ? `Over by ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`
-                : item.status === "warning"
-                  ? `Near limit (${item.usagePercent}%)`
-                  : `On track (${item.usagePercent}%)`;
-            const barColor =
-              item.status === "overbudget"
-                ? "var(--status-danger)"
-                : item.status === "warning"
-                  ? "var(--status-warning)"
-                  : "var(--brand-primary)";
+            {data.items.map((item) => {
+              const tone =
+                item.status === "overbudget"
+                  ? "danger"
+                  : item.status === "warning"
+                    ? "warning"
+                    : "success";
+              const statusText =
+                item.status === "overbudget"
+                  ? "Over limit"
+                  : item.status === "warning"
+                    ? `${item.usagePercent}%`
+                    : `${item.usagePercent}%`;
+              const barColor =
+                item.status === "overbudget"
+                  ? "var(--status-danger)"
+                  : item.status === "warning"
+                    ? "var(--status-warning)"
+                    : "var(--brand-accent)";
+              const itemDailyLeft =
+                remainingDays && item.remainingAmount > 0
+                  ? Math.floor(item.remainingAmount / remainingDays)
+                  : null;
 
-            return (
-              <article key={item.id} className="surface-card rounded-[22px] p-5 sm:p-6 space-y-4">
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <CategoryAvatar name={item.categoryName} size="sm" />
-                    <div className="min-w-0">
-                      <h2 className="text-base font-bold truncate">{item.categoryName}</h2>
-                      <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                        {item.isEssential ? "Essential expense" : "Discretionary expense"}
-                      </p>
+              return (
+                <article
+                  key={item.id}
+                  className="bento-card bento-card-interactive p-5 space-y-3.5"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryAvatar name={item.categoryName} size="sm" />
+                      <div className="min-w-0">
+                        <h2 className="text-[15px] font-bold truncate">{item.categoryName}</h2>
+                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                          {item.isEssential ? "Essential" : "Discretionary"}
+                        </p>
+                      </div>
+                    </div>
+                    <StatusChip tone={tone}>{statusText}</StatusChip>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2 tabular-nums-idr">
+                      <span className="text-base font-extrabold">
+                        {formatIDR(item.spentAmount, privacyMode)}
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        of {formatIDR(item.limitAmount, privacyMode)}
+                      </span>
+                    </div>
+                    <GsapProgressBar
+                      percent={item.usagePercent}
+                      barColor={barColor}
+                      heightClass="h-2"
+                    />
+                  </div>
+
+                  <div
+                    className="pt-3 flex items-center justify-between gap-2"
+                    style={{ borderTop: "1px solid var(--border-subtle)" }}
+                  >
+                    <span
+                      className="text-xs font-medium tabular-nums-idr"
+                      style={{
+                        color:
+                          item.remainingAmount < 0
+                            ? "var(--status-danger)"
+                            : "var(--text-secondary)",
+                      }}
+                    >
+                      {item.remainingAmount < 0
+                        ? `Over by ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`
+                        : itemDailyLeft !== null
+                          ? `${formatIDR(item.remainingAmount, privacyMode)} left · ${formatIDR(itemDailyLeft, privacyMode)}/day`
+                          : `${formatIDR(item.remainingAmount, privacyMode)} left`}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openAdd(item)}
+                        aria-label={`Edit budget limit for ${item.categoryName}`}
+                        title="Edit budget limit"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        <EditIcon size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        aria-label={`Delete budget for ${item.categoryName}`}
+                        title="Delete budget"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
+                        style={{ color: "var(--status-danger)" }}
+                      >
+                        <TrashIcon size={15} />
+                      </button>
                     </div>
                   </div>
-                  <StatusChip tone={tone}>{statusText}</StatusChip>
-                </div>
-
-                <div>
-                  <GsapProgressBar percent={item.usagePercent} barColor={barColor} heightClass="h-2.5" />
-                  <div className="mt-2.5 flex justify-between text-xs sm:text-sm tabular-nums-idr">
-                    <span style={{ color: "var(--text-secondary)" }}>
-                      Spent:{" "}
-                      <strong style={{ color: "var(--text-primary)" }}>
-                        {formatIDR(item.spentAmount, privacyMode)}
-                      </strong>
-                    </span>
-                    <span style={{ color: "var(--text-secondary)" }}>
-                      Limit:{" "}
-                      <strong style={{ color: "var(--text-primary)" }}>
-                        {formatIDR(item.limitAmount, privacyMode)}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-xs font-medium tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
-                    {item.remainingAmount >= 0
-                      ? `${formatIDR(item.remainingAmount, privacyMode)} left`
-                      : `Over by ${formatIDR(Math.abs(item.remainingAmount), privacyMode)}`}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openAdd(item)}
-                      aria-label={`Edit budget limit for ${item.categoryName}`}
-                      title="Edit budget limit"
-                      className="btn-icon"
-                    >
-                      <EditIcon size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                      aria-label={`Delete budget for ${item.categoryName}`}
-                      title="Delete budget"
-                      className="btn-icon-danger"
-                    >
-                      <TrashIcon size={16} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
           </section>
         </GsapRevealSection>
       )}
@@ -347,17 +503,16 @@ export default function BudgetsPage() {
               placeholder="2.000.000"
               value={limitAmount}
               onChange={setLimitAmount}
-              quickAmounts={[500_000, 1_000_000, 2_000_000]}
             />
           </div>
           <div
             className="flex justify-end gap-2 pt-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary rounded-full px-5">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={saving} className="btn-primary px-5">
               {saving ? "Saving..." : "Save limit"}
             </button>
           </div>

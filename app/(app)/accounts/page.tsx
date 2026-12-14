@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import { getTodayISO } from "@/src/lib/format/currency";
 import type { AccountRecord, AccountRole } from "@/src/modules/accounts/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
-import { GlareHover } from "@/src/components/reactbits";
 import { AtmBankCard } from "@/src/components/ui/AtmBankCard";
 import { ArchiveIcon, EditIcon, PlusIcon, TransferIcon } from "@/src/components/ui/Icons";
 import { BANK_CATALOG, BankLogoMark, type BankCatalogEntry } from "@/src/components/ui/BankLogos";
@@ -41,7 +40,24 @@ const BANK_GROUP_LABELS = [
   { key: "ewallet" as const, label: "E-Wallets & QRIS" },
 ];
 
-const TRANSFER_PRESETS = [100_000, 250_000, 500_000, 1_000_000];
+const SEGMENT_PALETTE = [
+  "#023E8A",
+  "#0077B6",
+  "#0096C7",
+  "#48CAE4",
+  "#90E0EF",
+  "#64748B",
+];
+
+function MoreHorizontalIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}
 
 export default function AccountsPage() {
   const { privacyMode } = useAppPreferences();
@@ -49,6 +65,8 @@ export default function AccountsPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AccountRecord | null>(null);
@@ -92,8 +110,46 @@ export default function AccountsPage() {
     void loadAccounts();
   }, [loadAccounts]);
 
-  const activeAccounts = accounts.filter((a) => !a.isArchived);
-  const totalBalance = activeAccounts.reduce((s, a) => s + a.currentBalance, 0);
+  useEffect(() => {
+    if (!openMenuId) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpenMenuId(null);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenuId]);
+
+  const activeAccounts = useMemo(() => accounts.filter((a) => !a.isArchived), [accounts]);
+  const totalBalance = useMemo(
+    () => activeAccounts.reduce((s, a) => s + a.currentBalance, 0),
+    [activeAccounts]
+  );
+
+  const distributionSegments = useMemo(() => {
+    const positive = activeAccounts
+      .filter((a) => a.currentBalance > 0)
+      .sort((a, b) => b.currentBalance - a.currentBalance);
+    const sum = positive.reduce((s, a) => s + a.currentBalance, 0);
+    if (sum <= 0 || positive.length === 0) return [];
+    return positive.slice(0, 6).map((acc, idx) => ({
+      id: acc.id,
+      label: acc.name,
+      bankName: acc.bankName,
+      sharePct: Math.max(2, Math.round((acc.currentBalance / sum) * 100)),
+      color: SEGMENT_PALETTE[idx % SEGMENT_PALETTE.length],
+    }));
+  }, [activeAccounts]);
 
   function openCreate() {
     setEditing(null);
@@ -118,6 +174,7 @@ export default function AccountsPage() {
   }
 
   function openEdit(acc: AccountRecord) {
+    setOpenMenuId(null);
     setEditing(acc);
     setName(acc.name);
     setBankName(acc.bankName);
@@ -130,9 +187,13 @@ export default function AccountsPage() {
     setFormOpen(true);
   }
 
-  function openTransfer() {
-    setFromId(activeAccounts[0]?.id ?? "");
-    setToId(activeAccounts[1]?.id ?? "");
+  function openTransfer(sourceId?: string) {
+    setOpenMenuId(null);
+    const chosenFrom = sourceId ?? activeAccounts[0]?.id ?? "";
+    const chosenTo =
+      activeAccounts.find((a) => a.id !== chosenFrom)?.id ?? activeAccounts[1]?.id ?? "";
+    setFromId(chosenFrom);
+    setToId(chosenTo);
     setTfAmount("");
     setTfFee("0");
     setTfDate(getTodayISO());
@@ -176,6 +237,7 @@ export default function AccountsPage() {
   }
 
   async function handleArchiveToggle(acc: AccountRecord) {
+    setOpenMenuId(null);
     setError(null);
     try {
       await apiRequest(`/api/accounts/${acc.id}`, {
@@ -214,48 +276,66 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Compact Neo-Bank Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Cards &amp; Accounts</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Keep every bank account, e-wallet, and dedicated savings account ready to copy when you transfer.
+          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Cards &amp; Accounts</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+            Copy account numbers directly from any card or move funds between accounts.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {activeAccounts.length >= 2 && (
-            <button type="button" onClick={openTransfer} className="btn-secondary rounded-full">
-              <TransferIcon size={17} />
-              <span>Transfer Funds</span>
+            <button
+              type="button"
+              onClick={() => openTransfer()}
+              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+            >
+              <TransferIcon size={16} />
+              <span>Transfer</span>
             </button>
           )}
-          <button type="button" onClick={openCreate} className="btn-primary rounded-full px-5">
-            <PlusIcon size={17} />
+          <button
+            type="button"
+            onClick={openCreate}
+            className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+          >
+            <PlusIcon size={16} />
             <span>Add Account</span>
           </button>
         </div>
       </div>
 
-      <GlareHover
-        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
-        glareColor="#90e0ef"
-        glareOpacity={0.2}
-        variant="sheen"
-        mode="hover"
-        transitionDuration={750}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      {/* Clean Data-First Balance Header (replaces heavy blue banner so ATM cards stand out) */}
+      <section className="bento-card p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white/85">Active Account Balance</p>
-            <p className="mt-1 text-3xl sm:text-4xl font-extrabold tabular-nums-idr tracking-tight">
+            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              Active Account Balance
+            </p>
+            <p className="mt-1 text-3xl sm:text-[2.1rem] font-extrabold tracking-[-0.03em] tabular-nums-idr leading-tight">
               <AnimatedIDR value={totalBalance} privacyMode={privacyMode} />
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hero-glass-tile rounded-full px-3 py-1 text-xs font-semibold text-white">
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                color: "var(--text-secondary)",
+              }}
+            >
               {activeAccounts.length} active {activeAccounts.length === 1 ? "account" : "accounts"}
             </span>
-            <div className="hero-glass-tile inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white">
+            <div
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
               <label htmlFor="show-archived-accounts" className="cursor-pointer select-none">
                 Show archived
               </label>
@@ -269,7 +349,45 @@ export default function AccountsPage() {
             </div>
           </div>
         </div>
-      </GlareHover>
+
+        {/* Balance Share Distribution Bar across active accounts */}
+        {distributionSegments.length >= 2 && (
+          <div className="space-y-2 pt-1">
+            <div
+              className="flex h-2 w-full overflow-hidden rounded-full gap-0.5"
+              style={{ backgroundColor: "var(--bg-subtle)" }}
+              aria-hidden="true"
+            >
+              {distributionSegments.map((seg, i) => (
+                <span
+                  key={seg.id}
+                  className={`h-full transition-all duration-500 ${
+                    i === 0 ? "rounded-l-full" : ""
+                  } ${i === distributionSegments.length - 1 ? "rounded-r-full" : ""}`}
+                  style={{ width: `${seg.sharePct}%`, backgroundColor: seg.color }}
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] tabular-nums-idr">
+              {distributionSegments.slice(0, 4).map((seg) => (
+                <span
+                  key={seg.id}
+                  className="inline-flex items-center gap-1.5 font-medium"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: seg.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate max-w-[120px]">{seg.label}</span>
+                  <strong style={{ color: "var(--text-primary)" }}>{seg.sharePct}%</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       {error && <ErrorPanel message={error} onRetry={loadAccounts} />}
       {loading && <LoadingPanel label="Loading your accounts..." />}
@@ -283,54 +401,106 @@ export default function AccountsPage() {
         />
       )}
 
+      {/* Clean Virtual ATM Cards Grid with Single Overflow Menu */}
       {!loading && accounts.length > 0 && (
         <GsapRevealSection>
           <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {accounts.map((acc) => (
-            <AtmBankCard
-              key={acc.id}
-              variant="compact"
-              title={acc.name}
-              subtitle={`${acc.bankName}${acc.accountHolder ? ` · ${acc.accountHolder}` : ""}`}
-              bankName={acc.bankName}
-              accountNumber={acc.accountNumber}
-              holderName={acc.accountHolder || acc.bankName}
-              balance={acc.currentBalance}
-              badge={acc.isArchived ? "Archived" : ROLE_LABELS[acc.role]}
-              isArchived={acc.isArchived}
-              privacyMode={privacyMode}
-              topRightExtra={
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(acc)}
-                    aria-label={`Edit account ${acc.name}`}
-                    title="Edit account"
-                    className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
-                  >
-                    <EditIcon size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleArchiveToggle(acc)}
-                    aria-label={`${acc.isArchived ? "Unarchive" : "Archive"} account ${acc.name}`}
-                    title={acc.isArchived ? "Unarchive account" : "Archive account"}
-                    className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
-                  >
-                    <ArchiveIcon size={14} />
-                  </button>
+            {accounts.map((acc) => {
+              const menuOpen = openMenuId === acc.id;
+              return (
+                <div
+                  key={acc.id}
+                  ref={menuOpen ? menuContainerRef : undefined}
+                  className="relative"
+                >
+                  <AtmBankCard
+                    variant="compact"
+                    title={acc.name}
+                    subtitle={
+                      acc.linkedSavingsGoalName
+                        ? `${acc.bankName} · Goal: ${acc.linkedSavingsGoalName}`
+                        : `${acc.bankName}${acc.accountHolder ? ` · ${acc.accountHolder}` : ""}`
+                    }
+                    bankName={acc.bankName}
+                    accountNumber={acc.accountNumber}
+                    holderName={acc.accountHolder || acc.bankName}
+                    balance={acc.currentBalance}
+                    badge={acc.isArchived ? "Archived" : ROLE_LABELS[acc.role]}
+                    isArchived={acc.isArchived}
+                    privacyMode={privacyMode}
+                    topRightExtra={
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuId(menuOpen ? null : acc.id)}
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        aria-label={`Account actions for ${acc.name}`}
+                        title="Account actions"
+                        className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
+                      >
+                        <MoreHorizontalIcon size={16} />
+                      </button>
+                    }
+                  />
+
+                  {/* Overflow Action Menu Popover (outside GlareHover so never clipped) */}
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      aria-label={`Actions for ${acc.name}`}
+                      className="absolute right-4 top-14 z-30 w-48 rounded-[14px] p-1.5"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        border: "1px solid var(--border-control)",
+                        boxShadow: "var(--shadow-popover)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openEdit(acc)}
+                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        <EditIcon size={14} style={{ color: "var(--text-secondary)" }} />
+                        <span>Edit account</span>
+                      </button>
+
+                      {!acc.isArchived && activeAccounts.length >= 2 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openTransfer(acc.id)}
+                          className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          <TransferIcon size={14} style={{ color: "var(--text-secondary)" }} />
+                          <span>Transfer from here</span>
+                        </button>
+                      )}
+
+                      <div
+                        className="my-1 h-px mx-2"
+                        style={{ backgroundColor: "var(--border-subtle)" }}
+                        role="separator"
+                      />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleArchiveToggle(acc)}
+                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        <ArchiveIcon size={14} />
+                        <span>{acc.isArchived ? "Unarchive account" : "Archive account"}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-              }
-              footerExtra={
-                acc.linkedSavingsGoalName ? (
-                  <p className="text-[11px] font-semibold text-white/90 pt-1">
-                    Linked goal: {acc.linkedSavingsGoalName}
-                  </p>
-                ) : undefined
-              }
-            />
-          ))}
-        </section>
+              );
+            })}
+          </section>
         </GsapRevealSection>
       )}
 
@@ -343,7 +513,7 @@ export default function AccountsPage() {
         {formError && (
           <div
             role="alert"
-            className="mb-4 rounded-lg p-3 text-sm"
+            className="mb-4 rounded-[12px] p-3 text-sm"
             style={{ backgroundColor: "var(--status-danger-bg)", color: "var(--status-danger)" }}
           >
             {formError}
@@ -351,7 +521,7 @@ export default function AccountsPage() {
         )}
         <form onSubmit={handleSaveAccount} className="space-y-4">
           <div>
-            <label htmlFor="acc-name" className="block text-sm font-semibold mb-1">
+            <label htmlFor="acc-name" className="field-label">
               Account label
             </label>
             <input
@@ -403,7 +573,7 @@ export default function AccountsPage() {
                     key={entry.id}
                     type="button"
                     onClick={() => handleSelectBankPreset(entry)}
-                    className="flex flex-col items-center gap-1 rounded-[14px] p-2 text-center transition-colors"
+                    className="flex flex-col items-center gap-1 rounded-[12px] p-2 text-center transition-colors"
                     style={{
                       backgroundColor: selected ? "var(--brand-tint)" : "var(--bg-subtle)",
                       outline: selected ? "2px solid var(--brand-primary)" : "none",
@@ -513,11 +683,14 @@ export default function AccountsPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full">
+          <div
+            className="flex justify-end gap-2 pt-3"
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
+          >
+            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={saving} className="btn-primary px-5">
               {saving ? "Saving..." : editing ? "Save changes" : "Save account"}
             </button>
           </div>
@@ -533,7 +706,7 @@ export default function AccountsPage() {
         {tfError && (
           <div
             role="alert"
-            className="mb-4 rounded-lg p-3 text-sm"
+            className="mb-4 rounded-[12px] p-3 text-sm"
             style={{ backgroundColor: "var(--status-danger-bg)", color: "var(--status-danger)" }}
           >
             {tfError}
@@ -546,7 +719,7 @@ export default function AccountsPage() {
             if (!fromAcc && !toAcc) return null;
             return (
               <div
-                className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
+                className="flex items-center justify-between gap-2 rounded-[12px] px-3.5 py-2.5 text-xs font-semibold"
                 style={{ backgroundColor: "var(--bg-subtle)" }}
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
@@ -554,7 +727,7 @@ export default function AccountsPage() {
                   <span className="truncate">{fromAcc?.name ?? "Source"}</span>
                 </span>
                 <span style={{ color: "var(--text-secondary)" }} aria-hidden="true">
-                  -&gt;
+                  →
                 </span>
                 <span className="inline-flex items-center gap-2 min-w-0">
                   {toAcc && <BankLogoMark bankName={toAcc.bankName} size="xs" />}
@@ -603,7 +776,6 @@ export default function AccountsPage() {
               placeholder="500.000"
               value={tfAmount}
               onChange={setTfAmount}
-              quickAmounts={TRANSFER_PRESETS}
             />
           </div>
 
@@ -646,11 +818,14 @@ export default function AccountsPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setTransferOpen(false)} className="btn-secondary rounded-full">
+          <div
+            className="flex justify-end gap-2 pt-3"
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
+          >
+            <button type="button" onClick={() => setTransferOpen(false)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={tfSaving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={tfSaving} className="btn-primary px-5">
               {tfSaving ? "Recording..." : "Record transfer"}
             </button>
           </div>

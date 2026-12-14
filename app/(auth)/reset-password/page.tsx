@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
       </header>
 
       <main id="main-content" className="max-w-md w-full mx-auto my-8 space-y-5">
-        <PageTransition className="surface-card rounded-[26px] p-7 sm:p-9">
+        <PageTransition className="bento-card p-6 sm:p-8">
           <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>
             Reset password
           </h1>
@@ -126,7 +126,7 @@ export default function ResetPasswordPage() {
                 className="control-input"
               />
             </div>
-            <button type="submit" disabled={loading} className="btn-secondary w-full rounded-full">
+            <button type="submit" disabled={loading} className="btn-secondary w-full">
               Generate reset token
             </button>
           </form>
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
                 onChange={setNewPassword}
               />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full rounded-full">
+            <button type="submit" disabled={loading} className="btn-primary w-full">
               Save new password
             </button>
           </form>

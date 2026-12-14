@@ -14,6 +14,7 @@ export const users = sqliteTable("users", {
   passwordHash: text("password_hash").notNull(),
   passwordSalt: text("password_salt").notNull(),
   displayName: text("display_name").notNull(),
+  avatarUrl: text("avatar_url"),
   paydayDate: integer("payday_date").notNull().default(25),
   dependentStatus: text("dependent_status").notNull().default("single_no_dependents"),
   emergencyMonthsTarget: integer("emergency_months_target").notNull().default(6),

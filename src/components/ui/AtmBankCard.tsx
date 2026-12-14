@@ -71,6 +71,14 @@ const BANK_CARD_THEMES: Array<{ match: RegExp; theme: AtmCardTheme }> = [
     },
   },
   {
+    match: /jenius|btpn|smbc/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #003F66 0%, #0077A8 54%, #00A8E8 100%)",
+      glareColor: "#90E0EF",
+      accentDot: "#48CAE4",
+    },
+  },
+  {
     match: /\bbsi\b|syariah/i,
     theme: {
       gradient: "linear-gradient(135deg, #063732 0%, #0B5E54 55%, #0F8A7B 100%)",
@@ -227,9 +235,15 @@ export function AtmBankCard({
     }
   }
 
+  const sizeClasses = isMaster
+    ? "min-h-[268px] sm:min-h-[284px] p-6 sm:p-7"
+    : isHero
+      ? "h-[216px] sm:h-[224px] p-5 sm:p-6"
+      : "h-[216px] sm:h-[224px] p-5";
+
   return (
     <GlareHover
-      className={`rounded-[24px] text-white border border-white/12 ${isHero ? "p-6 sm:p-7" : "p-5"} ${className}`}
+      className={`w-full rounded-[24px] text-white border border-white/12 ${sizeClasses} ${className}`}
       glareColor={cardTheme.glareColor}
       glareOpacity={0.2}
       variant="sheen"
@@ -256,7 +270,7 @@ export function AtmBankCard({
         <circle cx="60" cy="230" r="110" fill={cardTheme.accentDot} fillOpacity="0.28" />
       </svg>
 
-      <div className="relative z-10 flex h-full flex-col justify-between gap-5">
+      <div className={`relative z-10 flex h-full flex-col justify-between ${isMaster ? "gap-5" : "gap-3"}`}>
         {/* Card Header: Bank Brand + Chip + Contactless / Controls */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -331,9 +345,9 @@ export function AtmBankCard({
         </div>
 
         {/* Bottom: Card/Account Number + Copy + Holder/Network */}
-        <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-mono-account text-xs sm:text-[13px] font-medium tracking-[0.12em] text-white/90 truncate">
+        <div className="pt-3 border-t border-white/12 flex flex-nowrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono-account text-[11.5px] sm:text-xs font-medium tracking-[0.09em] text-white/90 truncate">
               {accountNumber
                 ? formatGroupedAccountNumber(accountNumber, privacyMode)
                 : isMaster
@@ -345,7 +359,7 @@ export function AtmBankCard({
                 type="button"
                 onClick={handleCopy}
                 aria-label={`Copy account number for ${title}`}
-                className="inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
               >
                 {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                 <span>{copied ? "Copied" : "Copy"}</span>
@@ -353,9 +367,9 @@ export function AtmBankCard({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {holderName && (
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/70 truncate max-w-[130px]">
+              <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider text-white/70 truncate max-w-[96px]">
                 {holderName}
               </span>
             )}

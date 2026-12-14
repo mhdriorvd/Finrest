@@ -1,44 +1,144 @@
-# DESIGN.md: Finrest v2 — Modern Clean Fintech (Ocean Blue)
+# DESIGN.md: Finrest v3 — Hybrid Bento x Neo-Bank (Ocean Blue)
 
-## 1. Identitas & Arah Visual
-Finrest v2 menggunakan arah **Modern Clean Fintech** berbasis palet **Ocean Blue** — memadukan tiga warna utama **`#023E8A`** (Deep Ocean Blue), **`#0096C7`** (Vibrant Cerulean), dan **`#90E0EF`** (Aqua Sky) di atas kanvas netral super bersih (`#F4F8FB` Light / `#050D1A` Dark), panel ringkasan **Soft Aqua-Ice** (`#E4F5FB` / `#0D1E38`), serta **Kartu ATM / Debit Virtual** sebagai pusat interaksi utama di Beranda dan halaman Kartu & Rekening.
+## 1. Visual Direction (Option C: Hybrid)
 
-- **Identitas Ocean Blue Terpadu:** Seluruh CTA utama, gradien kartu hero & master ATM, indikator arus kas positif, grafik pemasukan, efek `BorderGlow` & `SpotlightCard`, hingga status pencapaian menggunakan harmoni `#023E8A` → `#0096C7` → `#90E0EF` dengan kontras WCAG AA/AAA di Light maupun Dark Mode.
-- **Autentikasi Day/Night Editorial (`AuthScenePanel`):** Halaman Login & Register menampilkan ilustrasi lanskap vektor bernuansa Ocean Blue yang berubah otomatis antara **Mode Siang (Aqua Sunrise)** dan **Mode Malam (Deep Ocean Starry Night)** lengkap dengan toggle `SquishSwitch`, `SoftAurora`, dan kartu preview Finrest.
-- **Kartu ATM Virtual (`AtmBankCard`):** Menampilkan EMV chip metalik SVG, ikon contactless, efek `GlareHover` (`#90E0EF`), saldo `AnimatedIDR` (dengan `DecryptedText` saat Mode Privasi di-toggle), nomor rekening 4-digit terkelompok dengan salin 1-klik, dan palet warna sesuai merek bank (BCA, Mandiri, BNI, BRI, Bank Jago, SeaBank, Blu, BSI, GoPay, OVO, DANA, CIMB) dengan Master Card Finrest bergradien `#023E8A → #0068A8 → #0096C7`.
+Finrest v3 combines two complementary fintech surface modes on a single **Ocean Blue** (`#023E8A`, `#0096C7`, `#90E0EF`) design language:
 
-## 2. Palet Warna (WCAG AA/AAA)
+- **Bento Showcase Mode (`Dashboard`, `Analytics`)**
+  Asymmetric Bento grid cards, interactive virtual ATM card hero, oversized tabular numbers, center-KPI donut charts, and live segmented proportion bars. Zero nested card-in-card clutter.
+- **Neo-Bank Minimalist Mode (`Cashflow`, `Accounts`, `Budgets`, `Debts`, `Savings`, `Payday`, `Recurring`, `Reports`, `Settings`)**
+  Data-first canvas with hairline 1px borders, clean total balance headers directly on the canvas (no repetitive full-width blue hero banners), single-row compact filter toolbars, unified daily ledgers with daily subtotals, and grouped iOS/Linear-style settings rows.
 
-### Light Mode (Ocean Blue Clean)
-| Token | Nilai | Peran |
+### Core Modernization Rules
+1. **No Blue Banner Repetition:** Full-width `.hero-navy-card` banners are retired from secondary pages (`Accounts`, `Budgets`, `Debts`, `Savings`, `Analytics`). Rich Ocean Blue gradients are reserved for `AtmBankCard`, the primary `+` FAB, and focused brand moments.
+2. **No Card-in-Card Nesting:** Every metric group sits directly on one clean surface separated by whitespace or 1px hairline dividers, never white cards inside a tinted card inside another glow card.
+3. **Crisp Geometry over Pill-Everything:** Standard cards use `20px` radius, hero ATM cards and sheets use `24px`, buttons and inputs use `12px`. Full pills (`9999px`) are reserved strictly for status chips, segmented switchers, filter pills, avatars, and the mobile `+` CTA.
+4. **Effect Restraint:** Keep `GlareHover` strictly on physical-style `AtmBankCard`, `AnimatedIDR` on primary balances, and `GsapHealthRing` / `GsapProgressBar` / `MotionTabPill` for meaningful data feedback. Retire `SpotlightCard` and `BorderGlow` from everyday content cards.
+5. **Dual-Theme Parity:** Every surface, hairline border, text tone, and focus indicator is verified for WCAG AA (>= 4.5:1 normal text, >= 3:1 non-text UI) in both Light and Dark themes.
+
+---
+
+## 2. Color System (WCAG AA Verified)
+
+### Light Mode — Crisp Neo-Bank Porcelain
+| Token | Value | Role & Contrast Note |
 |---|---|---|
-| `--bg-canvas` | `#F4F8FB` | Kanvas cool sky-tinted off-white bersih |
-| `--bg-surface` | `#FFFFFF` | Kartu, sidebar, modal, dan mobile pill dock |
-| `--bg-overview-tint` | `#E4F5FB` | Panel Ringkasan Keuangan (*soft aqua-ice*) |
-| `--bg-subtle` | `#ECF4FA` | Latar tonal input & tombol sekunder |
-| `--border-subtle` | `#D7E7F3` | Hairline border 1px presisi |
-| `--text-primary` | `#031936` | Judul & nominal utama |
-| `--text-secondary` | `#4E6785` | Metadata & label |
-| `--brand-primary` | `#023E8A` | Deep Ocean Blue — CTA primer & tab aktif |
-| `--brand-accent` | `#0096C7` | Vibrant Cerulean — link, progres, grafik, highlight |
-| `--brand-sky` | `#90E0EF` | Aqua Sky — kilau kartu, aurora, border glow |
-| `--status-success` | `#0077B6` | Sinyal positif / pemasukan / target tercapai |
+| `--bg-canvas` | `#F6F9FC` | Cool neutral app canvas |
+| `--bg-surface` | `#FFFFFF` | Primary cards, sidebar, topbar, modals |
+| `--bg-surface-strong` | `#FFFFFF` | Popovers, sheets, elevated drawers |
+| `--bg-subtle` | `#EEF4F9` | Secondary controls, subtle group surfaces, progress tracks |
+| `--bg-subtle-hover` | `#E3EDF5` | Subtle hover state |
+| `--bg-overview-tint` | `#EAF5FB` | Soft aqua-tinted accent cell (flat, no nested border cards) |
+| `--border-subtle` | `#E2ECF4` | Crisp 1px hairline card and row dividers |
+| `--border-control` | `#CDDCE9` | Inputs and interactive control edges |
+| `--text-primary` | `#041B36` | Primary text & KPI numerals (17.56:1 on `#FFFFFF`) |
+| `--text-secondary` | `#4A6582` | Labels, metadata, timestamps (5.92:1 on `#FFFFFF`) |
+| `--text-tertiary` | `#647D99` | Subtle captions / placeholders |
+| `--brand-primary` | `#023E8A` | Deep Ocean Blue: primary CTAs, active tabs (10.20:1 with `#FFFFFF`) |
+| `--brand-hover` | `#005A9C` | Primary CTA hover |
+| `--brand-accent` | `#006BA6` | Cerulean AA text accent, links, active nav (5.75:1 on `#FFFFFF`) |
+| `--brand-sky` | `#90E0EF` | Aqua Sky: card glare, chart highlights, micro-accents |
+| `--brand-tint` | `#E5F5FC` | Selected state tint |
+| `--status-success` | `#006BA6` | Positive cashflow / income / on-track (5.75:1 on `#FFFFFF`) |
+| `--status-danger` | `#C81E1E` | Expenses / overbudget / overdue (5.83:1 on `#FFFFFF`, 5.24:1 on `#FEF2F2`) |
+| `--status-warning` | `#B45309` | Near limit / caution (4.84:1 on `#FFFBEB`) |
 
-### Dark Mode (Deep Ocean Obsidian)
-| Token | Nilai | Peran |
+### Dark Mode — Deep Ocean Obsidian
+| Token | Value | Role & Contrast Note |
 |---|---|---|
-| `--bg-canvas` | `#050D1A` | Kanvas gelap deep ocean obsidian |
-| `--bg-surface` | `#0B172A` | Permukaan kartu & panel |
-| `--bg-overview-tint` | `#0D1E38` | Panel Ringkasan Keuangan gelap |
-| `--bg-sidebar` | `#071121` | Sidebar kiri desktop |
-| `--text-primary` | `#EEF7FC` | Teks & nominal utama |
-| `--text-secondary` | `#8EB4CE` | Label & metadata |
-| `--brand-primary` | `#0077B6` | CTA primer & indikator aktif |
-| `--brand-accent` | `#90E0EF` | Aqua Sky — highlight, link, dan status positif |
-| `--brand-sky` | `#90E0EF` | Aqua Sky — kilau & efek glow |
-| `--status-success` | `#90E0EF` | Sinyal positif / pemasukan / target tercapai |
+| `--bg-canvas` | `#060D19` | Deep ocean slate canvas |
+| `--bg-surface` | `#0C1628` | Primary Bento tiles and cards |
+| `--bg-surface-strong` | `#101E36` | Popovers, sheets, modals |
+| `--bg-subtle` | `#13223D` | Tonal buttons, input surfaces, progress tracks |
+| `--bg-subtle-hover` | `#1A2E50` | Subtle hover state |
+| `--bg-overview-tint` | `#0E1F3A` | Soft dark ocean accent tile |
+| `--border-subtle` | `rgba(144, 224, 239, 0.12)` | Hairline borders visible without harsh glare |
+| `--border-control` | `rgba(144, 224, 239, 0.20)` | Interactive control borders |
+| `--text-primary` | `#F0F8FF` | Primary text & KPI numerals (16.53:1 on `#0C1628`) |
+| `--text-secondary` | `#90B4CE` | Secondary labels (8.18:1 on `#0C1628`) |
+| `--brand-primary` | `#0077B6` | Primary CTA surface (4.87:1 with `#FFFFFF`) |
+| `--brand-accent` | `#90E0EF` | Aqua Sky links, active nav, positive status (12.04:1 on `#0C1628`) |
+| `--status-danger` | `#F87171` | Expenses / alerts (6.49:1 on `#0C1628`) |
+| `--status-warning` | `#FBBF24` | Near limit / caution (10.75:1 on `#0C1628`) |
 
-## 3. Tata Letak Responsif
-- **Desktop (`>= 1024px`):** Slim Left Sidebar (`248px`) dengan tombol gradien `+ Catat Transaksi` (`#023E8A → #0096C7`), navigasi tanpa background hover (hanya warna ikon & teks saat aktif), toggle `SquishSwitch` Privasi/Tema, dan Top Utility Bar minimalis.
-- **Mobile & Tablet (`< 1024px`):** Floating Pill Bottom Navigation (`MobileBottomNav`) dengan tombol `+` (`Catat Transaksi`) mencolok di posisi tengah bergradien `#023E8A → #0096C7` dan kilau `#90E0EF`, serta menu tanpa hover background (cukup border ikon & warna teks saat aktif).
-- **Beranda (`Dashboard`):** Sapaan personal (`Selamat pagi/siang/sore/malam`), Hero Kartu ATM interaktif dengan *card switcher*, panel Soft Aqua-Ice *Ringkasan Keuangan* 3-kolom + Skor Kesehatan (`BorderGlow`), kartu *Aksi Cepat*, galeri kartu ATM rekening, serta daftar Tabungan 1-ke-1 dan Cashflow Terbaru.
+---
+
+## 3. Typography & Scale
+
+- **UI & Display:** `Plus Jakarta Sans` (`400`, `500`, `600`, `700`, `800`)
+- **Account Numbers & Codes:** `IBM Plex Mono` (`500`, `600`)
+- **All Currency Values:** `font-variant-numeric: tabular-nums` (`.tabular-nums-idr`)
+
+| Role | Size | Weight | Tracking | Notes |
+|---|---|---|---|---|
+| Hero Balance | `32px - 40px` (`2rem - 2.5rem`) | `800` | `-0.03em` | Net worth, active balance header, sheet hero input |
+| Page Title (`H1`) | `22px - 24px` (`1.375rem - 1.5rem`) | `700` | `-0.025em` | Compact single line; keep subtitles brief or omit when clear |
+| Bento KPI Figure | `20px - 24px` (`1.25rem - 1.5rem`) | `800` | `-0.02em` | Never shrink below `18px` or truncate primary rupiah KPIs |
+| Section Title (`H2`) | `15px - 16px` (`0.9375rem - 1rem`) | `700` | `-0.015em` | Card headers and list headings |
+| Row Title / Body | `14px` (`0.875rem`) | `600` / `400` | `-0.005em` | Transaction titles, account labels, form inputs |
+| Metadata / Timestamp | `12px - 13px` | `500` | `0` | Dates, bank badges, helper text |
+| Micro Eyebrow | `11px` | `700` | `+0.06em` | Uppercase sidebar group headers and KPI labels |
+
+---
+
+## 4. Layout, Geometry & Interaction Tokens
+
+- **Spacing Rhythm:** Strict 4px/8px grid (`gap-2`, `gap-3`, `gap-4`, `gap-5`, `p-4`, `p-5`, `p-6`, `space-y-5`, `space-y-6`).
+- **Radius System:**
+  - `--radius-card`: `20px` (standard Bento tile / Neo-bank panel)
+  - `--radius-hero`: `24px` (ATM virtual card / modal sheet)
+  - `--radius-control`: `12px` (buttons, text inputs, selects, date pickers)
+  - `--radius-pill`: `9999px` (status chips, segmented controls, filter pills, avatars, mobile `+` FAB)
+- **Shadow Hierarchy:**
+  - Cards: ultra-subtle hairline lift (`0 1px 2px rgba(4, 27, 54, 0.04)`) — structure comes from contrast and border, not foggy drop shadows.
+  - Popovers / Modals / Mobile Dock: clean elevated shadow (`--shadow-popover`, `--shadow-modal`, `--shadow-dock`).
+- **Touch & Keyboard Standards:**
+  - Minimum interactive hit target: `44px` height on primary/mobile controls (`min-h-[44px]`).
+  - Every interactive element shows `cursor: pointer` when enabled, `cursor: not-allowed` when disabled, and a high-contrast `2px solid var(--brand-focus)` `:focus-visible` outline.
+  - All dialogs, sheets, drawers, and dropdowns close via `Escape`.
+  - Respect `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 5. Section Architecture Blueprint
+
+### Shell Navigation (`AppShell`, `MobileBottomNav`)
+- **Desktop Sidebar (`244px`):** Clean brand mark, crisp `rounded-[12px]` primary `+ Add Transaction` CTA, grouped navigation without noisy hover backgrounds (color + crisp left indicator bar on active item), and compact single-line user card + icon-only Dark Mode toggle docked at the bottom.
+- **Topbar (`60px`):** Flush-right layout; desktop shows current section title on the left (no static `"Shift + P privacy"` badge — shortcut lives in the privacy button tooltip); mobile shows hamburger + compact `F` emblem; right side holds Privacy Mode icon button + clean profile trigger (`Display Name | Avatar ▾`).
+- **Profile Popover (Modernized):** Compact neo-bank card (`256px`), clean header with avatar + name + email on subtle tinted surface (retiring the legacy corporate skyline banner), hairline divider, and clean action rows (`Settings`, `Log out`).
+- **Mobile Bottom Dock:** Sleek frosted translucent floating bar (`backdrop-blur-xl`), 4 crisp tabs (`Home`, `Cashflow`, `Payday`, `Cards`) with color-only active highlight, and a signature elevated Ocean Blue `+` button in the center.
+
+### Auth (`Login`, `Register`, `Reset Password`, `AuthScenePanel`)
+- **Full-Bleed Split Layout (Desktop):** Clean 50/50 split (`min-h-dvh`) with the Day/Night atmospheric showcase panel on the left and a focused, frameless form workspace on the right (no double-card boxing or floating outer header/footer clutter).
+- **Modernized Day/Night Showcase (`AuthScenePanel`):** Retains the beloved interactive Day/Night theme switch (`SquishSwitch`), replacing the 2020 landscape hills/trees with a sleek modern fintech atmospheric visual: Ocean Blue aurora/sky horizon glow, layered glass virtual Finrest debit card + live Payday Split 1:1 mini widget, and bold display typography.
+
+### Dashboard (Bento Showcase Mode)
+- **Compact Greeting Bar:** Clean `"Good morning, [Name]"` + month pill on the right (no duplicate avatar since Topbar already displays the user avatar).
+- **Primary Bento Row (12-col):**
+  - **Left (7 cols):** Interactive `AtmBankCard` hero + sleek bank-chip switcher strip (with mini `BankLogoMark` icons) + **frameless Quick Actions row** directly beneath (`Add Entry`, `Transfer`, `Payday`, `Debts`, `Savings`, `Analytics` — no extra white card wrapper!).
+  - **Right (5 cols):** Two cleanly stacked Bento tiles (zero card-in-card!):
+    1. **Cashflow Pulse Bento Tile:** Crisp 2-row summary showing `Total Balance` and `Monthly Surplus` in large `20px-22px` tabular numerals (never truncated!), plus a live **Income vs Expense ratio bar** and `Total Debt` / `Savings Rate` metadata footer.
+    2. **Financial Health Bento Tile:** Compact ring (`GsapHealthRing`) + grade + cash runway + 4 clean pillar progress lines directly on a standard `20px` Bento tile (no `BorderGlow` clutter).
+- **Smart Alerts Strip (conditional):** Clean 2-col Bento cards for `Upcoming Bills` and `Budgets Near Limit` (hairline bordered, crisp status chips).
+- **Accounts Strip (Compact Horizontal / 3-Col Summary):** Concise account balance cards with one-click account number copy (avoiding duplicating the full ATM card gallery from `/accounts`).
+- **Bottom Bento Split (12-col):** `Dedicated Savings Goals` (5 cols) + `Recent Cashflow` (7 cols) on crisp unified surfaces.
+
+### Phase 2 — Operational Neo-Bank Core
+- **Cashflow (`/transactions`):** Clean summary strip with Income vs Expense proportion bar, **single-row compact filter toolbar** (`< Month >`, segmented type chips `All / In / Out / Transfer`, account dropdown, inline search), and **unified single-container daily ledger** with crisp date dividers + daily net subtotals. Keep `TransactionSheet` (Amount-First Sheet) as the gold standard.
+- **Cards & Accounts (`/accounts`):** Clean canvas total balance header (no heavy blue hero banner competing with bank cards), `Transfer Funds` + `+ Add Account` crisp `12px` buttons, archived toggle chip, and clean ATM cards with subtle `⋯` overflow action menus.
+- **Monthly Budgets (`/budgets`):** Clean canvas summary header + **iOS-style segmented category allocation bar** + remaining daily allowance (*"Rp X / day left"*) + sleek category rows/cards.
+
+### Phase 3 — Analytics Bento & Utility Pages
+- **Analytics (`/analytics`):** Asymmetric Bento analytics grid: Financial Score Bento card + smooth Bar/Area chart with horizontal-only hairline grid & custom tooltip + **Split Donut with Center Total KPI** alongside ranked horizontal breakdown bars + compact Burn Rate & Runway Bento tile.
+- **Debt Payoff (`/debts`):** Clean canvas balance header + visual **Avalanche vs Snowball payoff timeline bar** + cleaner debt rows with copyable payment VA/account numbers.
+- **Dedicated Savings (`/savings`):** Clean canvas header + 1-to-1 goal cards with clear progress milestones + collapsible/tabbed 50/30/20 simulator so the main view stays uncluttered.
+- **Payday Split (`/planner`):** Live interactive **Payday Allocation Bar** above the split controls + side-by-side executable transfer checklist.
+- **Recurring, Exports & Settings (`/recurring`, `/reports`, `/settings`):** Grouped iOS/Linear-style list panels with hairline dividers and inline right-aligned controls.
+
+---
+
+## 6. Phased Implementation Roadmap
+
+- **Phase 1 (Current):** `DESIGN.md` v3 + `app/globals.css` v3 tokens + `AppShell` & `MobileBottomNav` + Modernized Auth (`AuthScenePanel`, `login`, `register`, `reset-password`) + **Dashboard Bento Redesign**.
+- **Phase 2:** `Cashflow` (`/transactions`), `Cards & Accounts` (`/accounts`), `Monthly Budgets` (`/budgets`).
+- **Phase 3:** `Analytics` (`/analytics`), `Debt Payoff` (`/debts`), `Savings` (`/savings`), `Payday Split` (`/planner`), `Recurring` (`/recurring`), `Reports` (`/reports`), `Settings` (`/settings`).

@@ -1,11 +1,14 @@
 "use client";
 
 import type { SVGProps } from "react";
+import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { BankLogoMark } from "./BankLogos";
 
 interface CategoryVisual {
   bgLight: string;
   fgLight: string;
+  bgDark: string;
+  fgDark: string;
   label: string;
   kind: "income" | "food" | "home" | "transport" | "bill" | "health" | "debt" | "shopping" | "transfer" | "saving" | "general";
 }
@@ -13,36 +16,113 @@ interface CategoryVisual {
 function resolveCategoryVisual(name: string, type?: string): CategoryVisual {
   const lower = name.toLowerCase();
   if (type === "transfer") {
-    return { bgLight: "#EBF6FF", fgLight: "#0369A1", label: "Transfer", kind: "transfer" };
+    return {
+      bgLight: "#E8F4FA",
+      fgLight: "#006BA6",
+      bgDark: "rgba(0, 150, 199, 0.16)",
+      fgDark: "#90E0EF",
+      label: "Transfer",
+      kind: "transfer",
+    };
   }
   if (type === "saving_contribution" || lower.includes("darurat") || lower.includes("tabung") || lower.includes("saving") || lower.includes("emergency") || lower.includes("dp ")) {
-    return { bgLight: "#E3F6FC", fgLight: "#023E8A", label: "Savings", kind: "saving" };
+    return {
+      bgLight: "#E5F3FB",
+      fgLight: "#023E8A",
+      bgDark: "rgba(0, 119, 182, 0.2)",
+      fgDark: "#90E0EF",
+      label: "Savings",
+      kind: "saving",
+    };
   }
   if (type === "income" || lower.includes("gaji") || lower.includes("salary") || lower.includes("bonus") || lower.includes("freelance") || lower.includes("bisnis") || lower.includes("income")) {
-    return { bgLight: "#E3F6FC", fgLight: "#006BA6", label: "Income", kind: "income" };
+    return {
+      bgLight: "#E4F5FB",
+      fgLight: "#006BA6",
+      bgDark: "rgba(0, 150, 199, 0.18)",
+      fgDark: "#90E0EF",
+      label: "Income",
+      kind: "income",
+    };
   }
   if (type === "debt_payment" || lower.includes("hutang") || lower.includes("cicilan") || lower.includes("kredit") || lower.includes("debt") || lower.includes("loan") || lower.includes("credit") || lower.includes("paylater")) {
-    return { bgLight: "#FEF2F2", fgLight: "#B91C1C", label: "Debt", kind: "debt" };
+    return {
+      bgLight: "#FCEEEE",
+      fgLight: "#B91C1C",
+      bgDark: "rgba(248, 113, 113, 0.14)",
+      fgDark: "#FCA5A5",
+      label: "Debt",
+      kind: "debt",
+    };
   }
   if (lower.includes("makan") || lower.includes("jajan") || lower.includes("kafe") || lower.includes("dapur") || lower.includes("food") || lower.includes("grocer") || lower.includes("dining") || lower.includes("coffee")) {
-    return { bgLight: "#FFF1EB", fgLight: "#C2410C", label: "Food", kind: "food" };
+    return {
+      bgLight: "#FDF2EA",
+      fgLight: "#B45309",
+      bgDark: "rgba(251, 191, 36, 0.13)",
+      fgDark: "#FCD34D",
+      label: "Food",
+      kind: "food",
+    };
   }
   if (lower.includes("transport") || lower.includes("bensin") || lower.includes("ojol") || lower.includes("kendaraan") || lower.includes("fuel") || lower.includes("commute")) {
-    return { bgLight: "#EBF6FF", fgLight: "#0369A1", label: "Transport", kind: "transport" };
+    return {
+      bgLight: "#EAF3FA",
+      fgLight: "#0369A1",
+      bgDark: "rgba(56, 189, 248, 0.14)",
+      fgDark: "#7DD3FC",
+      label: "Transport",
+      kind: "transport",
+    };
   }
   if (lower.includes("listrik") || lower.includes("internet") || lower.includes("air") || lower.includes("tagihan") || lower.includes("langganan") || lower.includes("bill") || lower.includes("utility") || lower.includes("subscription")) {
-    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Bills", kind: "bill" };
+    return {
+      bgLight: "#EEF2F9",
+      fgLight: "#334E7B",
+      bgDark: "rgba(148, 163, 184, 0.15)",
+      fgDark: "#CBD5E1",
+      label: "Bills",
+      kind: "bill",
+    };
   }
   if (lower.includes("tinggal") || lower.includes("kos") || lower.includes("kpr") || lower.includes("rumah") || lower.includes("rent") || lower.includes("home") || lower.includes("mortgage")) {
-    return { bgLight: "#EEF2FF", fgLight: "#4338CA", label: "Housing", kind: "home" };
+    return {
+      bgLight: "#EEF2F9",
+      fgLight: "#1E3A6D",
+      bgDark: "rgba(148, 163, 184, 0.15)",
+      fgDark: "#CBD5E1",
+      label: "Housing",
+      kind: "home",
+    };
   }
   if (lower.includes("kesehatan") || lower.includes("obat") || lower.includes("dokter") || lower.includes("health") || lower.includes("medical")) {
-    return { bgLight: "#FFF0F3", fgLight: "#BE123C", label: "Health", kind: "health" };
+    return {
+      bgLight: "#FBEFF2",
+      fgLight: "#BE123C",
+      bgDark: "rgba(251, 113, 133, 0.14)",
+      fgDark: "#FDA4AF",
+      label: "Health",
+      kind: "health",
+    };
   }
   if (lower.includes("belanja") || lower.includes("hiburan") || lower.includes("pribadi") || lower.includes("shop") || lower.includes("entertainment")) {
-    return { bgLight: "#F5EEFF", fgLight: "#7E22CE", label: "Shopping", kind: "shopping" };
+    return {
+      bgLight: "#EEF1FA",
+      fgLight: "#47558C",
+      bgDark: "rgba(129, 140, 248, 0.15)",
+      fgDark: "#C7D2FE",
+      label: "Shopping",
+      kind: "shopping",
+    };
   }
-  return { bgLight: "#EBF4FA", fgLight: "#023E8A", label: "Cash", kind: "general" };
+  return {
+    bgLight: "#EDF3F8",
+    fgLight: "#2C4C70",
+    bgDark: "rgba(144, 224, 239, 0.12)",
+    fgDark: "#90B4CE",
+    label: "Cash",
+    kind: "general",
+  };
 }
 
 function Glyph({ kind, ...props }: { kind: CategoryVisual["kind"] } & SVGProps<SVGSVGElement>) {
@@ -142,19 +222,24 @@ export function CategoryAvatar({
   type?: string;
   size?: "xs" | "sm" | "md";
 }) {
+  const { theme } = useAppPreferences();
   const vis = resolveCategoryVisual(name, type);
+  const isDark = theme === "dark";
   const boxClass =
     size === "xs"
       ? "h-6 w-6 rounded-[7px]"
       : size === "sm"
-        ? "h-10 w-10 rounded-[14px]"
-        : "h-11 w-11 rounded-[15px]";
-  const iconSize = size === "xs" ? 13 : size === "sm" ? 18 : 20;
+        ? "h-10 w-10 rounded-full"
+        : "h-11 w-11 rounded-full";
+  const iconSize = size === "xs" ? 13 : size === "sm" ? 17 : 19;
 
   return (
     <span
       className={`${boxClass} shrink-0 inline-flex items-center justify-center`}
-      style={{ backgroundColor: vis.bgLight, color: vis.fgLight }}
+      style={{
+        backgroundColor: isDark ? vis.bgDark : vis.bgLight,
+        color: isDark ? vis.fgDark : vis.fgLight,
+      }}
       aria-hidden="true"
     >
       <Glyph kind={vis.kind} width={iconSize} height={iconSize} />

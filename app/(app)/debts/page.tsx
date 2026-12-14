@@ -23,7 +23,6 @@ import {
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
 import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
-import { BorderGlow, GlareHover, ShinyText, SpotlightCard } from "@/src/components/reactbits";
 import { PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
 import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
@@ -53,7 +52,7 @@ const DEBT_TYPE_LABELS: Record<DebtRecord["debtType"], string> = {
 };
 
 export default function DebtsPage() {
-  const { theme, privacyMode } = useAppPreferences();
+  const { privacyMode } = useAppPreferences();
   const [debts, setDebts] = useState<DebtRecord[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +115,11 @@ export default function DebtsPage() {
 
   const totalRemaining = activeDebts.reduce((s, d) => s + d.remainingAmount, 0);
   const totalMinimum = activeDebts.reduce((s, d) => s + d.minimumPayment, 0);
+  const totalPrincipal = debts.reduce((s, d) => s + d.principalAmount, 0);
+  const overallPaidPct =
+    totalPrincipal > 0
+      ? Math.min(100, Math.max(0, Math.round(((totalPrincipal - totalRemaining) / totalPrincipal) * 100)))
+      : 0;
 
   const comparison = useMemo(() => {
     const extra = Math.max(0, Math.round(Number(extraBudget) || 0));
@@ -235,55 +239,74 @@ export default function DebtsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Debt Payoff Strategy</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Compare Avalanche, Snowball, and Custom Priority to see which order saves the most interest.
+          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Debt Payoff</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+            Compare Avalanche, Snowball, and Custom Priority to minimize interest.
           </p>
         </div>
-        <button type="button" onClick={openCreate} className="btn-primary rounded-full px-5">
-          <PlusIcon size={17} />
+        <button
+          type="button"
+          onClick={openCreate}
+          className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+        >
+          <PlusIcon size={16} />
           <span>Add Debt</span>
         </button>
       </div>
 
-      <GlareHover
-        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
-        glareColor="#90e0ef"
-        glareOpacity={0.2}
-        variant="sheen"
-        mode="hover"
-        transitionDuration={750}
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Clean Data-First Debt Summary Strip */}
+      <section className="bento-card p-5 sm:p-6 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div>
-            <p className="text-xs font-semibold text-white/80">Total Remaining Debt</p>
-            <p className="mt-1 text-2xl sm:text-3xl font-extrabold tabular-nums-idr">
+            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              Remaining Debt
+            </p>
+            <p className="mt-1 text-2xl sm:text-[1.95rem] font-extrabold tracking-[-0.03em] tabular-nums-idr leading-tight">
               <AnimatedIDR value={totalRemaining} privacyMode={privacyMode} />
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-white/80">Minimum Payments / Month</p>
-            <p className="mt-1 text-2xl font-extrabold tabular-nums-idr">
+            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              Minimum / Month
+            </p>
+            <p className="mt-1 text-xl font-extrabold tabular-nums-idr leading-tight">
               <AnimatedIDR value={totalMinimum} privacyMode={privacyMode} />
             </p>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-white/80">Debt-Free Target (Avalanche)</p>
-            <p className="mt-1 text-2xl font-extrabold">
-              {activeDebts.length === 0 ? (
-                <ShinyText text="Debt-free" color="#90e0ef" shineColor="#ffffff" speed={2.5} delay={1.8} />
-              ) : comparison.avalanche.debtFreeMonth ? (
-                formatMonthLabelID(comparison.avalanche.debtFreeMonth)
-              ) : (
-                "Increase monthly payment"
-              )}
+          <div className="sm:text-right">
+            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              Debt-Free Target (Avalanche)
+            </p>
+            <p
+              className="mt-1 text-xl font-extrabold leading-tight"
+              style={{ color: activeDebts.length === 0 ? "var(--status-success)" : "var(--brand-accent)" }}
+            >
+              {activeDebts.length === 0
+                ? "Debt-free"
+                : comparison.avalanche.debtFreeMonth
+                  ? formatMonthLabelID(comparison.avalanche.debtFreeMonth)
+                  : "Increase monthly payment"}
             </p>
           </div>
         </div>
-      </GlareHover>
+
+        {totalPrincipal > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <GsapProgressBar
+              percent={overallPaidPct}
+              barColor="var(--brand-accent)"
+              heightClass="h-2"
+            />
+            <div className="flex items-center justify-between text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+              <span>Overall progress: {overallPaidPct}% paid off</span>
+              <span>Original total {formatIDR(totalPrincipal, privacyMode)}</span>
+            </div>
+          </div>
+        )}
+      </section>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Simulating your debt payoff timeline..." />}
@@ -297,28 +320,19 @@ export default function DebtsPage() {
         />
       )}
 
+      {/* Strategy Comparison with Visual Timeline Bars */}
       {!loading && activeDebts.length > 0 && (
-        <BorderGlow
-          borderRadius={24}
-          isLight={theme === "light"}
-          backgroundColor={theme === "dark" ? "#0b172a" : "#ffffff"}
-          colors={["#023e8a", "#0096c7", "#90e0ef"]}
-          glowColor="195 100 45"
-          glowIntensity={theme === "dark" ? 0.72 : 0.36}
-          fillOpacity={theme === "dark" ? 0.18 : 0.1}
-          contentClassName="p-5 sm:p-6 space-y-5"
-          animated
-        >
+        <section className="bento-card p-5 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold">Payoff Strategy Comparison</h2>
+              <h2 className="text-[15px] font-bold tracking-tight">Payoff Strategy Comparison</h2>
               <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Once one debt is paid off, its monthly payment rolls into the next debt on the list.
+                Paid-off installments automatically roll into the next debt on your list.
               </p>
             </div>
-            <div className="w-full sm:w-64">
-              <label htmlFor="extra-debt-budget" className="block text-xs font-semibold mb-1">
-                Extra monthly budget for debt (IDR)
+            <div className="w-full sm:w-60">
+              <label htmlFor="extra-debt-budget" className="field-label text-xs">
+                Extra monthly budget (IDR)
               </label>
               <IDRInput
                 id="extra-debt-budget"
@@ -335,21 +349,21 @@ export default function DebtsPage() {
                 {
                   key: "avalanche" as const,
                   title: "Debt Avalanche",
-                  subtitle: "Highest APR first to pay the least interest",
+                  subtitle: "Highest APR first",
                   sim: comparison.avalanche,
                   saved: comparison.avalancheSavingsVsMinimum,
                 },
                 {
                   key: "snowball" as const,
                   title: "Debt Snowball",
-                  subtitle: "Smallest balance first for quicker milestones",
+                  subtitle: "Smallest balance first",
                   sim: comparison.snowball,
                   saved: comparison.snowballSavingsVsMinimum,
                 },
                 {
                   key: "custom" as const,
                   title: "Custom Priority",
-                  subtitle: "Follow your own priority numbers",
+                  subtitle: "Your manual rank order",
                   sim: comparison.custom,
                   saved: {
                     interestSaved: Math.max(
@@ -365,12 +379,21 @@ export default function DebtsPage() {
               ]
             ).map((card) => {
               const active = selectedStrategy === card.key;
+              const baselineMonths = Math.max(
+                1,
+                comparison.minimumOnly.monthsToPayoff,
+                card.sim.monthsToPayoff
+              );
+              const timelineWidthPct = card.sim.debtFreeMonth
+                ? Math.max(12, Math.min(100, Math.round((card.sim.monthsToPayoff / baselineMonths) * 100)))
+                : 100;
+
               return (
                 <button
                   key={card.key}
                   type="button"
                   onClick={() => setSelectedStrategy(card.key)}
-                  className="relative text-left rounded-[20px] p-4 sm:p-5 transition-colors"
+                  className="relative text-left rounded-[16px] p-4 transition-colors"
                   style={{
                     backgroundColor: active ? "transparent" : "var(--bg-subtle)",
                     border: "1px solid transparent",
@@ -379,36 +402,60 @@ export default function DebtsPage() {
                   {active && (
                     <MotionTabPill
                       layoutId="debt-strategy-active"
-                      className="absolute inset-0 rounded-[20px]"
+                      className="absolute inset-0 rounded-[16px]"
                       style={{
                         backgroundColor: "var(--brand-tint)",
-                        border: "2px solid var(--brand-primary)",
+                        border: "1.5px solid var(--brand-primary)",
                       }}
                     />
                   )}
-                  <div className="relative z-10">
+                  <div className="relative z-10 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm">{card.title}</span>
+                      <div>
+                        <span className="font-bold text-sm block">{card.title}</span>
+                        <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                          {card.subtitle}
+                        </span>
+                      </div>
                       {active && <StatusChip tone="success">Active</StatusChip>}
                     </div>
-                    <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                      {card.subtitle}
-                    </p>
-                    <div className="mt-3 space-y-1 text-xs tabular-nums-idr">
-                      <p>
-                        Debt-free:{" "}
-                        <strong>
+
+                    {/* Visual Timeline Comparison Bar vs Minimum Only */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs tabular-nums-idr">
+                        <span className="font-extrabold">
                           {card.sim.debtFreeMonth
-                            ? `${formatMonthLabelID(card.sim.debtFreeMonth)} (${card.sim.monthsToPayoff} mo)`
+                            ? formatMonthLabelID(card.sim.debtFreeMonth)
                             : "Not paid off"}
+                        </span>
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          {card.sim.debtFreeMonth ? `${card.sim.monthsToPayoff} mo` : "-"}
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 w-full rounded-full overflow-hidden"
+                        style={{ backgroundColor: "var(--bg-surface)" }}
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${timelineWidthPct}%`,
+                            backgroundColor: active ? "var(--brand-primary)" : "var(--brand-accent)",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-0.5 text-xs tabular-nums-idr">
+                      <p style={{ color: "var(--text-secondary)" }}>
+                        Interest:{" "}
+                        <strong style={{ color: "var(--text-primary)" }}>
+                          {formatIDR(card.sim.totalInterestPaid, privacyMode)}
                         </strong>
                       </p>
-                      <p>
-                        Total interest: <strong>{formatIDR(card.sim.totalInterestPaid, privacyMode)}</strong>
-                      </p>
-                      <p style={{ color: "var(--status-success)" }}>
-                        Saves {formatIDR(card.saved.interestSaved, privacyMode)} and{" "}
-                        {card.saved.monthsSaved} months vs minimum payments
+                      <p className="font-semibold" style={{ color: "var(--status-success)" }}>
+                        Saves {formatIDR(card.saved.interestSaved, privacyMode)} ({card.saved.monthsSaved} mo faster)
                       </p>
                     </div>
                   </div>
@@ -420,7 +467,7 @@ export default function DebtsPage() {
           {activeSim.warningMessage && (
             <div
               role="alert"
-              className="rounded-lg p-3.5 text-sm font-medium"
+              className="rounded-[12px] p-3.5 text-sm font-medium"
               style={{
                 backgroundColor: "var(--status-warning-bg)",
                 color: "var(--status-warning)",
@@ -432,8 +479,8 @@ export default function DebtsPage() {
 
           {activeSim.payoffOrder.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold" style={{ color: "var(--text-secondary)" }}>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
                   Payoff order:
                 </span>
                 {activeSim.payoffOrder.map((p, idx) => (
@@ -442,14 +489,14 @@ export default function DebtsPage() {
                     className="rounded-full px-2.5 py-1 font-semibold"
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
-                    {idx + 1}. {p.debtName} (month {p.paidOffMonth})
+                    {idx + 1}. {p.debtName} (mo {p.paidOffMonth})
                   </span>
                 ))}
               </div>
               <button
                 type="button"
                 onClick={() => setShowSchedule((v) => !v)}
-                className="btn-secondary min-h-[38px] rounded-full px-4 text-xs"
+                className="btn-secondary min-h-[36px] px-3.5 text-xs"
               >
                 {showSchedule ? "Hide Monthly Schedule" : "View Monthly Schedule"}
               </button>
@@ -466,7 +513,7 @@ export default function DebtsPage() {
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 className="overflow-hidden"
               >
-                <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "var(--border-subtle)" }}>
+                <div className="overflow-x-auto rounded-[14px] border" style={{ borderColor: "var(--border-subtle)" }}>
                   <table className="w-full text-left text-xs sm:text-sm tabular-nums-idr">
                     <thead>
                       <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
@@ -493,12 +540,12 @@ export default function DebtsPage() {
               </motion.div>
             )}
           </AnimatePresence>
-        </BorderGlow>
+        </section>
       )}
 
       {!loading && activeDebts.length > 0 && (
         <GsapRevealSection className="space-y-3">
-          <h2 className="text-lg font-bold">Active Debts</h2>
+          <h2 className="text-[15px] font-bold tracking-tight">Active Debts</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {activeDebts.map((debt) => {
               const matchedBank =
@@ -506,88 +553,93 @@ export default function DebtsPage() {
                 matchBankBrand(debt.creditor || "") ||
                 matchBankBrand(debt.name || "");
               return (
-              <SpotlightCard
-                key={debt.id}
-                theme={theme}
-                spotlightColor={debt.annualInterestRate > 12 ? "#ef4444" : "#f59e0b"}
-                intensity={theme === "dark" ? 0.12 : 0.08}
-                className="rounded-[22px] p-5 sm:p-6 space-y-4"
-              >
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {matchedBank ? (
-                      <BankLogoMark bankName={matchedBank.name} size="md" />
-                    ) : (
-                      <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
-                    )}
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold truncate">{debt.name}</h3>
-                      <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
-                        {debt.creditor} · {DEBT_TYPE_LABELS[debt.debtType]} · Due day {debt.dueDay}
+                <article
+                  key={debt.id}
+                  className="bento-card bento-card-interactive p-5 space-y-4"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {matchedBank ? (
+                        <BankLogoMark bankName={matchedBank.name} size="sm" />
+                      ) : (
+                        <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-bold truncate">{debt.name}</h3>
+                        <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
+                          {debt.creditor} · {DEBT_TYPE_LABELS[debt.debtType]} · Due day {debt.dueDay}
+                        </p>
+                      </div>
+                    </div>
+                    <StatusChip tone={debt.annualInterestRate > 12 ? "danger" : "warning"}>
+                      {debt.interestType === "zero"
+                        ? "0% APR"
+                        : `${debt.annualInterestRate}% APR`}
+                    </StatusChip>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm tabular-nums-idr">
+                    <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                      <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                        Remaining principal
+                      </span>
+                      <p className="mt-0.5 text-base sm:text-lg font-extrabold">
+                        {formatIDR(debt.remainingAmount, privacyMode)}
+                      </p>
+                    </div>
+                    <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                      <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                        Minimum payment
+                      </span>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold">
+                        {formatIDR(debt.minimumPayment, privacyMode)}
                       </p>
                     </div>
                   </div>
-                  <StatusChip tone={debt.annualInterestRate > 12 ? "danger" : "warning"}>
-                    {debt.interestType === "zero"
-                      ? "0% APR"
-                      : `${debt.annualInterestRate}% APR (${debt.interestType})`}
-                  </StatusChip>
-                </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm tabular-nums-idr">
-                  <div className="rounded-2xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Remaining principal</span>
-                    <p className="mt-0.5 text-lg font-extrabold">{formatIDR(debt.remainingAmount, privacyMode)}</p>
+                  <div className="space-y-1.5">
+                    <GsapProgressBar percent={debt.progressPercent} heightClass="h-2" />
+                    <div className="flex justify-between text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                      <span>{debt.progressPercent}% paid off</span>
+                      <span>of {formatIDR(debt.principalAmount, privacyMode)}</span>
+                    </div>
                   </div>
-                  <div className="rounded-2xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Minimum payment</span>
-                    <p className="mt-0.5 text-lg font-bold">{formatIDR(debt.minimumPayment, privacyMode)}</p>
+
+                  {debt.paymentAccountNumber && (
+                    <div
+                      className="rounded-[12px] px-3.5 py-2.5"
+                      style={{ backgroundColor: "var(--bg-subtle)" }}
+                    >
+                      <p className="text-[11px] mb-1 font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        Payment VA / Account
+                      </p>
+                      <CopyAccountNumber
+                        accountNumber={debt.paymentAccountNumber}
+                        bankName={debt.paymentBankName || debt.creditor}
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openPayModal(debt)}
+                      disabled={accounts.length === 0}
+                      className="btn-primary flex-1 text-xs sm:text-[13px]"
+                    >
+                      Record Payment
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDebt(debt.id)}
+                      aria-label={`Delete debt ${debt.name}`}
+                      title="Delete debt"
+                      className="btn-icon-danger h-11 w-11"
+                    >
+                      <TrashIcon size={16} />
+                    </button>
                   </div>
-                </div>
-
-                <div>
-                  <GsapProgressBar percent={debt.progressPercent} heightClass="h-2.5" />
-                  <p className="mt-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                    Paid off {debt.progressPercent}% of{" "}
-                    {formatIDR(debt.principalAmount, privacyMode)}
-                  </p>
-                </div>
-
-                {debt.paymentAccountNumber && (
-                  <div
-                    className="rounded-2xl px-3.5 py-3"
-                    style={{ backgroundColor: "var(--bg-subtle)" }}
-                  >
-                    <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-secondary)" }}>
-                      Payment account / VA:
-                    </p>
-                    <CopyAccountNumber
-                      accountNumber={debt.paymentAccountNumber}
-                      bankName={debt.paymentBankName || debt.creditor}
-                    />
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => openPayModal(debt)}
-                    disabled={accounts.length === 0}
-                    className="btn-primary flex-1 rounded-full text-sm"
-                  >
-                    Record Payment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteDebt(debt.id)}
-                    aria-label={`Delete debt ${debt.name}`}
-                    title="Delete debt"
-                    className="btn-icon-danger h-11 w-11 rounded-full"
-                  >
-                    <TrashIcon size={16} />
-                  </button>
-                </div>
-              </SpotlightCard>
+                </article>
               );
             })}
           </div>
@@ -596,45 +648,36 @@ export default function DebtsPage() {
 
       {paidOffDebts.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-base font-bold" style={{ color: "var(--text-secondary)" }}>
+          <h2 className="text-[15px] font-bold tracking-tight" style={{ color: "var(--text-secondary)" }}>
             Paid Off ({paidOffDebts.length})
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {paidOffDebts.map((debt) => {
-              const matchedBank =
-                matchBankBrand(debt.paymentBankName || "") ||
-                matchBankBrand(debt.creditor || "") ||
-                matchBankBrand(debt.name || "");
-              return (
-                <div
-                  key={debt.id}
-                  className="surface-card rounded-[20px] p-4 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {matchedBank ? (
-                      <BankLogoMark bankName={matchedBank.name} size="sm" />
-                    ) : (
-                      <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">{debt.name}</p>
-                      <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                        Original principal {formatIDR(debt.principalAmount, privacyMode)}
-                      </p>
+          <div className="neo-list-group">
+            <ul className="soft-divide">
+              {paidOffDebts.map((debt) => {
+                const matchedBank =
+                  matchBankBrand(debt.paymentBankName || "") ||
+                  matchBankBrand(debt.creditor || "") ||
+                  matchBankBrand(debt.name || "");
+                return (
+                  <li key={debt.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {matchedBank ? (
+                        <BankLogoMark bankName={matchedBank.name} size="sm" />
+                      ) : (
+                        <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm truncate">{debt.name}</p>
+                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                          Original principal {formatIDR(debt.principalAmount, privacyMode)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <StatusChip tone="success">
-                    <ShinyText
-                      text="Paid off"
-                      color={theme === "dark" ? "#90e0ef" : "#023e8a"}
-                      shineColor="#ffffff"
-                      speed={2.4}
-                      delay={2}
-                    />
-                  </StatusChip>
-                </div>
-              );
-            })}
+                    <StatusChip tone="success">Paid off</StatusChip>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
       )}
@@ -847,10 +890,10 @@ export default function DebtsPage() {
             className="flex justify-end gap-2 pt-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full px-5">
+            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={saving} className="btn-primary px-5">
               {saving ? "Saving..." : "Save Debt"}
             </button>
           </div>
@@ -931,10 +974,10 @@ export default function DebtsPage() {
             className="flex justify-end gap-2 pt-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <button type="button" onClick={() => setPayDebt(null)} className="btn-secondary rounded-full px-5">
+            <button type="button" onClick={() => setPayDebt(null)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={paySaving} className="btn-expense rounded-full px-6">
+            <button type="submit" disabled={paySaving} className="btn-expense px-5">
               {paySaving ? "Recording..." : "Confirm Payment"}
             </button>
           </div>

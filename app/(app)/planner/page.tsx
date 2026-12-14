@@ -168,19 +168,40 @@ export default function PlannerPage() {
   const overrideSum =
     (Number(efPct) || 0) + (Number(debtPct) || 0) + (Number(goalsPct) || 0);
 
+  const numericIncome = Math.max(0, Math.round(Number(incomeAmount) || 0));
+  const numericEssential = Math.min(
+    numericIncome,
+    Math.max(0, Math.round(Number(essentialExpenseAmount) || 0))
+  );
+  const liveSurplus = Math.max(0, numericIncome - numericEssential);
+  const essShare = numericIncome > 0 ? Math.round((numericEssential / numericIncome) * 100) : 0;
+  const surShare = Math.max(0, 100 - essShare);
+
+  const liveEfShare = preview
+    ? Math.round((preview.amounts.emergencyAmount / Math.max(1, numericIncome)) * 100)
+    : useOverride
+      ? Math.round((surShare * (Number(efPct) || 0)) / 100)
+      : Math.round(surShare * 0.4);
+  const liveDebtShare = preview
+    ? Math.round((preview.amounts.extraDebtAmount / Math.max(1, numericIncome)) * 100)
+    : useOverride
+      ? Math.round((surShare * (Number(debtPct) || 0)) / 100)
+      : Math.round(surShare * 0.3);
+  const liveGoalsShare = Math.max(0, 100 - essShare - liveEfShare - liveDebtShare);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Smart Split &amp; Payday Checklist</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Divide your paycheck across your emergency fund, debt payments, and dedicated savings accounts with account numbers ready to copy.
+        <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Payday Split</h1>
+        <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          Allocate your paycheck across essentials, debt payoff, and dedicated 1-to-1 savings accounts.
         </p>
       </div>
 
       {notice && (
         <div
           role="status"
-          className="rounded-2xl p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-medium"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -191,9 +212,76 @@ export default function PlannerPage() {
 
       {!loading && (
         <>
-          <section className="surface-card rounded-[26px] p-5 sm:p-7 space-y-5">
-            <h2 className="text-lg font-bold">1. Calculate Smart Split</h2>
-            <form onSubmit={handlePreview} className="space-y-4">
+          <section className="bento-card p-5 sm:p-6 space-y-5">
+            {/* Live Interactive Allocation Visualizer Bar */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-bold tracking-tight">Smart Split Simulator</h2>
+                  <p className="text-xs mt-0.5 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                    Paycheck {formatIDR(numericIncome, privacyMode)} · Distributable surplus{" "}
+                    <strong style={{ color: "var(--brand-accent)" }}>
+                      {formatIDR(preview ? preview.surplusAmount : liveSurplus, privacyMode)}
+                    </strong>
+                  </p>
+                </div>
+                {preview && (
+                  <StatusChip tone="success">Phase {preview.phase}</StatusChip>
+                )}
+              </div>
+
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full gap-0.5 p-0.5"
+                style={{ backgroundColor: "var(--bg-subtle)" }}
+                aria-hidden="true"
+              >
+                {essShare > 0 && (
+                  <span
+                    className="h-full rounded-l-full bg-[#64748B] transition-all duration-300"
+                    style={{ width: `${essShare}%` }}
+                  />
+                )}
+                {liveEfShare > 0 && (
+                  <span
+                    className="h-full bg-[#023E8A] transition-all duration-300"
+                    style={{ width: `${liveEfShare}%` }}
+                  />
+                )}
+                {liveDebtShare > 0 && (
+                  <span
+                    className="h-full bg-[#D97706] transition-all duration-300"
+                    style={{ width: `${liveDebtShare}%` }}
+                  />
+                )}
+                {liveGoalsShare > 0 && (
+                  <span
+                    className="h-full rounded-r-full bg-[#0096C7] transition-all duration-300"
+                    style={{ width: `${liveGoalsShare}%` }}
+                  />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+                  Essentials {essShare}%
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#023E8A]" aria-hidden="true" />
+                  Emergency {liveEfShare}%
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#D97706]" aria-hidden="true" />
+                  Debt {liveDebtShare}%
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#0096C7]" aria-hidden="true" />
+                  Goals {liveGoalsShare}%
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handlePreview} className="space-y-4 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div>
                   <label htmlFor="pl-month" className="field-label">
@@ -244,53 +332,68 @@ export default function PlannerPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-end gap-4">
-                <div className="w-full sm:w-64">
-                  <label htmlFor="pl-strat" className="field-label">
-                    Debt payoff order
-                  </label>
-                  <FintechSelect
-                    id="pl-strat"
-                    ariaLabel="Debt payoff order"
-                    value={debtStrategy}
-                    onChange={(v) => setDebtStrategy(v as "avalanche" | "snowball" | "custom")}
-                    searchable={false}
-                    options={[
-                      { value: "avalanche", label: "Debt Avalanche", description: "Highest interest rate first" },
-                      { value: "snowball", label: "Debt Snowball", description: "Smallest balance first" },
-                      { value: "custom", label: "Custom Priority", description: "Use your manual order" },
-                    ]}
-                  />
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="w-full sm:w-60">
+                    <label htmlFor="pl-strat" className="field-label">
+                      Debt payoff order
+                    </label>
+                    <FintechSelect
+                      id="pl-strat"
+                      ariaLabel="Debt payoff order"
+                      value={debtStrategy}
+                      onChange={(v) => setDebtStrategy(v as "avalanche" | "snowball" | "custom")}
+                      searchable={false}
+                      options={[
+                        { value: "avalanche", label: "Debt Avalanche", description: "Highest interest rate first" },
+                        { value: "snowball", label: "Debt Snowball", description: "Smallest balance first" },
+                        { value: "custom", label: "Custom Priority", description: "Use your manual order" },
+                      ]}
+                    />
+                  </div>
+
+                  <div
+                    className="inline-flex items-center gap-3 rounded-[12px] px-3.5 min-h-[44px]"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    <label htmlFor="pl-override-switch" className="cursor-pointer text-xs font-semibold">
+                      Custom ratios
+                    </label>
+                    <FintechSwitch
+                      id="pl-override-switch"
+                      size="sm"
+                      checked={useOverride}
+                      onChange={setUseOverride}
+                      ariaLabel="Use custom split percentages"
+                    />
+                  </div>
                 </div>
 
-                <div
-                  className="inline-flex items-center gap-3 rounded-[12px] px-3.5 min-h-[44px]"
-                  style={{
-                    backgroundColor: "var(--bg-input)",
-                    border: "1px solid var(--border-input)",
-                    boxShadow: "var(--shadow-input)",
-                  }}
-                >
-                  <label htmlFor="pl-override-switch" className="cursor-pointer text-[13.5px] font-semibold">
-                    Custom split ratios
-                  </label>
-                  <FintechSwitch
-                    id="pl-override-switch"
-                    size="sm"
-                    checked={useOverride}
-                    onChange={setUseOverride}
-                    ariaLabel="Use custom split percentages"
-                  />
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={previewing} className="btn-secondary min-h-[44px] px-4">
+                    {previewing ? "Calculating..." : "Preview Split"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateChecklist}
+                    disabled={creating || accounts.length === 0}
+                    className="btn-primary min-h-[44px] px-5"
+                  >
+                    {creating ? "Creating..." : "Create Checklist"}
+                  </button>
                 </div>
               </div>
 
               {useOverride && (
                 <div
-                  className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
+                  className="rounded-[14px] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
                   style={{ backgroundColor: "var(--bg-subtle)" }}
                 >
                   <div>
-                    <label htmlFor="ov-ef" className="block text-xs font-semibold mb-1">
+                    <label htmlFor="ov-ef" className="field-label text-xs">
                       Emergency fund (%)
                     </label>
                     <input
@@ -300,11 +403,11 @@ export default function PlannerPage() {
                       max={100}
                       value={efPct}
                       onChange={(e) => setEfPct(e.target.value)}
-                      className="control-input"
+                      className="control-input tabular-nums-idr"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ov-debt" className="block text-xs font-semibold mb-1">
+                    <label htmlFor="ov-debt" className="field-label text-xs">
                       Extra debt payment (%)
                     </label>
                     <input
@@ -314,11 +417,11 @@ export default function PlannerPage() {
                       max={100}
                       value={debtPct}
                       onChange={(e) => setDebtPct(e.target.value)}
-                      className="control-input"
+                      className="control-input tabular-nums-idr"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ov-goals" className="block text-xs font-semibold mb-1">
+                    <label htmlFor="ov-goals" className="field-label text-xs">
                       Savings goals (%)
                     </label>
                     <input
@@ -328,7 +431,7 @@ export default function PlannerPage() {
                       max={100}
                       value={goalsPct}
                       onChange={(e) => setGoalsPct(e.target.value)}
-                      className="control-input"
+                      className="control-input tabular-nums-idr"
                     />
                   </div>
                   <p
@@ -341,26 +444,12 @@ export default function PlannerPage() {
                   </p>
                 </div>
               )}
-
-              <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={previewing} className="btn-secondary rounded-full px-5">
-                  {previewing ? "Calculating..." : "Preview Split"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateChecklist}
-                  disabled={creating || accounts.length === 0}
-                  className="btn-primary rounded-full px-6"
-                >
-                  {creating ? "Creating..." : "Create Payday Checklist"}
-                </button>
-              </div>
             </form>
 
             {preview && (
               <div className="pt-4 border-t space-y-4" style={{ borderColor: "var(--border-subtle)" }}>
                 <div
-                  className="rounded-xl p-4"
+                  className="rounded-[14px] p-4"
                   style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
                 >
                   <p className="text-sm font-bold">{preview.phaseTitle}</p>
@@ -368,46 +457,56 @@ export default function PlannerPage() {
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums-idr">
-                  <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Available Surplus</p>
-                    <p className="mt-1 text-lg font-extrabold">{formatIDR(preview.surplusAmount, privacyMode)}</p>
-                  </div>
-                  <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                      Emergency Fund ({preview.ratios.emergencyPercent}%)
+                  <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Available Surplus
                     </p>
-                    <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.emergencyAmount, privacyMode)}</p>
+                    <p className="mt-1 text-base sm:text-lg font-extrabold">
+                      {formatIDR(preview.surplusAmount, privacyMode)}
+                    </p>
                   </div>
-                  <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Emergency ({preview.ratios.emergencyPercent}%)
+                    </p>
+                    <p className="mt-1 text-base sm:text-lg font-bold">
+                      {formatIDR(preview.amounts.emergencyAmount, privacyMode)}
+                    </p>
+                  </div>
+                  <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
                       Extra Debt ({preview.ratios.extraDebtPercent}%)
                     </p>
-                    <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.extraDebtAmount, privacyMode)}</p>
-                  </div>
-                  <div className="rounded-xl p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                      Savings Goals ({preview.ratios.goalsPercent}%)
+                    <p className="mt-1 text-base sm:text-lg font-bold">
+                      {formatIDR(preview.amounts.extraDebtAmount, privacyMode)}
                     </p>
-                    <p className="mt-1 text-lg font-bold">{formatIDR(preview.amounts.goalsAmount, privacyMode)}</p>
+                  </div>
+                  <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Goals ({preview.ratios.goalsPercent}%)
+                    </p>
+                    <p className="mt-1 text-base sm:text-lg font-bold">
+                      {formatIDR(preview.amounts.goalsAmount, privacyMode)}
+                    </p>
                   </div>
                 </div>
 
                 {preview.checklistItems.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-xs font-bold" style={{ color: "var(--text-secondary)" }}>
-                      Transfer preview ({preview.checklistItems.length} {preview.checklistItems.length === 1 ? "item" : "items"}):
+                      Transfer preview ({preview.checklistItems.length}{" "}
+                      {preview.checklistItems.length === 1 ? "item" : "items"})
                     </p>
-                    <ul className="space-y-2">
+                    <ul className="neo-list-group soft-divide">
                       {preview.checklistItems.map((it, idx) => (
                         <li
                           key={`${it.title}-${idx}`}
-                          className="rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                          style={{ backgroundColor: "var(--bg-subtle)" }}
+                          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {it.bankName && <BankLogoMark bankName={it.bankName} size="sm" />}
                             <div className="min-w-0">
-                              <p className="text-sm font-bold truncate">{it.title}</p>
+                              <p className="text-sm font-semibold truncate">{it.title}</p>
                               <p className="text-xs font-mono-account truncate" style={{ color: "var(--text-secondary)" }}>
                                 {it.bankName} {it.accountNumber ? `· ${it.accountNumber}` : ""}
                               </p>
@@ -426,18 +525,18 @@ export default function PlannerPage() {
           </section>
 
           <GsapRevealSection className="space-y-4">
-            <h2 className="text-lg font-bold">2. Active Payday Checklists</h2>
+            <h2 className="text-[15px] font-bold tracking-tight">Active Payday Checklists</h2>
             {checklists.length === 0 ? (
               <EmptyState
                 title="No Payday Checklist yet"
-                description="Run Smart Split above and select Create Payday Checklist to get a transfer checklist organized by account number."
+                description="Run Smart Split above and select Create Checklist to generate a transfer checklist organized by account number."
               />
             ) : (
               checklists.map((cl) => {
                 const pct =
                   cl.totalCount > 0 ? Math.round((cl.completedCount / cl.totalCount) * 100) : 0;
                 return (
-                  <article key={cl.id} className="surface-card rounded-[24px] p-5 sm:p-6 space-y-4">
+                  <article key={cl.id} className="bento-card p-5 sm:p-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">

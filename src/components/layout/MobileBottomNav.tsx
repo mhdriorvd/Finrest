@@ -62,10 +62,10 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div
-        className="pointer-events-auto relative mx-auto max-w-md rounded-full px-2 py-1.5 flex items-center justify-between gap-1 border"
+        className="pointer-events-auto relative mx-auto max-w-md rounded-[22px] px-2 py-1 flex items-center justify-between gap-1 border backdrop-blur-xl"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "color-mix(in srgb, var(--bg-surface) 88%, transparent)",
+          borderColor: "var(--border-control)",
           boxShadow: "var(--shadow-dock)",
         }}
       >
@@ -74,35 +74,27 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
           {LEFT_TABS.map(renderTab)}
         </div>
 
-        {/* Prominent Centered + CTA (Catat Transaksi) */}
+        {/* Prominent Centered + CTA */}
         <div className="shrink-0 flex items-center justify-center px-1.5">
           <motion.div
-            whileHover={{ scale: 1.06, y: -2 }}
-            whileTap={{ scale: 0.92 }}
+            whileHover={{ scale: 1.05, y: -1 }}
+            whileTap={{ scale: 0.93 }}
             transition={{ type: "spring", stiffness: 450, damping: 24 }}
-            className="-mt-6"
+            className="-mt-5"
           >
             <Link
               href="/transactions?new=1"
               aria-label="Add new transaction"
               title="Add transaction"
-              className="relative inline-flex h-[58px] w-[58px] items-center justify-center rounded-full text-white"
+              className="relative inline-flex h-[54px] w-[54px] items-center justify-center rounded-full text-white"
               style={{
                 background:
-                  "linear-gradient(135deg, #023E8A 0%, #0077B6 48%, #0096C7 100%)",
+                  "linear-gradient(135deg, #023E8A 0%, #0068A8 54%, #0077B6 100%)",
                 boxShadow:
-                  "0 0 0 4px var(--bg-canvas), 0 14px 28px -6px rgba(0, 150, 199, 0.62), inset 0 1.5px 0 rgba(144, 224, 239, 0.6)",
+                  "0 0 0 3.5px var(--bg-canvas), 0 12px 24px -6px rgba(2, 62, 138, 0.56), inset 0 1px 0 rgba(144, 224, 239, 0.55)",
               }}
             >
-              <span
-                className="pointer-events-none absolute inset-0 rounded-full opacity-45"
-                style={{
-                  background:
-                    "radial-gradient(circle at 28% 20%, rgba(144, 224, 239, 0.8), transparent 56%)",
-                }}
-                aria-hidden="true"
-              />
-              <PlusIcon size={26} strokeWidth={2.7} className="relative z-10" />
+              <PlusIcon size={24} strokeWidth={2.6} className="relative z-10" />
             </Link>
           </motion.div>
         </div>

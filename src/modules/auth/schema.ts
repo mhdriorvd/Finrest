@@ -30,6 +30,17 @@ export const updateProfileSchema = z.object({
   ]),
   emergencyMonthsTarget: z.number().int().min(1).max(24),
   privacyModeDefault: z.boolean(),
+  avatarUrl: z
+    .string()
+    .max(350_000, "Profile photo is too large (max ~250KB).")
+    .refine(
+      (v) =>
+        v === "" ||
+        /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/.test(v),
+      "Only PNG, JPEG, or WebP images are supported."
+    )
+    .nullable()
+    .optional(),
 });
 
 export const changePasswordSchema = z.object({

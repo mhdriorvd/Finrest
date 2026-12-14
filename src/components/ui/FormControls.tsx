@@ -492,7 +492,6 @@ export function IDRInput({
   disabled = false,
   variant = "default",
   tone = "neutral",
-  quickAmounts,
   ariaLabel,
   className = "",
 }: {
@@ -504,7 +503,6 @@ export function IDRInput({
   disabled?: boolean;
   variant?: "default" | "hero";
   tone?: "neutral" | "expense" | "income";
-  quickAmounts?: readonly number[];
   ariaLabel?: string;
   className?: string;
 }) {
@@ -514,42 +512,42 @@ export function IDRInput({
     tone === "expense"
       ? "var(--status-danger)"
       : tone === "income"
-        ? "var(--status-success)"
+        ? "var(--brand-accent)"
         : "var(--text-primary)";
 
-  const prefixBg =
+  const prefixColor =
     tone === "expense"
-      ? "var(--status-danger-bg)"
+      ? "var(--status-danger)"
       : tone === "income"
-        ? "var(--status-success-bg)"
-        : "var(--bg-subtle)";
+        ? "var(--brand-accent)"
+        : "var(--text-secondary)";
 
   function handleChange(nextText: string) {
-    const digits = nextText.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+    const digits = nextText
+      .replace(/[^0-9]/g, "")
+      .replace(/^0+(?=\d)/, "")
+      .slice(0, 12);
     onChange(digits);
-  }
-
-  function addQuickAmount(delta: number) {
-    const current = Number(value.replace(/[^0-9]/g, "")) || 0;
-    onChange(String(current + delta));
   }
 
   return (
     <div className={className}>
       <div
-        className={`control-shell gap-2.5 ${
-          variant === "hero" ? "min-h-[58px] px-3.5 py-2.5 rounded-[14px]" : "px-3 py-1.5"
+        className={`control-shell ${
+          variant === "hero"
+            ? "min-h-[60px] gap-2 px-4 py-3 rounded-[16px]"
+            : "gap-2 px-3.5 py-2"
         }`}
         data-tone={tone}
         data-disabled={disabled ? "true" : "false"}
       >
         <span
-          className={`inline-flex items-center justify-center rounded-lg font-extrabold shrink-0 select-none ${
-            variant === "hero" ? "px-2.5 py-1 text-sm" : "px-2 py-0.5 text-xs"
+          className={`shrink-0 select-none font-bold tracking-tight ${
+            variant === "hero" ? "text-base sm:text-lg" : "text-xs"
           }`}
           style={{
-            backgroundColor: prefixBg,
-            color: textColor,
+            color: prefixColor,
+            opacity: displayValue ? 0.9 : 0.65,
           }}
         >
           Rp
@@ -567,7 +565,7 @@ export function IDRInput({
           placeholder={placeholder}
           className={`w-full bg-transparent outline-none tabular-nums-idr placeholder:text-[var(--text-placeholder)] ${
             variant === "hero"
-              ? "text-[1.45rem] sm:text-[1.6rem] font-extrabold tracking-tight"
+              ? "text-[1.6rem] sm:text-[1.85rem] font-extrabold tracking-[-0.03em] leading-none"
               : "text-[14.5px] font-semibold"
           }`}
           style={{ color: displayValue ? textColor : "var(--text-primary)" }}
@@ -577,7 +575,7 @@ export function IDRInput({
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear amount"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               backgroundColor: "var(--bg-subtle)",
               color: "var(--text-secondary)",
@@ -587,35 +585,6 @@ export function IDRInput({
           </button>
         )}
       </div>
-
-      {quickAmounts && quickAmounts.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {quickAmounts.map((amt) => {
-            const label =
-              amt >= 1_000_000
-                ? `+${amt / 1_000_000}M`
-                : amt >= 1_000
-                  ? `+${amt / 1_000}k`
-                  : `+${amt}`;
-            return (
-              <button
-                key={amt}
-                type="button"
-                disabled={disabled}
-                onClick={() => addQuickAmount(amt)}
-                className="rounded-full px-2.5 py-1 text-[11.5px] font-semibold tabular-nums-idr transition-colors"
-                style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  border: "1px solid var(--border-subtle)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

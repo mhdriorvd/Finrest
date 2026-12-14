@@ -17,10 +17,9 @@ import {
   GsapProgressBar,
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
-import { BorderGlow, GlareHover, ShinyText, SpotlightCard } from "@/src/components/reactbits";
+import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
 import { PlusIcon } from "@/src/components/ui/Icons";
 import { AccountInlineBadge, BankLogoMark } from "@/src/components/ui/BankLogos";
-import { BankMonogramBadge } from "@/src/components/ui/CategoryAvatar";
 import {
   FintechDatePicker,
   FintechSelect,
@@ -51,7 +50,8 @@ interface SavingsApiResponse {
 }
 
 export default function SavingsPage() {
-  const { theme, privacyMode } = useAppPreferences();
+  const { privacyMode } = useAppPreferences();
+  const [activeTab, setActiveTab] = useState<"goals" | "calculators">("goals");
   const [data, setData] = useState<SavingsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,56 +208,114 @@ export default function SavingsPage() {
   const rule503020 = calculateRule503020(Number(ruleIncome) || 0);
   const totalSaved = (data?.goals ?? []).reduce((s, g) => s + g.currentAmount, 0);
   const totalTarget = (data?.goals ?? []).reduce((s, g) => s + g.targetAmount, 0);
+  const overallSavedPct =
+    totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dedicated Savings &amp; Emergency Fund</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Each savings goal links to its own bank account so target money stays separate from daily spending.
+          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+            Each goal links 1-to-1 to its own bank account so savings stay separate.
           </p>
         </div>
-        <button type="button" onClick={() => openCreateGoal()} className="btn-primary rounded-full px-5">
-          <PlusIcon size={17} />
-          <span>Create Savings Goal</span>
+        <button
+          type="button"
+          onClick={() => openCreateGoal()}
+          className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+        >
+          <PlusIcon size={16} />
+          <span>Create Goal</span>
         </button>
       </div>
 
-      <GlareHover
-        className="hero-navy-card rounded-[26px] p-6 sm:p-7"
-        glareColor="#90e0ef"
-        glareOpacity={0.2}
-        variant="sheen"
-        mode="hover"
-        transitionDuration={750}
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Clean Data-First Savings Summary Strip */}
+      <section className="bento-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-white/80">Total Saved</p>
-            <p className="mt-1 text-2xl sm:text-3xl font-extrabold tabular-nums-idr">
-              <AnimatedIDR value={totalSaved} privacyMode={privacyMode} />
+            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              Total Saved
             </p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
+              <p className="text-2xl sm:text-[2rem] font-extrabold tracking-[-0.03em] leading-tight">
+                <AnimatedIDR value={totalSaved} privacyMode={privacyMode} />
+              </p>
+              <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+                / {formatIDR(totalTarget, privacyMode)}
+              </span>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-white/80">Combined Targets</p>
-            <p className="mt-1 text-2xl font-extrabold tabular-nums-idr">
-              <AnimatedIDR value={totalTarget} privacyMode={privacyMode} />
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-white/80">Active Goals (1-to-1)</p>
-            <p className="mt-1 text-2xl font-extrabold">
+
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusChip tone="success">{overallSavedPct}% reached</StatusChip>
+            <span
+              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                color: "var(--text-secondary)",
+              }}
+            >
               {data?.goals.length ?? 0} dedicated {(data?.goals.length ?? 0) === 1 ? "account" : "accounts"}
-            </p>
+            </span>
           </div>
         </div>
-      </GlareHover>
+
+        {totalTarget > 0 && (
+          <GsapProgressBar
+            percent={overallSavedPct}
+            barColor="var(--brand-accent)"
+            heightClass="h-2"
+          />
+        )}
+      </section>
+
+      {/* Clean View Switcher: Dedicated Goals vs Planning Calculators */}
+      <div
+        className="inline-flex rounded-full p-1"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+        }}
+        role="tablist"
+        aria-label="Savings view"
+      >
+        {(
+          [
+            { value: "goals" as const, label: `My Goals (${data?.goals.length ?? 0})` },
+            { value: "calculators" as const, label: "Calculators & 50/30/20" },
+          ]
+        ).map((tab) => {
+          const active = activeTab === tab.value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.value)}
+              className="relative min-h-[36px] rounded-full px-4 text-xs font-bold"
+              style={{
+                color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
+              }}
+            >
+              {active && (
+                <MotionTabPill
+                  layoutId="savings-view-tab"
+                  className="absolute inset-0 rounded-full"
+                  style={{ backgroundColor: "var(--brand-primary)" }}
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Loading savings goals and emergency fund target..." />}
 
-      {!loading && data && (
+      {!loading && data && activeTab === "goals" && (
         <>
           {data.goals.length === 0 ? (
             <EmptyState
@@ -269,54 +327,53 @@ export default function SavingsPage() {
           ) : (
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {data.goals.map((goal) => (
-                <SpotlightCard
+                <article
                   key={goal.id}
-                  theme={theme}
-                  spotlightColor={goal.goalType === "emergency" ? (theme === "dark" ? "#90e0ef" : "#0096c7") : "#0077b6"}
-                  className="rounded-[22px] p-5 sm:p-6 space-y-4"
+                  className="bento-card bento-card-interactive p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      <BankMonogramBadge
-                        bankName={goal.bankName}
-                        color={goal.goalType === "emergency" ? "#023E8A" : "#0096C7"}
-                      />
+                      <BankLogoMark bankName={goal.bankName} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-base font-bold truncate">{goal.name}</h2>
+                        <h2 className="text-[15px] font-bold truncate">{goal.name}</h2>
                         <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
                           {goal.accountName} ({goal.bankName})
                         </p>
                       </div>
                     </div>
-                    <StatusChip tone={goal.goalType === "emergency" || goal.progress.progressPercent >= 100 ? "success" : "neutral"}>
-                      {goal.progress.progressPercent >= 100 ? (
-                        <ShinyText
-                          text="Goal Reached"
-                          color={theme === "dark" ? "#90e0ef" : "#023e8a"}
-                          shineColor="#ffffff"
-                          speed={2.4}
-                          delay={1.8}
-                        />
-                      ) : goal.goalType === "emergency" ? (
-                        <ShinyText
-                          text="Emergency Fund"
-                          color={theme === "dark" ? "#90e0ef" : "#023e8a"}
-                          shineColor="#ffffff"
-                          speed={2.6}
-                          delay={2.2}
-                        />
-                      ) : (
-                        `${goal.priority === "high" ? "High" : goal.priority === "low" ? "Low" : "Medium"} priority`
-                      )}
+                    <StatusChip
+                      tone={
+                        goal.goalType === "emergency" || goal.progress.progressPercent >= 100
+                          ? "success"
+                          : "neutral"
+                      }
+                    >
+                      {goal.progress.progressPercent >= 100
+                        ? "Goal Reached"
+                        : goal.goalType === "emergency"
+                          ? "Emergency Fund"
+                          : `${goal.priority === "high" ? "High" : goal.priority === "low" ? "Low" : "Medium"} priority`}
                     </StatusChip>
                   </div>
 
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2 tabular-nums-idr">
+                      <span className="text-lg font-extrabold">
+                        {formatIDR(goal.currentAmount, privacyMode)}
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        of {formatIDR(goal.targetAmount, privacyMode)} ({goal.progress.progressPercent}%)
+                      </span>
+                    </div>
+                    <GsapProgressBar percent={goal.progress.progressPercent} heightClass="h-2" />
+                  </div>
+
                   <div
-                    className="rounded-2xl px-3.5 py-3"
+                    className="rounded-[12px] px-3.5 py-2.5"
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
-                    <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-secondary)" }}>
-                      Destination account (1-to-1):
+                    <p className="text-[11px] mb-1 font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      Dedicated 1-to-1 Account
                     </p>
                     <CopyAccountNumber
                       accountNumber={goal.accountNumber}
@@ -324,175 +381,163 @@ export default function SavingsPage() {
                     />
                   </div>
 
-                  <div>
-                    <div className="flex justify-between text-xs sm:text-sm tabular-nums-idr mb-1.5">
-                      <span className="font-extrabold">
-                        {formatIDR(goal.currentAmount, privacyMode)}
-                      </span>
-                      <span style={{ color: "var(--text-secondary)" }}>
-                        Target {formatIDR(goal.targetAmount, privacyMode)} ({goal.progress.progressPercent}%)
-                      </span>
+                  <div
+                    className="pt-3 flex flex-wrap items-center justify-between gap-2"
+                    style={{ borderTop: "1px solid var(--border-subtle)" }}
+                  >
+                    <div className="text-xs tabular-nums-idr space-y-0.5" style={{ color: "var(--text-secondary)" }}>
+                      <p>Remaining: {formatIDR(goal.progress.remainingAmount, privacyMode)}</p>
+                      {goal.progress.requiredMonthlyContribution !== null && (
+                        <p>
+                          Needs {formatIDR(goal.progress.requiredMonthlyContribution, privacyMode)}/mo
+                          {goal.targetDate ? ` · by ${formatDateID(goal.targetDate)}` : ""}
+                        </p>
+                      )}
                     </div>
-                    <GsapProgressBar percent={goal.progress.progressPercent} heightClass="h-2.5" />
-                  </div>
-
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--text-secondary)" }}>
-                    <span>
-                      Remaining: {formatIDR(goal.progress.remainingAmount, privacyMode)}
-                    </span>
-                    {goal.targetDate && <span>Target date: {formatDateID(goal.targetDate)}</span>}
-                    {goal.progress.requiredMonthlyContribution !== null && (
-                      <span>
-                        Needs {formatIDR(goal.progress.requiredMonthlyContribution, privacyMode)}/mo
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="pt-1 flex justify-end">
                     <button
                       type="button"
                       onClick={() => openContribute(goal)}
                       disabled={data.accounts.length < 2}
-                      className="btn-primary rounded-full px-5 text-sm"
+                      className="btn-primary min-h-[38px] px-4 text-xs"
                     >
                       Transfer to Goal
                     </button>
                   </div>
-                </SpotlightCard>
+                </article>
               ))}
             </section>
           )}
+        </>
+      )}
 
-          <GsapRevealSection className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <BorderGlow
-              borderRadius={22}
-              isLight={theme === "light"}
-              backgroundColor={theme === "dark" ? "#0b172a" : "#ffffff"}
-              colors={["#023e8a", "#0096c7", "#90e0ef"]}
-              glowColor="195 100 45"
-              glowIntensity={theme === "dark" ? 0.72 : 0.36}
-              fillOpacity={theme === "dark" ? 0.2 : 0.1}
-              contentClassName="p-5 sm:p-6 space-y-4"
-              animated
-            >
+      {!loading && data && activeTab === "calculators" && (
+        <GsapRevealSection className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section className="bento-card p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-[15px] font-bold tracking-tight">Emergency Fund Calculator</h2>
+              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+                Profile: {EMERGENCY_FUND_PROFILES[data.emergency.dependentStatus].label}.
+                {data.emergency.historyMonthsCount > 0
+                  ? ` Average essential spending (${data.emergency.historyMonthsCount} mo): ${formatIDR(data.emergency.estimatedFromHistory, privacyMode)}.`
+                  : " Enter your monthly essential estimate below."}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <h2 className="text-lg font-bold">Emergency Fund Calculator</h2>
-                <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                  Your profile: {EMERGENCY_FUND_PROFILES[data.emergency.dependentStatus].label}.
-                  {data.emergency.historyMonthsCount > 0
-                    ? ` Average essential spending over the last ${data.emergency.historyMonthsCount} months: ${formatIDR(data.emergency.estimatedFromHistory, privacyMode)}.`
-                    : " No essential spending history yet; enter an estimate below."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="ef-monthly" className="field-label">
-                    Monthly essential costs (IDR)
-                  </label>
-                  <IDRInput
-                    id="ef-monthly"
-                    placeholder={String(data.emergency.calculation.monthlyEssentialExpense || 3000000)}
-                    value={overrideEssential}
-                    onChange={setOverrideEssential}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="ef-months" className="field-label">
-                    Target months (3 to 12)
-                  </label>
-                  <input
-                    id="ef-months"
-                    type="number"
-                    min={1}
-                    max={24}
-                    placeholder={String(data.emergency.calculation.targetMonths)}
-                    value={overrideMonths}
-                    onChange={(e) => setOverrideMonths(e.target.value)}
-                    className="control-input tabular-nums-idr"
-                  />
-                </div>
-              </div>
-
-              <div
-                className="rounded-2xl p-4 space-y-1.5 text-sm tabular-nums-idr"
-                style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
-              >
-                <p>
-                  Recommended target ({data.emergency.calculation.targetMonths}x):{" "}
-                  <strong>{formatIDR(data.emergency.calculation.recommendedTarget, privacyMode)}</strong>
-                </p>
-                <p>
-                  Saved so far:{" "}
-                  <strong>{formatIDR(data.emergency.calculation.currentEmergencyBalance, privacyMode)}</strong>{" "}
-                  ({data.emergency.calculation.coverageMonths} months)
-                </p>
-                <p>
-                  Remaining gap: <strong>{formatIDR(data.emergency.calculation.shortfall, privacyMode)}</strong>
-                </p>
-              </div>
-
-              {!data.emergency.emergencyGoal && data.emergency.calculation.recommendedTarget > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    openCreateGoal({
-                      name: "Emergency Fund",
-                      type: "emergency",
-                      target: data.emergency.calculation.recommendedTarget,
-                    })
-                  }
-                  className="btn-primary w-full rounded-full"
-                >
-                  Apply as Dedicated Emergency Fund Goal
-                </button>
-              )}
-            </BorderGlow>
-
-            <SpotlightCard theme={theme} className="rounded-[22px] p-5 sm:p-6 space-y-4">
-              <div>
-                <h2 className="text-lg font-bold">50 / 30 / 20 Budget Simulator</h2>
-                <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                  See how a monthly paycheck splits across essentials (50%), wants (30%), and savings or debt (20%).
-                </p>
-              </div>
-              <div>
-                <label htmlFor="rule-income" className="field-label">
-                  Monthly income estimate (IDR)
+                <label htmlFor="ef-monthly" className="field-label">
+                  Monthly essential costs (IDR)
                 </label>
                 <IDRInput
-                  id="rule-income"
-                  value={ruleIncome}
-                  onChange={setRuleIncome}
-                  placeholder="10.000.000"
+                  id="ef-monthly"
+                  placeholder={String(data.emergency.calculation.monthlyEssentialExpense || 3000000)}
+                  value={overrideEssential}
+                  onChange={setOverrideEssential}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums-idr">
-                <div className="rounded-xl p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                  <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                    50% Needs
-                  </p>
-                  <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.needs, privacyMode)}</p>
-                </div>
-                <div className="rounded-xl p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                  <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                    30% Wants
-                  </p>
-                  <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.wants, privacyMode)}</p>
-                </div>
-                <div
-                  className="rounded-xl p-3"
-                  style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
-                >
-                  <p className="text-xs font-semibold">20% Savings/Debt</p>
-                  <p className="mt-1 text-sm font-extrabold">
-                    {formatIDR(rule503020.savingsAndDebt, privacyMode)}
-                  </p>
-                </div>
+              <div>
+                <label htmlFor="ef-months" className="field-label">
+                  Target months (3 to 12)
+                </label>
+                <input
+                  id="ef-months"
+                  type="number"
+                  min={1}
+                  max={24}
+                  placeholder={String(data.emergency.calculation.targetMonths)}
+                  value={overrideMonths}
+                  onChange={(e) => setOverrideMonths(e.target.value)}
+                  className="control-input tabular-nums-idr"
+                />
               </div>
-            </SpotlightCard>
-          </GsapRevealSection>
-        </>
+            </div>
+
+            <div
+              className="rounded-[14px] p-4 space-y-1.5 text-sm tabular-nums-idr"
+              style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
+            >
+              <p>
+                Recommended target ({data.emergency.calculation.targetMonths}x):{" "}
+                <strong>{formatIDR(data.emergency.calculation.recommendedTarget, privacyMode)}</strong>
+              </p>
+              <p>
+                Saved so far:{" "}
+                <strong>{formatIDR(data.emergency.calculation.currentEmergencyBalance, privacyMode)}</strong>{" "}
+                ({data.emergency.calculation.coverageMonths} months)
+              </p>
+              <p>
+                Remaining gap: <strong>{formatIDR(data.emergency.calculation.shortfall, privacyMode)}</strong>
+              </p>
+            </div>
+
+            {!data.emergency.emergencyGoal && data.emergency.calculation.recommendedTarget > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  openCreateGoal({
+                    name: "Emergency Fund",
+                    type: "emergency",
+                    target: data.emergency.calculation.recommendedTarget,
+                  })
+                }
+                className="btn-primary w-full"
+              >
+                Apply as Dedicated Emergency Fund Goal
+              </button>
+            )}
+          </section>
+
+          <section className="bento-card p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-[15px] font-bold tracking-tight">50 / 30 / 20 Paycheck Simulator</h2>
+              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+                Split a monthly paycheck across essentials (50%), wants (30%), and savings or debt (20%).
+              </p>
+            </div>
+            <div>
+              <label htmlFor="rule-income" className="field-label">
+                Monthly income estimate (IDR)
+              </label>
+              <IDRInput
+                id="rule-income"
+                value={ruleIncome}
+                onChange={setRuleIncome}
+                placeholder="10.000.000"
+              />
+            </div>
+
+            {/* Visual 50/30/20 Proportion Bar */}
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full gap-0.5" aria-hidden="true">
+              <span className="h-full w-[50%] rounded-l-full bg-[#023E8A]" />
+              <span className="h-full w-[30%] bg-[#0077B6]" />
+              <span className="h-full w-[20%] rounded-r-full bg-[#90E0EF]" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums-idr">
+              <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                <p className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  50% Needs
+                </p>
+                <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.needs, privacyMode)}</p>
+              </div>
+              <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                <p className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  30% Wants
+                </p>
+                <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.wants, privacyMode)}</p>
+              </div>
+              <div
+                className="rounded-[12px] p-3"
+                style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
+              >
+                <p className="text-[11px] font-semibold">20% Savings</p>
+                <p className="mt-1 text-sm font-extrabold">
+                  {formatIDR(rule503020.savingsAndDebt, privacyMode)}
+                </p>
+              </div>
+            </div>
+          </section>
+        </GsapRevealSection>
       )}
 
       <Modal
@@ -760,10 +805,10 @@ export default function SavingsPage() {
             className="flex justify-end gap-2 pt-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary rounded-full px-5">
+            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={saving} className="btn-primary px-5">
               {saving ? "Saving..." : "Save Savings Goal"}
             </button>
           </div>
@@ -830,7 +875,6 @@ export default function SavingsPage() {
               placeholder="500.000"
               value={contribAmount}
               onChange={setContribAmount}
-              quickAmounts={[100_000, 500_000, 1_000_000]}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -862,10 +906,10 @@ export default function SavingsPage() {
             className="flex justify-end gap-2 pt-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <button type="button" onClick={() => setContribGoal(null)} className="btn-secondary rounded-full px-5">
+            <button type="button" onClick={() => setContribGoal(null)} className="btn-secondary">
               Cancel
             </button>
-            <button type="submit" disabled={contribSaving} className="btn-primary rounded-full px-6">
+            <button type="submit" disabled={contribSaving} className="btn-primary px-5">
               {contribSaving ? "Recording..." : "Record Transfer"}
             </button>
           </div>
