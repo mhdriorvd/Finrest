@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "finrest",
-  "compatibility_date": "2026-12-07",
+  "compatibility_date": "2026-12-14",
   "compatibility_flags": [
     "nodejs_compat"
   ],
@@ -32,7 +32,7 @@
     {
       "binding": "DB",
       "database_name": "finrest-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "aaa2be89-6e72-4f5e-8bd9-afd9c6fb7c7b",
       "migrations_dir": "drizzle/migrations"
     }
   ]
