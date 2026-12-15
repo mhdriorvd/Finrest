@@ -5,16 +5,23 @@ import { apiRequest } from "@/src/lib/api/client";
 import { getTodayISO } from "@/src/lib/format/currency";
 import type { AccountRecord, AccountRole } from "@/src/modules/accounts/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
+import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimitives";
 import { AtmBankCard } from "@/src/components/ui/AtmBankCard";
 import { ArchiveIcon, EditIcon, PlusIcon, TransferIcon } from "@/src/components/ui/Icons";
-import { BANK_CATALOG, BankLogoMark, type BankCatalogEntry } from "@/src/components/ui/BankLogos";
+import {
+  BANK_CATALOG,
+  BANK_GROUP_LABELS,
+  BankLogoMark,
+  matchBankBrand,
+  type BankCatalogEntry,
+} from "@/src/components/ui/BankLogos";
 import {
   FintechDatePicker,
   FintechSelect,
   FintechSwitch,
   IDRInput,
   buildAccountOptions,
+  type FintechSelectOption,
 } from "@/src/components/ui/FormControls";
 import {
   EmptyState,
@@ -33,12 +40,7 @@ const ROLE_LABELS: Record<AccountRole, string> = {
   cash: "Cash",
 };
 
-const BANK_GROUP_LABELS = [
-  { key: "all" as const, label: "All" },
-  { key: "bank" as const, label: "Banks" },
-  { key: "digital" as const, label: "Digital Banks" },
-  { key: "ewallet" as const, label: "E-Wallets & QRIS" },
-];
+const CUSTOM_BANK_VALUE = "__custom__";
 
 const SEGMENT_PALETTE = [
   "var(--chart-1)",
@@ -71,13 +73,13 @@ export default function AccountsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AccountRecord | null>(null);
   const [name, setName] = useState("");
+  const [selectedBankId, setSelectedBankId] = useState<string>("bca");
   const [bankName, setBankName] = useState("BCA");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountHolder, setAccountHolder] = useState("");
   const [role, setRole] = useState<AccountRole>("operational");
   const [initialBalance, setInitialBalance] = useState("0");
   const [color, setColor] = useState("#0066AE");
-  const [bankGroupFilter, setBankGroupFilter] = useState<"all" | "bank" | "digital" | "ewallet">("all");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -151,21 +153,48 @@ export default function AccountsPage() {
     }));
   }, [activeAccounts]);
 
+  const bankDropdownOptions = useMemo<FintechSelectOption[]>(() => {
+    const items: FintechSelectOption[] = BANK_CATALOG.map((entry: BankCatalogEntry) => ({
+      value: entry.id,
+      label: entry.name,
+      description: BANK_GROUP_LABELS[entry.group],
+      leading: <BankLogoMark bankName={entry.name} size="xs" />,
+      searchText: `${entry.shortLabel} ${entry.matchers.join(" ")} ${BANK_GROUP_LABELS[entry.group]}`,
+    }));
+    items.push({
+      value: CUSTOM_BANK_VALUE,
+      label: "Other bank / institution...",
+      description: "Type a custom bank name",
+      leading: <BankLogoMark bankName="OTH" fallbackColor="#475569" size="xs" />,
+      searchText: "other custom lainnya manual",
+    });
+    return items;
+  }, []);
+
   function openCreate() {
     setEditing(null);
     setName("");
+    setSelectedBankId("bca");
     setBankName("BCA");
     setAccountNumber("");
     setAccountHolder("");
     setRole("operational");
     setInitialBalance("0");
     setColor("#0066AE");
-    setBankGroupFilter("all");
     setFormError(null);
     setFormOpen(true);
   }
 
-  function handleSelectBankPreset(entry: BankCatalogEntry) {
+  function handleSelectBankDropdown(nextId: string) {
+    setSelectedBankId(nextId);
+    if (nextId === CUSTOM_BANK_VALUE) {
+      if (BANK_CATALOG.some((b) => b.name.toLowerCase() === bankName.trim().toLowerCase())) {
+        setBankName("");
+      }
+      return;
+    }
+    const entry = BANK_CATALOG.find((b) => b.id === nextId);
+    if (!entry) return;
     setBankName(entry.name);
     setColor(entry.brandColor);
     if (!editing) {
@@ -177,6 +206,8 @@ export default function AccountsPage() {
     setOpenMenuId(null);
     setEditing(acc);
     setName(acc.name);
+    const matched = matchBankBrand(acc.bankName);
+    setSelectedBankId(matched ? matched.id : CUSTOM_BANK_VALUE);
     setBankName(acc.bankName);
     setAccountNumber(acc.accountNumber);
     setAccountHolder(acc.accountHolder);
@@ -280,8 +311,8 @@ export default function AccountsPage() {
       {/* Compact Neo-Bank Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Cards &amp; Accounts</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Cards &amp; Accounts</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
             Copy account numbers directly from any card or move funds between accounts.
           </p>
         </div>
@@ -290,7 +321,7 @@ export default function AccountsPage() {
             <button
               type="button"
               onClick={() => openTransfer()}
-              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+              className="btn-secondary min-h-[40px] px-3.5 text-sm"
             >
               <TransferIcon size={16} />
               <span>Transfer</span>
@@ -299,10 +330,10 @@ export default function AccountsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+            className="btn-primary min-h-[40px] px-4 text-sm"
           >
             <PlusIcon size={16} />
-            <span>Add Account</span>
+            <span>Add Debit Card</span>
           </button>
         </div>
       </div>
@@ -311,17 +342,17 @@ export default function AccountsPage() {
       <section className="bento-card p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Active Account Balance
             </p>
-            <p className="mt-1 text-3xl sm:text-[2.1rem] font-extrabold tracking-[-0.03em] tabular-nums-idr leading-tight">
+            <p className="mt-1 text-[28px] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
               <AnimatedIDR value={totalBalance} privacyMode={privacyMode} />
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
+              className="inline-flex items-center rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--bg-subtle)",
                 color: "var(--text-secondary)",
@@ -330,7 +361,7 @@ export default function AccountsPage() {
               {activeAccounts.length} active {activeAccounts.length === 1 ? "account" : "accounts"}
             </span>
             <div
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--bg-subtle)",
                 color: "var(--text-primary)",
@@ -368,11 +399,11 @@ export default function AccountsPage() {
                 />
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] tabular-nums-idr">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-[1.5] tabular-nums-idr">
               {distributionSegments.slice(0, 4).map((seg) => (
                 <span
                   key={seg.id}
-                  className="inline-flex items-center gap-1.5 font-medium"
+                  className="inline-flex items-center gap-1.5 font-normal"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   <span
@@ -380,8 +411,8 @@ export default function AccountsPage() {
                     style={{ backgroundColor: seg.color }}
                     aria-hidden="true"
                   />
-                  <span className="truncate max-w-[120px]">{seg.label}</span>
-                  <strong style={{ color: "var(--text-primary)" }}>{seg.sharePct}%</strong>
+                  <span className="truncate max-w-[140px]">{seg.label}</span>
+                  <strong className="font-bold" style={{ color: "var(--text-primary)" }}>{seg.sharePct}%</strong>
                 </span>
               ))}
             </div>
@@ -403,8 +434,11 @@ export default function AccountsPage() {
 
       {/* Clean Virtual ATM Cards Grid with Single Overflow Menu */}
       {!loading && accounts.length > 0 && (
-        <GsapRevealSection>
-          <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <section aria-label="Accounts and cards">
+          <GsapBlurStagger
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+            refreshKey={`${includeArchived}-${accounts.length}`}
+          >
             {accounts.map((acc) => {
               const menuOpen = openMenuId === acc.id;
               return (
@@ -459,7 +493,7 @@ export default function AccountsPage() {
                         type="button"
                         role="menuitem"
                         onClick={() => openEdit(acc)}
-                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--bg-subtle)]"
                         style={{ color: "var(--text-primary)" }}
                       >
                         <EditIcon size={14} style={{ color: "var(--text-secondary)" }} />
@@ -471,7 +505,7 @@ export default function AccountsPage() {
                           type="button"
                           role="menuitem"
                           onClick={() => openTransfer(acc.id)}
-                          className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                          className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--bg-subtle)]"
                           style={{ color: "var(--text-primary)" }}
                         >
                           <TransferIcon size={14} style={{ color: "var(--text-secondary)" }} />
@@ -489,7 +523,7 @@ export default function AccountsPage() {
                         type="button"
                         role="menuitem"
                         onClick={() => void handleArchiveToggle(acc)}
-                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--bg-subtle)]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         <ArchiveIcon size={14} />
@@ -500,13 +534,13 @@ export default function AccountsPage() {
                 </div>
               );
             })}
-          </section>
-        </GsapRevealSection>
+          </GsapBlurStagger>
+        </section>
       )}
 
       <Modal
         open={formOpen}
-        title={editing ? "Edit Account" : "Add Account"}
+        title={editing ? "Edit Debit Card" : "Add Debit Card"}
         description="Account numbers are saved only for quick reference and one-click copying."
         onClose={() => setFormOpen(false)}
       >
@@ -521,86 +555,49 @@ export default function AccountsPage() {
         )}
         <form onSubmit={handleSaveAccount} className="space-y-4">
           <div>
-            <label htmlFor="acc-name" className="field-label">
-              Account label
+            <label htmlFor="acc-bank-select" className="field-label">
+              Bank or e-wallet
             </label>
-            <input
-              id="acc-name"
-              type="text"
-              required
-              placeholder="For example: BCA Salary or Jago Emergency"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="control-input"
+            <FintechSelect
+              id="acc-bank-select"
+              ariaLabel="Choose bank or e-wallet"
+              value={selectedBankId}
+              onChange={handleSelectBankDropdown}
+              options={bankDropdownOptions}
+              searchable
+              searchPlaceholder="Search bank, digital bank, or e-wallet..."
+              emptyLabel="Bank not found. Try another name."
             />
           </div>
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Choose a bank, e-wallet, or QRIS</span>
-              <BankLogoMark bankName={bankName} fallbackColor={color} size="xs" />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter bank type">
-              {BANK_GROUP_LABELS.map((grp) => {
-                const active = bankGroupFilter === grp.key;
-                return (
-                  <button
-                    key={grp.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setBankGroupFilter(grp.key)}
-                    className="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
-                    style={{
-                      backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle)",
-                      color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                    }}
-                  >
-                    {grp.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-44 overflow-y-auto thin-scroll p-1" data-lenis-prevent>
-              {BANK_CATALOG.filter(
-                (entry) => bankGroupFilter === "all" || entry.group === bankGroupFilter
-              ).map((entry) => {
-                const selected = bankName.trim().toLowerCase() === entry.name.toLowerCase();
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    onClick={() => handleSelectBankPreset(entry)}
-                    className="flex flex-col items-center gap-1 rounded-[12px] p-2 text-center transition-colors"
-                    style={{
-                      backgroundColor: selected ? "var(--brand-tint)" : "var(--bg-subtle)",
-                      outline: selected ? "2px solid var(--brand-primary)" : "none",
-                      outlineOffset: "-2px",
-                    }}
-                  >
-                    <BankLogoMark bankName={entry.name} size="sm" />
-                    <span className="text-[11px] font-semibold leading-tight truncate w-full">
-                      {entry.shortLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {selectedBankId === CUSTOM_BANK_VALUE && (
             <div>
               <label htmlFor="acc-bank" className="field-label">
-                Bank or e-wallet name
+                Custom bank name
               </label>
               <input
                 id="acc-bank"
                 required
-                placeholder="Or type another bank name"
+                placeholder="Type bank or e-wallet name"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
+                className="control-input"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="acc-name" className="field-label">
+                Card / account label
+              </label>
+              <input
+                id="acc-name"
+                type="text"
+                required
+                placeholder="e.g. BCA Salary or Mandiri Daily"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 className="control-input"
               />
             </div>
@@ -627,15 +624,12 @@ export default function AccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="acc-number" className="field-label">
-                Account number{" "}
-                {role === "cash" || bankName.trim().toLowerCase() === "qris"
-                  ? "(optional)"
-                  : "(required)"}
+                Account number {role === "cash" ? "(optional)" : "(required)"}
               </label>
               <input
                 id="acc-number"
                 type="text"
-                required={role !== "cash" && bankName.trim().toLowerCase() !== "qris"}
+                required={role !== "cash"}
                 placeholder="e.g. 8820123456"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
@@ -691,7 +685,7 @@ export default function AccountsPage() {
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary px-5">
-              {saving ? "Saving..." : editing ? "Save changes" : "Save account"}
+              {saving ? "Saving..." : editing ? "Save changes" : "Save card"}
             </button>
           </div>
         </form>
@@ -719,7 +713,7 @@ export default function AccountsPage() {
             if (!fromAcc && !toAcc) return null;
             return (
               <div
-                className="flex items-center justify-between gap-2 rounded-[12px] px-3.5 py-2.5 text-xs font-semibold"
+                className="flex items-center justify-between gap-2 rounded-[12px] px-3.5 py-2.5 text-sm font-bold leading-[1.5]"
                 style={{ backgroundColor: "var(--bg-subtle)" }}
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
