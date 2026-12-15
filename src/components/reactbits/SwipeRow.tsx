@@ -456,7 +456,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
                   : { left: (i + 1) * A, background: a.color ?? drawerColor, color: onColor(a.color ?? drawerColor) }
               }
             >
-              <span className="grid justify-items-center gap-1 text-[11px] leading-none font-semibold tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
+              <span className="grid justify-items-center gap-1 text-sm leading-[1.2] font-bold tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
                 {a.icon ? <span className="inline-flex">{a.icon}</span> : null}
                 <span>{a.label}</span>
               </span>
@@ -473,7 +473,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
                 style={{ transform: glyphXf }}
                 onClick={e => act(primary, e)}
               >
-                <span className="grid justify-items-center gap-1 text-[11px] leading-none font-semibold tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
+                <span className="grid justify-items-center gap-1 text-sm leading-[1.2] font-bold tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
                   <span className="inline-flex">{primary.icon ?? <DefaultTrashGlyph />}</span>
                   <span>{primary.label}</span>
                 </span>
@@ -490,7 +490,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
           {children}
           <button
             type="button"
-            className="absolute top-1/2 m-0 h-px w-px overflow-hidden border-0 bg-transparent p-0 [font:inherit] outline-none [clip-path:inset(50%)] [color:var(--sr-text)] group-data-[direction=left]:right-3 group-data-[direction=right]:left-3 focus-visible:h-6 focus-visible:w-auto focus-visible:-translate-y-1/2 focus-visible:overflow-visible focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:text-xs focus-visible:whitespace-nowrap focus-visible:[clip-path:none] focus-visible:[background:color-mix(in_srgb,var(--sr-text)_12%,transparent)] focus-visible:[outline:2px_solid_var(--brand-focus)] focus-visible:outline-offset-2"
+            className="absolute top-1/2 m-0 h-px w-px overflow-hidden border-0 bg-transparent p-0 [font:inherit] outline-none [clip-path:inset(50%)] [color:var(--sr-text)] group-data-[direction=left]:right-3 group-data-[direction=right]:left-3 focus-visible:h-6 focus-visible:w-auto focus-visible:-translate-y-1/2 focus-visible:overflow-visible focus-visible:rounded-xl focus-visible:px-2.5 focus-visible:text-sm focus-visible:whitespace-nowrap focus-visible:[clip-path:none] focus-visible:[background:color-mix(in_srgb,var(--sr-text)_12%,transparent)] focus-visible:[outline:2px_solid_var(--brand-focus)] focus-visible:outline-offset-2"
             tabIndex={disabled ? -1 : 0}
             aria-expanded={open}
             aria-controls={railId}

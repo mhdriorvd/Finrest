@@ -239,7 +239,7 @@ export const SquishSwitch: React.FC<SquishSwitchProps> = ({
         </span>
       </button>
       {label ? (
-        <label htmlFor={buttonId} className="cursor-pointer select-none text-sm font-semibold">
+        <label htmlFor={buttonId} className="cursor-pointer select-none text-sm font-bold leading-[1.5]">
           {label}
         </label>
       ) : null}

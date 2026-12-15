@@ -58,9 +58,9 @@ const LINEAR = (t: number) => t;
 const EASE_OUT = (t: number) => 1 - Math.pow(1 - t, 3);
 
 const SIZES: Record<HoldButtonSize, string> = {
-  sm: 'h-10 px-4 text-xs',
+  sm: 'h-10 px-4 text-sm',
   md: 'h-11 px-5 text-sm',
-  lg: 'h-[50px] px-6 text-[15px]'
+  lg: 'h-[50px] px-6 text-base'
 };
 
 const LABEL_SPAN =
@@ -299,7 +299,7 @@ export const HoldButton: React.FC<HoldButtonProps> = ({
       type="button"
       disabled={disabled}
       aria-label={ariaLabel}
-      className={`hb-root group relative isolate m-0 inline-grid cursor-pointer touch-manipulation select-none place-items-center border-0 font-semibold leading-none tracking-[0.01em] outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [background:var(--hb-bg)] [border-radius:var(--hb-radius)] [color:var(--hb-text)] [transition:transform_160ms_var(--hb-ease-out),background-color_160ms_ease,box-shadow_var(--hb-release)_var(--hb-ease-out)] data-[phase=holding]:data-[input=pointer]:[transform:scale(var(--hb-press))] focus-visible:[outline:2px_solid_var(--hb-fill)] focus-visible:outline-offset-[3px] disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 ${SIZES[size] || SIZES.md}${className ? ` ${className}` : ''}`}
+      className={`hb-root group relative isolate m-0 inline-grid cursor-pointer touch-manipulation select-none place-items-center border-0 font-bold leading-[1.2] tracking-[0.01em] outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [background:var(--hb-bg)] [border-radius:var(--hb-radius)] [color:var(--hb-text)] [transition:transform_160ms_var(--hb-ease-out),background-color_160ms_ease,box-shadow_var(--hb-release)_var(--hb-ease-out)] data-[phase=holding]:data-[input=pointer]:[transform:scale(var(--hb-press))] focus-visible:[outline:2px_solid_var(--hb-fill)] focus-visible:outline-offset-[3px] disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 ${SIZES[size] || SIZES.md}${className ? ` ${className}` : ''}`}
       data-phase={phase}
       data-input={input ?? undefined}
       data-direction={direction}

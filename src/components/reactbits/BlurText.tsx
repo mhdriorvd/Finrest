@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, MotionConfig, type Easing, type MotionStyle, type Transition } from 'motion/react';
+import { motion, type Easing, type MotionStyle, type Transition } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 type Snapshot = Record<string, string | number>;
@@ -415,28 +415,26 @@ export const BlurText = ({
   const Tag = as;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Tag
-        ref={ref as React.RefObject<never>}
-        className={`blur-text flex flex-wrap ${trigger === 'click' ? 'cursor-pointer' : ''} ${className}`}
-        style={{ color }}
-        onPointerEnter={trigger === 'hover' ? handleEnter : undefined}
-        onClick={trigger === 'click' ? replay : undefined}
-      >
-        <span className="sr-only select-none">{text}</span>
-        {groups.map((indices, w) => (
-          <span
-            key={`word-${w}`}
-            className="inline-flex"
-            style={wordStyle(w)}
-            onPointerEnter={focusOnHover ? () => setFocusWord(w) : undefined}
-            onPointerLeave={focusOnHover ? () => setFocusWord(-1) : undefined}
-          >
-            {indices.map(renderPiece)}
-          </span>
-        ))}
-      </Tag>
-    </MotionConfig>
+    <Tag
+      ref={ref as React.RefObject<never>}
+      className={`blur-text flex flex-wrap ${trigger === 'click' ? 'cursor-pointer' : ''} ${className}`}
+      style={{ color }}
+      onPointerEnter={trigger === 'hover' ? handleEnter : undefined}
+      onClick={trigger === 'click' ? replay : undefined}
+    >
+      <span className="sr-only select-none">{text}</span>
+      {groups.map((indices, w) => (
+        <span
+          key={`word-${w}`}
+          className="inline-flex"
+          style={wordStyle(w)}
+          onPointerEnter={focusOnHover ? () => setFocusWord(w) : undefined}
+          onPointerLeave={focusOnHover ? () => setFocusWord(-1) : undefined}
+        >
+          {indices.map(renderPiece)}
+        </span>
+      ))}
+    </Tag>
   );
 };
 
