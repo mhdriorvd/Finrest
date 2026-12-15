@@ -3,6 +3,10 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import {
+  SPRING_NAV_INDICATOR,
+  SPRING_TACTILE_TAP,
+} from "@/src/components/motion/motionTokens";
+import {
   CashflowIcon,
   HomeIcon,
   PaydayIcon,
@@ -39,18 +43,33 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className="flex flex-col items-center justify-center gap-1 min-h-[46px] bg-transparent px-1.5 py-1 transition-colors"
+        className="relative flex flex-col items-center justify-center gap-1 min-h-[46px] bg-transparent px-1.5 py-1 transition-colors"
         style={{
           color: active ? "var(--brand-accent)" : "var(--text-secondary)",
         }}
       >
-        <Icon size={20} strokeWidth={active ? 2.25 : 1.75} className="shrink-0 transition-colors" />
-        <span
-          className="text-[10.5px] leading-none tracking-tight whitespace-nowrap transition-colors"
-          style={{ fontWeight: active ? 700 : 500 }}
+        {active && (
+          <motion.span
+            layoutId="mobile-nav-active-pill"
+            transition={SPRING_NAV_INDICATOR}
+            className="absolute top-0.5 h-[2.5px] w-5 rounded-full"
+            style={{ backgroundColor: "var(--brand-accent)" }}
+            aria-hidden="true"
+          />
+        )}
+        <motion.span
+          whileTap={{ scale: 0.9 }}
+          transition={SPRING_TACTILE_TAP}
+          className="inline-flex flex-col items-center justify-center gap-1"
         >
-          {item.label}
-        </span>
+          <Icon size={20} strokeWidth={active ? 2.25 : 1.75} className="shrink-0 transition-colors" />
+          <span
+            className="text-xs leading-[1.2] tracking-tight whitespace-nowrap transition-colors"
+            style={{ fontWeight: active ? 700 : 400 }}
+          >
+            {item.label}
+          </span>
+        </motion.span>
       </Link>
     );
   }
@@ -58,8 +77,13 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="lg:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-none"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className="lg:hidden fixed inset-x-3 z-30 pointer-events-none"
+      style={{
+        bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
+        transform: "translate3d(0, 0, 0)",
+        WebkitTransform: "translate3d(0, 0, 0)",
+        willChange: "transform",
+      }}
     >
       <div
         className="pointer-events-auto relative mx-auto max-w-md rounded-[22px] px-2 py-1 flex items-center justify-between gap-1 border backdrop-blur-xl"

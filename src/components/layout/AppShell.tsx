@@ -6,7 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import type { AuthUser } from "@/src/modules/auth/service";
+import { GsapScrollProgressBar } from "@/src/components/motion/GsapPrimitives";
 import { PageTransition } from "@/src/components/motion/MotionPrimitives";
+import {
+  EASE_IN_EXIT,
+  EASE_OUT_EXPO,
+  MOTION_TIMING,
+  SPRING_NAV_INDICATOR,
+} from "@/src/components/motion/motionTokens";
 import { MobileBottomNav } from "@/src/components/layout/MobileBottomNav";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -71,7 +78,7 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/analytics", label: "Analytics & Score", icon: ChartIcon },
       { href: "/reports", label: "Exports & PDF", icon: ReportIcon },
-      { href: "/settings", label: "Settings", icon: SettingsIcon },
+      { href: "/settings", label: "App Settings", icon: SettingsIcon },
     ],
   },
 ];
@@ -85,9 +92,10 @@ const ROUTE_TITLES: Record<string, string> = {
   "/savings": "Savings Goals",
   "/planner": "Payday Split",
   "/recurring": "Recurring Bills",
+  "/categories": "Manage Categories",
   "/analytics": "Analytics & Score",
   "/reports": "Exports & Backup",
-  "/settings": "Account Settings",
+  "/settings": "App Settings",
 };
 
 export function AppShell({
@@ -193,8 +201,11 @@ export function AppShell({
   return (
     <AppUserContext.Provider value={liveUser}>
       <div className="min-h-dvh flex">
-        {/* Desktop Modern Slim Left Sidebar */}
-        <aside className="fintech-sidebar hidden lg:flex lg:flex-col lg:justify-between sticky top-0 h-dvh w-[240px] shrink-0 px-3.5 py-4 overflow-y-auto thin-scroll">
+        {/* Desktop Modern Slim Left Sidebar (True Fixed) */}
+        <aside
+          data-lenis-prevent
+          className="fintech-sidebar hidden lg:flex lg:flex-col lg:justify-between fixed inset-y-0 left-0 z-30 w-[240px] px-3.5 py-4 overflow-y-auto thin-scroll"
+        >
           <div className="space-y-5">
             <div className="flex items-center justify-between px-2 pt-0.5">
               <Link href="/dashboard" aria-label="Finrest home" className="inline-flex items-center">
@@ -204,7 +215,7 @@ export function AppShell({
 
             <Link
               href="/transactions?new=1"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-[12px] min-h-[42px] px-3.5 text-[13.5px] font-semibold text-white transition-all duration-150 hover:brightness-105 active:scale-[0.985]"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-[12px] min-h-[42px] px-3.5 text-sm font-bold leading-[1.5] text-white transition-all duration-150 hover:brightness-105 active:scale-[0.985]"
               style={{
                 background:
                   "linear-gradient(135deg, #023E8A 0%, #0068A8 56%, #0077B6 100%)",
@@ -220,8 +231,8 @@ export function AppShell({
               {NAV_GROUPS.map((section) => (
                 <div key={section.group}>
                   <p
-                    className="px-2.5 mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em]"
-                    style={{ color: "var(--text-secondary)", opacity: 0.8 }}
+                    className="px-2.5 mb-1.5 text-sm font-normal leading-[1.5]"
+                    style={{ color: "var(--text-secondary)" }}
                   >
                     {section.group}
                   </p>
@@ -234,14 +245,16 @@ export function AppShell({
                           <Link
                             href={item.href}
                             aria-current={active ? "page" : undefined}
-                            className="relative flex items-center gap-2.5 min-h-[36px] bg-transparent px-2.5 text-[13.5px] transition-colors"
+                            className="relative flex items-center gap-2.5 min-h-[38px] bg-transparent px-2.5 text-sm leading-[1.5] transition-colors"
                             style={{
                               color: active ? "var(--brand-accent)" : "var(--text-secondary)",
-                              fontWeight: active ? 700 : 500,
+                              fontWeight: active ? 700 : 400,
                             }}
                           >
                             {active && (
-                              <span
+                              <motion.span
+                                layoutId="desktop-nav-active-bar"
+                                transition={SPRING_NAV_INDICATOR}
                                 className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
                                 style={{ backgroundColor: "var(--brand-accent)" }}
                                 aria-hidden="true"
@@ -278,7 +291,7 @@ export function AppShell({
                   avatarUrl={liveUser.avatarUrl}
                   size="xs"
                 />
-                <p className="min-w-0 text-xs font-bold truncate group-hover:underline">
+                <p className="min-w-0 text-sm font-bold leading-[1.5] truncate group-hover:underline">
                   {liveUser.displayName}
                 </p>
               </Link>
@@ -305,11 +318,14 @@ export function AppShell({
           </div>
         </aside>
 
-        {/* Main Column */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Clean Minimal Top Utility Bar */}
-          <header className="fintech-topbar sticky top-0 z-30 h-[58px]">
-            <div className="w-full h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        {/* Main Column (Offset for Fixed Sidebar on Desktop & Fixed Topbar Everywhere) */}
+        <div className="flex-1 min-w-0 flex flex-col lg:pl-[240px]">
+          {/* Clean Minimal Top Utility Bar (True Fixed + Safe-Area Top) */}
+          <header
+            className="fintech-topbar fixed top-0 left-0 right-0 lg:left-[240px] z-30"
+            style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+          >
+            <div className="w-full h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
               {/* Mobile/Tablet Left */}
               <div className="flex items-center gap-2.5 lg:hidden min-w-0">
                 <button
@@ -334,7 +350,7 @@ export function AppShell({
 
               {/* Desktop Left Context */}
               <div className="hidden lg:flex items-center gap-2 min-w-0">
-                <span className="text-[13.5px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                <span className="text-base font-bold leading-[1.2] tracking-tight" style={{ color: "var(--text-primary)" }}>
                   {currentTitle}
                 </span>
               </div>
@@ -369,7 +385,7 @@ export function AppShell({
                     className="inline-flex items-center gap-2.5 rounded-[12px] bg-transparent pl-2 pr-1 py-1 transition-opacity hover:opacity-90"
                   >
                     <span
-                      className="hidden sm:inline-block max-w-[160px] truncate text-[13px] font-semibold"
+                      className="hidden sm:inline-block max-w-[160px] truncate text-sm font-bold leading-[1.5]"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {liveUser.displayName}
@@ -407,9 +423,18 @@ export function AppShell({
                         role="menu"
                         aria-label="Account menu"
                         initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                        transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          scale: 1,
+                          transition: { duration: MOTION_TIMING.popoverEnter, ease: EASE_OUT_EXPO },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: -4,
+                          scale: 0.97,
+                          transition: { duration: MOTION_TIMING.popoverExit, ease: EASE_IN_EXIT },
+                        }}
                         className="absolute right-0 top-[calc(100%+8px)] z-50 w-[252px] overflow-hidden rounded-[18px] p-2"
                         style={{
                           backgroundColor: "var(--bg-surface-strong)",
@@ -429,13 +454,13 @@ export function AppShell({
                           />
                           <div className="min-w-0">
                             <p
-                              className="truncate text-[13.5px] font-bold leading-snug"
+                              className="truncate text-base font-bold leading-[1.2]"
                               style={{ color: "var(--text-primary)" }}
                             >
                               {liveUser.displayName}
                             </p>
                             <p
-                              className="truncate text-[11.5px]"
+                              className="truncate text-sm font-normal leading-[1.5]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               {liveUser.email}
@@ -449,14 +474,14 @@ export function AppShell({
                             href="/settings"
                             role="menuitem"
                             onClick={() => setProfileOpen(false)}
-                            className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                            className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--bg-subtle)]"
                             style={{ color: "var(--text-primary)" }}
                           >
                             <SettingsIcon
                               size={15}
                               style={{ color: "var(--text-secondary)" }}
                             />
-                            <span>Account Settings</span>
+                            <span>App Settings</span>
                           </Link>
 
                           <div
@@ -473,7 +498,7 @@ export function AppShell({
                               setProfileOpen(false);
                               void handleLogout();
                             }}
-                            className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-semibold transition-colors hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
+                            className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
                             style={{ color: "var(--status-danger)" }}
                           >
                             <LogoutIcon size={15} />
@@ -486,11 +511,19 @@ export function AppShell({
                 </div>
               </div>
             </div>
+            <GsapScrollProgressBar pathname={pathname} />
           </header>
+
+          {/* Fixed Topbar Spacer */}
+          <div
+            aria-hidden="true"
+            className="shrink-0"
+            style={{ height: "calc(58px + env(safe-area-inset-top, 0px))" }}
+          />
 
           <main
             id="main-content"
-            className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 lg:pb-12"
+            className="flex-1 w-full overflow-x-clip px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
           >
             <PageTransition key={pathname}>{children}</PageTransition>
           </main>
@@ -502,9 +535,8 @@ export function AppShell({
             <motion.div
               key="mobile-nav-backdrop"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              animate={{ opacity: 1, transition: { duration: 0.2 } }}
+              exit={{ opacity: 0, transition: { duration: 0.14 } }}
               data-lenis-prevent
               className="fixed inset-0 z-50 lg:hidden flex bg-black/45"
               role="dialog"
@@ -519,12 +551,21 @@ export function AppShell({
             >
               <motion.div
                 initial={{ x: "-100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "-100%" }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                animate={{
+                  x: 0,
+                  transition: { duration: MOTION_TIMING.drawerEnter, ease: EASE_OUT_EXPO },
+                }}
+                exit={{
+                  x: "-100%",
+                  transition: { duration: MOTION_TIMING.drawerExit, ease: EASE_IN_EXIT },
+                }}
                 data-lenis-prevent
-                className="glass-elevated w-[290px] max-w-[85vw] h-full flex flex-col p-5 overflow-y-auto rounded-r-[24px]"
-                style={{ boxShadow: "var(--shadow-modal)" }}
+                className="glass-elevated w-[290px] max-w-[85vw] h-full flex flex-col px-5 overflow-y-auto rounded-r-[24px]"
+                style={{
+                  boxShadow: "var(--shadow-modal)",
+                  paddingTop: "calc(1.25rem + env(safe-area-inset-top, 0px))",
+                  paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
+                }}
               >
                 <div className="flex items-center justify-between pb-4">
                   <FinrestLogo />
@@ -552,7 +593,7 @@ export function AppShell({
                       avatarUrl={liveUser.avatarUrl}
                       size="sm"
                     />
-                    <p className="min-w-0 text-sm font-bold truncate">{liveUser.displayName}</p>
+                    <p className="min-w-0 text-base font-bold leading-[1.2] truncate">{liveUser.displayName}</p>
                   </Link>
 
                   <button
@@ -579,7 +620,7 @@ export function AppShell({
                   {NAV_GROUPS.map((section) => (
                     <div key={section.group}>
                       <p
-                        className="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider"
+                        className="px-3 mb-1.5 text-sm font-normal leading-[1.5]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         {section.group}
@@ -593,10 +634,10 @@ export function AppShell({
                                 <Link
                                   href={item.href}
                                   aria-current={active ? "page" : undefined}
-                                  className="relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm transition-colors"
+                                  className="relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm leading-[1.5] transition-colors"
                                   style={{
                                     color: active ? "var(--brand-accent)" : "var(--text-secondary)",
-                                    fontWeight: active ? 700 : 500,
+                                    fontWeight: active ? 700 : 400,
                                   }}
                                 >
                                   {active && (
