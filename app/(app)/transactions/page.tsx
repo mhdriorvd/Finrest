@@ -1,12 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatDateID,
   formatIDR,
-  formatSignedIDR,
   getCurrentMonthISO,
   getTodayISO,
 } from "@/src/lib/format/currency";
@@ -18,27 +17,21 @@ import type {
   TransactionType,
 } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { AnimatedIDR, GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
-import { SwipeRow } from "@/src/components/reactbits";
-import { EditIcon, PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
-import { QrisChipBadge } from "@/src/components/ui/BankLogos";
+import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimitives";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
 import {
   FintechMonthPicker,
   FintechSelect,
-  FintechSwitch,
   SearchInput,
-  SegmentedControl,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
-import { formatQrisNote, parseQrisNote } from "@/src/lib/format/qris";
+import { parseQrisNote } from "@/src/lib/format/qris";
 import {
   EmptyState,
   ErrorPanel,
   LoadingPanel,
-  Modal,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -84,6 +77,7 @@ function formatLedgerDayHeading(dateIso: string, todayIso: string, yesterdayIso:
 }
 
 function TransactionsContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { privacyMode } = useAppPreferences();
 
@@ -106,15 +100,9 @@ function TransactionsContent() {
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [note, setNote] = useState("");
-  const [paidViaQris, setPaidViaQris] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const [catModalOpen, setCatModalOpen] = useState(false);
-  const [catName, setCatName] = useState("");
-  const [catType, setCatType] = useState<"income" | "expense">("expense");
-  const [catEssential, setCatEssential] = useState(false);
-  const [catSaving, setCatSaving] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -151,17 +139,23 @@ function TransactionsContent() {
   useEffect(() => {
     if (searchParams.get("new") === "1" && accounts.length > 0) {
       openNewTx();
+      router.replace("/transactions", { scroll: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, accounts.length]);
 
-  const filteredCategories = useMemo(
-    () => categories.filter((c) => c.type === txType),
-    [categories, txType]
-  );
-
   function pickDefaultCategoryId(type: "income" | "expense"): string {
     const matching = categories.filter((c) => c.type === type);
+    const preferred = matching.find(
+      (c) =>
+        !c.parentId &&
+        (type === "expense"
+          ? c.name.toLowerCase() === "food & beverage"
+          : c.name.toLowerCase() === "salary")
+    );
+    if (preferred) return preferred.id;
+    const firstFav = matching.find((c) => c.isFavorite);
+    if (firstFav) return firstFav.id;
     if (type === "income") {
       matching.sort((a, b) => getIncomeCategoryRank(a.name) - getIncomeCategoryRank(b.name));
     }
@@ -176,32 +170,38 @@ function TransactionsContent() {
     setAccountId(accounts[0]?.id ?? "");
     setCategoryId(pickDefaultCategoryId(initialType));
     setNote("");
-    setPaidViaQris(false);
     setFormError(null);
     setTxModalOpen(true);
   }
 
-  function openEditTx(tx: TransactionRecord) {
+  function populateFormFromTx(tx: TransactionRecord) {
     const parsed = parseQrisNote(tx.note);
-    setEditingTx(tx);
     setTxType(tx.type === "income" ? "income" : "expense");
     setAmount(String(tx.amount));
     setDate(tx.date);
     setAccountId(tx.accountId);
     setCategoryId(tx.categoryId ?? "");
     setNote(parsed.cleanNote);
-    setPaidViaQris(tx.type !== "income" && parsed.isQris);
     setFormError(null);
+  }
+
+  function openEditTx(tx: TransactionRecord) {
+    setEditingTx(tx);
+    populateFormFromTx(tx);
     setTxModalOpen(true);
   }
 
-  async function handleSaveTx(e: FormEvent) {
-    e.preventDefault();
+  function handleResetEdit() {
+    if (!editingTx) return;
+    populateFormFromTx(editingTx);
+  }
+
+  async function handleSaveTx(options: { addMore: boolean }): Promise<boolean> {
     setFormError(null);
     setSaving(true);
     try {
       const parsedAmount = Math.round(Number(amount) || 0);
-      const finalNote = formatQrisNote(note, txType === "expense" && paidViaQris);
+      const finalNote = note.trim();
       if (editingTx) {
         await apiRequest(`/api/transactions/${editingTx.id}`, {
           method: "PATCH",
@@ -226,60 +226,35 @@ function TransactionsContent() {
           }),
         });
       }
-      setTxModalOpen(false);
+      if (options.addMore && !editingTx) {
+        setAmount("");
+        setNote("");
+      } else {
+        setTxModalOpen(false);
+      }
       await loadData();
+      return true;
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Could not save transaction.");
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDeleteTx(txId: string) {
-    if (!window.confirm("Delete this transaction? The linked account balance will adjust automatically.")) {
-      return;
-    }
+  async function handleDeleteTx(txId: string): Promise<boolean> {
+    setFormError(null);
+    setDeleting(true);
     try {
       await apiRequest(`/api/transactions/${txId}`, { method: "DELETE" });
+      setTxModalOpen(false);
       await loadData();
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete transaction.");
-    }
-  }
-
-  async function handleQuickCreateCategory(
-    name: string,
-    type: "income" | "expense"
-  ): Promise<CategoryRecord | null> {
-    const res = await apiRequest<{ category: CategoryRecord }>("/api/categories", {
-      method: "POST",
-      body: JSON.stringify({
-        name,
-        type,
-        isEssential: false,
-      }),
-    });
-    setCategories((prev) => [...prev, res.category]);
-    return res.category;
-  }
-
-  async function handleAddCategory(e: FormEvent) {
-    e.preventDefault();
-    setCatSaving(true);
-    try {
-      await apiRequest("/api/categories", {
-        method: "POST",
-        body: JSON.stringify({
-          name: catName,
-          type: catType,
-          isEssential: catType === "expense" ? catEssential : false,
-        }),
-      });
-      setCatName("");
-      setCatEssential(false);
-      await loadData();
+      setFormError(err instanceof Error ? err.message : "Could not delete transaction.");
+      return false;
     } finally {
-      setCatSaving(false);
+      setDeleting(false);
     }
   }
 
@@ -314,39 +289,11 @@ function TransactionsContent() {
   return (
     <div className="space-y-5">
       {/* Compact Neo-Bank Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Cashflow</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            Account balances update right away on every entry.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCatModalOpen(true)}
-            className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
-          >
-            Categories
-          </button>
-          <button
-            type="button"
-            onClick={() => openNewTx("income")}
-            disabled={accounts.length === 0}
-            className="btn-income min-h-[40px] px-3.5 text-xs sm:text-[13px]"
-          >
-            + Income
-          </button>
-          <button
-            type="button"
-            onClick={() => openNewTx("expense")}
-            disabled={accounts.length === 0}
-            className="btn-expense min-h-[40px] px-4 text-xs sm:text-[13px]"
-          >
-            <PlusIcon size={16} />
-            <span>Add Expense</span>
-          </button>
-        </div>
+      <div>
+        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Cashflow</h1>
+        <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
+          Account balances update right away on every entry.
+        </p>
       </div>
 
       {/* Unified Cashflow Summary Strip (replaces 4 fragmented KPI cards) */}
@@ -355,7 +302,7 @@ function TransactionsContent() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   Net Cashflow
                 </p>
                 <StatusChip tone={txResult.summary.netCashflow >= 0 ? "success" : "danger"}>
@@ -363,27 +310,29 @@ function TransactionsContent() {
                 </StatusChip>
               </div>
               <p
-                className="mt-1 text-2xl sm:text-[1.85rem] font-extrabold tracking-[-0.025em] tabular-nums-idr leading-tight"
+                className="mt-1 text-[28px] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
                 style={{
                   color:
-                    txResult.summary.netCashflow >= 0
-                      ? "var(--text-primary)"
-                      : "var(--status-danger)",
+                    txResult.summary.netCashflow > 0
+                      ? "var(--money-income)"
+                      : txResult.summary.netCashflow < 0
+                        ? "var(--money-expense)"
+                        : "var(--text-primary)",
                 }}
               >
-                <AnimatedIDR value={txResult.summary.netCashflow} signed privacyMode={privacyMode} />
+                <AnimatedIDR value={Math.abs(txResult.summary.netCashflow)} privacyMode={privacyMode} />
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-5 sm:gap-7 tabular-nums-idr">
               <div>
-                <p className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
                   Money In
                 </p>
                 <p
-                  className="mt-0.5 text-base sm:text-lg font-extrabold"
-                  style={{ color: "var(--status-success)" }}
+                  className="mt-0.5 text-xl font-bold leading-[1.2]"
+                  style={{ color: "var(--money-income)" }}
                 >
                   <AnimatedIDR value={txResult.summary.totalIncome} privacyMode={privacyMode} />
                 </p>
@@ -392,13 +341,13 @@ function TransactionsContent() {
               <div className="h-8 w-px hidden sm:block" style={{ backgroundColor: "var(--border-subtle)" }} aria-hidden="true" />
 
               <div>
-                <p className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-expense)" }} aria-hidden="true" />
                   Money Out
                 </p>
                 <p
-                  className="mt-0.5 text-base sm:text-lg font-extrabold"
-                  style={{ color: "var(--status-danger)" }}
+                  className="mt-0.5 text-xl font-bold leading-[1.2]"
+                  style={{ color: "var(--money-expense)" }}
                 >
                   <AnimatedIDR value={txResult.summary.totalExpense} privacyMode={privacyMode} />
                 </p>
@@ -470,7 +419,9 @@ function TransactionsContent() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTypeFilter(chip.value)}
-                className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+                className={`shrink-0 rounded-full px-3.5 py-1 text-sm leading-[1.5] transition-colors ${
+                  active ? "font-bold" : "font-normal"
+                }`}
                 style={{
                   backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle)",
                   color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
@@ -504,23 +455,29 @@ function TransactionsContent() {
 
       {/* Grouped Floating Daily Ledger with Frameless Canvas Date Headers */}
       {!loading && groupedByDate.length > 0 && (
-        <GsapRevealSection>
-          <section className="space-y-4" aria-label="Transactions ledger">
+        <section aria-label="Transactions ledger">
+          <GsapBlurStagger
+            className="space-y-4"
+            blur={8}
+            y={16}
+            stagger={0.04}
+            refreshKey={`${monthFilter}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
+          >
             {groupedByDate.map(([dateKey, items]) => {
               const dailyNet = computeDailyNet(items);
               return (
                 <div key={dateKey} className="space-y-1.5">
                   {/* Frameless Editorial Date Header */}
-                  <div className="flex items-baseline justify-between gap-3 px-1">
+                  <div className="flex items-baseline justify-between gap-3 pr-3.5 sm:pr-5">
                     <div className="flex items-baseline gap-2 min-w-0">
                       <h2
-                        className="text-[13px] font-bold tracking-[-0.01em] truncate"
+                        className="text-base font-bold leading-[1.2] tracking-[-0.01em] truncate"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {formatLedgerDayHeading(dateKey, todayIso, yesterdayIso)}
                       </h2>
                       <span
-                        className="text-[11.5px] font-medium shrink-0"
+                        className="text-sm font-normal leading-[1.5] shrink-0"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         {items.length}
@@ -528,13 +485,13 @@ function TransactionsContent() {
                     </div>
                     {dailyNet !== 0 && (
                       <span
-                        className="text-[12.5px] font-bold tabular-nums-idr shrink-0"
+                        className="text-base font-bold leading-[1.2] tabular-nums-idr shrink-0"
                         style={{
                           color:
-                            dailyNet > 0 ? "var(--status-success)" : "var(--text-secondary)",
+                            dailyNet > 0 ? "var(--money-income)" : "var(--money-expense)",
                         }}
                       >
-                        {formatSignedIDR(dailyNet, privacyMode)}
+                        {formatIDR(Math.abs(dailyNet), privacyMode)}
                       </span>
                     )}
                   </div>
@@ -547,10 +504,10 @@ function TransactionsContent() {
                         const isNeutral =
                           tx.type === "transfer" || tx.type === "saving_contribution";
                         const amountColor = isPositive
-                          ? "var(--status-success)"
+                          ? "var(--money-income)"
                           : isNeutral
                             ? "var(--text-secondary)"
-                            : "var(--text-primary)";
+                            : "var(--money-expense)";
                         const parsedNote = parseQrisNote(tx.note);
                         const shortCat = tx.categoryName
                           ? formatShortCategory(tx.categoryName)
@@ -566,68 +523,39 @@ function TransactionsContent() {
                                 style={{ backgroundColor: "var(--border-subtle)" }}
                               />
                             )}
-                            <SwipeRow
-                              label={`Transaction ${txTitle}`}
-                              height="auto"
-                              radius={0}
-                              actionWidth={74}
-                              fullSwipe={false}
-                              rowColor="var(--bg-surface)"
-                              textColor="var(--text-primary)"
-                              actionColor="#e11d48"
-                              drawerColor="#0077b6"
-                              onRowClick={() => openEditTx(tx)}
-                              actions={[
-                                {
-                                  id: "delete",
-                                  label: "Delete",
-                                  color: "#e11d48",
-                                  icon: <TrashIcon size={16} />,
-                                  dismiss: false,
-                                  onSelect: () => void handleDeleteTx(tx.id),
-                                },
-                                {
-                                  id: "edit",
-                                  label: "Edit",
-                                  color: "#0077b6",
-                                  icon: <EditIcon size={16} />,
-                                  dismiss: false,
-                                  onSelect: () => openEditTx(tx),
-                                },
-                              ]}
-                              surfaceClassName="px-3.5 sm:px-5 py-3.5 flex items-center gap-3"
+                            <button
+                              type="button"
+                              onClick={() => openEditTx(tx)}
+                              aria-label={`View transaction ${txTitle}`}
+                              className="w-full px-3.5 sm:px-5 py-3.5 flex items-center gap-3 text-left transition-colors hover:bg-[var(--bg-subtle)]/60 active:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-focus)]"
                             >
                               <CategoryAvatar
                                 name={tx.categoryName || txTitle}
                                 type={tx.type}
+                                icon={tx.categoryIcon}
                                 size="sm"
                               />
 
                               {/* Precision 2-Line Neo-Bank Content */}
-                              <div className="flex-1 min-w-0 space-y-1">
+                              <div className="flex-1 min-w-0 space-y-0.5">
                                 <div className="flex items-baseline justify-between gap-3">
                                   <p
-                                    className="text-[14px] font-semibold leading-snug tracking-[-0.01em] truncate min-w-0"
+                                    className="text-sm font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0"
                                     style={{ color: "var(--text-primary)" }}
                                   >
                                     {txTitle}
                                   </p>
                                   <span
-                                    className="text-[14px] sm:text-[14.5px] font-bold leading-snug tabular-nums-idr shrink-0"
+                                    className="text-sm font-bold leading-[1.5] tabular-nums-idr shrink-0"
                                     style={{ color: amountColor }}
                                   >
-                                    {isNeutral
-                                      ? formatIDR(tx.amount, privacyMode)
-                                      : formatSignedIDR(
-                                          isPositive ? tx.amount : -tx.amount,
-                                          privacyMode
-                                        )}
+                                    {formatIDR(tx.amount, privacyMode)}
                                   </span>
                                 </div>
 
-                                <div className="flex items-center justify-between gap-2 min-h-[18px]">
+                                <div className="flex items-center justify-between gap-2 min-h-[21px]">
                                   <div
-                                    className="flex items-center gap-1.5 min-w-0 overflow-hidden text-[12px] leading-tight"
+                                    className="flex items-center gap-1.5 min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
                                     style={{ color: "var(--text-secondary)" }}
                                   >
                                     <span className="shrink-0 truncate max-w-[120px] sm:max-w-none">
@@ -644,46 +572,17 @@ function TransactionsContent() {
                                     </span>
                                   </div>
 
-                                  {(parsedNote.isQris || tx.adminFee > 0) && (
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                      {tx.adminFee > 0 && (
-                                        <span
-                                          className="text-[11px] font-medium tabular-nums-idr"
-                                          style={{ color: "var(--text-tertiary)" }}
-                                        >
-                                          Fee {formatIDR(tx.adminFee, privacyMode)}
-                                        </span>
-                                      )}
-                                      {parsedNote.isQris && <QrisChipBadge />}
-                                    </div>
+                                  {tx.adminFee > 0 && (
+                                    <span
+                                      className="text-sm font-normal leading-[1.5] tabular-nums-idr shrink-0"
+                                      style={{ color: "var(--text-tertiary)" }}
+                                    >
+                                      Fee {formatIDR(tx.adminFee, privacyMode)}
+                                    </span>
                                   )}
                                 </div>
                               </div>
-
-                              {/* Desktop Inline Actions */}
-                              <div className="hidden sm:flex items-center gap-1 shrink-0 pl-1">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditTx(tx)}
-                                  aria-label={`Edit transaction ${txTitle}`}
-                                  title="Edit transaction"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
-                                  style={{ color: "var(--text-secondary)" }}
-                                >
-                                  <EditIcon size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTx(tx.id)}
-                                  aria-label={`Delete transaction ${txTitle}`}
-                                  title="Delete transaction"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
-                                  style={{ color: "var(--status-danger)" }}
-                                >
-                                  <TrashIcon size={15} />
-                                </button>
-                              </div>
-                            </SwipeRow>
+                            </button>
                           </li>
                         );
                       })}
@@ -692,8 +591,8 @@ function TransactionsContent() {
                 </div>
               );
             })}
-          </section>
-        </GsapRevealSection>
+          </GsapBlurStagger>
+        </section>
       )}
 
       <TransactionSheet
@@ -702,7 +601,6 @@ function TransactionsContent() {
         txType={txType}
         onChangeTxType={(t) => {
           setTxType(t);
-          if (t === "income") setPaidViaQris(false);
           setCategoryId(pickDefaultCategoryId(t));
         }}
         amount={amount}
@@ -715,85 +613,17 @@ function TransactionsContent() {
         onChangeCategoryId={setCategoryId}
         note={note}
         onChangeNote={setNote}
-        paidViaQris={paidViaQris}
-        onChangePaidViaQris={setPaidViaQris}
         accounts={accounts}
-        categories={filteredCategories}
-        onCreateCategory={handleQuickCreateCategory}
+        allCategories={categories}
+        onCategoriesChange={setCategories}
         saving={saving}
+        deleting={deleting}
         formError={formError}
         onClose={() => setTxModalOpen(false)}
-        onSubmit={handleSaveTx}
+        onSave={handleSaveTx}
+        onDelete={handleDeleteTx}
+        onResetEdit={handleResetEdit}
       />
-
-      <Modal
-        open={catModalOpen}
-        title="Add Custom Category"
-        description="Essential expense categories feed directly into your emergency fund target."
-        onClose={() => setCatModalOpen(false)}
-      >
-        <form onSubmit={handleAddCategory} className="space-y-4">
-          <div>
-            <label htmlFor="cat-name" className="field-label">
-              Category name
-            </label>
-            <input
-              id="cat-name"
-              type="text"
-              required
-              placeholder="e.g. Childcare or Freelance"
-              value={catName}
-              onChange={(e) => setCatName(e.target.value)}
-              className="control-input"
-            />
-          </div>
-          <div>
-            <span className="field-label">Category type</span>
-            <SegmentedControl
-              layoutId="cat-type-tab"
-              value={catType}
-              onChange={setCatType}
-              options={[
-                { value: "expense", label: "Expense", tone: "expense" },
-                { value: "income", label: "Income", tone: "income" },
-              ]}
-            />
-          </div>
-          {catType === "expense" && (
-            <div
-              className="flex items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5"
-              style={{
-                backgroundColor: "var(--bg-input)",
-                border: "1px solid var(--border-input)",
-              }}
-            >
-              <label htmlFor="cat-essential-switch" className="cursor-pointer">
-                <p className="text-[13.5px] font-semibold">Essential expense</p>
-                <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                  Included in your automatic emergency fund estimate
-                </p>
-              </label>
-              <FintechSwitch
-                id="cat-essential-switch"
-                checked={catEssential}
-                onChange={setCatEssential}
-                ariaLabel="Mark as essential expense"
-              />
-            </div>
-          )}
-          <div
-            className="flex justify-end gap-2 pt-3"
-            style={{ borderTop: "1px solid var(--border-subtle)" }}
-          >
-            <button type="button" onClick={() => setCatModalOpen(false)} className="btn-secondary">
-              Close
-            </button>
-            <button type="submit" disabled={catSaving} className="btn-primary px-5">
-              {catSaving ? "Saving..." : "Add category"}
-            </button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }
