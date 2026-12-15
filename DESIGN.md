@@ -32,8 +32,9 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--border-subtle` | `#E2ECF4` | Crisp 1px hairline card and row dividers |
 | `--border-control` | `#CDDCE9` | Inputs and interactive control edges |
 | `--text-primary` | `#041B36` | Primary text & KPI numerals (17.56:1 on `#FFFFFF`) |
-| `--text-secondary` | `#4A6582` | Labels, metadata, timestamps (5.92:1 on `#FFFFFF`) |
-| `--text-tertiary` | `#5E7894` | Subtle captions / placeholders (4.65:1 on `#FFFFFF`) |
+| `--text-secondary` | `#41566E` | Labels, metadata, timestamps (7.55:1 on `#FFFFFF`, 7.15:1 on `#F6F9FC`, 6.81:1 on `#EEF4F9`) |
+| `--text-tertiary` | `#435970` | Secondary muted details (7.24:1 on `#FFFFFF`, 6.85:1 on `#F6F9FC`) |
+| `--text-placeholder` | `#465C73` | Input placeholders (6.91:1 on `#FFFFFF`) |
 | `--brand-primary` | `#023E8A` | Deep Ocean Blue: primary CTAs, active tabs (10.20:1 with `#FFFFFF`) |
 | `--brand-hover` | `#005A9C` | Primary CTA hover |
 | `--brand-accent` | `#006BA6` | Cerulean AA text accent, links, active nav (5.75:1 on `#FFFFFF`) |
@@ -57,7 +58,9 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--border-subtle` | `rgba(144, 224, 239, 0.12)` | Hairline borders visible without harsh glare |
 | `--border-control` | `rgba(144, 224, 239, 0.20)` | Interactive control borders |
 | `--text-primary` | `#F0F8FF` | Primary text & KPI numerals (16.53:1 on `#0C1628`) |
-| `--text-secondary` | `#90B4CE` | Secondary labels (8.18:1 on `#0C1628`) |
+| `--text-secondary` | `#8DB0CE` | Secondary labels (7.95:1 on `#0C1628`, 6.97:1 on `#13223D`) |
+| `--text-tertiary` | `#8DB0CE` | Muted details (7.95:1 on `#0C1628`, 6.97:1 on `#13223D`) |
+| `--text-placeholder` | `#88A9C6` | Input placeholders (7.54:1 on `#091326`) |
 | `--brand-primary` | `#0077B6` | Primary CTA surface (4.87:1 with `#FFFFFF`) |
 | `--brand-accent` | `#90E0EF` | Aqua Sky links, active nav, positive status (12.04:1 on `#0C1628`) |
 | `--status-danger` | `#FB7185` | Modern Rose 400: expense KPIs, alerts, Dark Mode charts (6.72:1 on `#0C1628`) |
@@ -66,21 +69,22 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 
 ---
 
-## 3. Typography & Scale
+## 3. Typography & Scale (Practical Fintech Strict System)
 
-- **UI & Display:** `Plus Jakarta Sans` (`400`, `500`, `600`, `700`, `800`)
-- **Account Numbers & Codes:** `IBM Plex Mono` (`500`, `600`)
+- **UI & Display:** `Plus Jakarta Sans` — **Two Weights Only (`400` Regular, `700` Bold)**
+- **Account Numbers & Codes:** `IBM Plex Mono` — **Two Weights Only (`400` Regular, `700` Bold)**
 - **All Currency Values:** `font-variant-numeric: tabular-nums` (`.tabular-nums-idr`)
+- **Line Height:** Text (`14px`, `16px`) = **`1.5`** (`--leading-text`), Title (`20px`, `28px`) = **`1.2`** (`--leading-title`)
+- **Grey Details Contrast:** **`>= 6.7 : 1`** across Light & Dark surfaces (`--text-secondary`, `--text-tertiary`, `--text-placeholder`)
 
-| Role | Size | Weight | Tracking | Notes |
+| Role | Size | Weight | Line Height | Notes |
 |---|---|---|---|---|
-| Hero Balance | `32px - 40px` (`2rem - 2.5rem`) | `800` | `-0.03em` | Net worth, active balance header, sheet hero input |
-| Page Title (`H1`) | `22px - 24px` (`1.375rem - 1.5rem`) | `700` | `-0.025em` | Compact single line; keep subtitles brief or omit when clear |
-| Bento KPI Figure | `20px - 24px` (`1.25rem - 1.5rem`) | `800` | `-0.02em` | Never shrink below `18px` or truncate primary rupiah KPIs |
-| Section Title (`H2`) | `15px - 16px` (`0.9375rem - 1rem`) | `700` | `-0.015em` | Card headers and list headings |
-| Row Title / Body | `14px` (`0.875rem`) | `600` / `400` | `-0.005em` | Transaction titles, account labels, form inputs |
-| Metadata / Timestamp | `12px - 13px` | `500` | `0` | Dates, bank badges, helper text |
-| Micro Eyebrow | `11px` | `700` | `+0.06em` | Uppercase sidebar group headers and KPI labels |
+| Page Title / Hero Balance (`H1`) | `28px` (`1.75rem`, `.type-title`) | `700` | `1.2` | Page titles, hero ATM card balance, primary Net Worth |
+| Section Title / KPI (`H2`, `H3`) | `20px` (`1.25rem`, `.type-subtitle`) | `700` | `1.2` | Card headers, modal titles, compact card balances, secondary KPIs |
+| Body / Inputs / Primary Row | `16px` (`1rem`, `.type-body`) | `400` / `700` | `1.5` | Body copy, form inputs (prevents iOS zoom), transaction titles, CTA labels |
+| Caption / Metadata / Labels | `14px` (`0.875rem`, `.type-caption`) | `400` / `700` | `1.5` | Field labels, timestamps, categories, badges, sidebar navigation, secondary buttons |
+| **Exception 1 (Compact Micro)** | `12px` (`0.75rem`) | `400` / `700` | `1.2` / `1.5` | Strictly reserved for Mobile Bottom Nav labels & micro-badges inside ATM cards |
+| **Exception 2 (Hero Input)** | `40px - 48px` (responsive) | `700` | `1.2` | Strictly reserved for the `TransactionSheet` hero amount input |
 
 ---
 
