@@ -352,49 +352,51 @@ export default function DashboardPage() {
           </section>
         </div>
 
-        {/* Right 5 Cols: Two Clean Flat Bento Tiles (zero nested card-in-card) */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        {/* Right 5 Cols: Two Equal-Height Flat Bento Tiles aligned flush with Left Column */}
+        <div className="lg:col-span-5 grid grid-cols-1 lg:grid-rows-2 gap-4">
           {/* Bento Tile 1: Monthly Pulse + Live Income/Expense Ratio */}
-          <section className="bento-card p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Monthly Pulse</h2>
-              <StatusChip tone={data.kpi.monthlySurplus >= 0 ? "success" : "danger"}>
-                {data.kpi.savingsRatePercent}% saved
-              </StatusChip>
-            </div>
-
-            {/* Bold Untruncated Primary KPI Pair */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                  Total Balance
-                </p>
-                <p className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]">
-                  <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
-                </p>
+          <section className="bento-card p-5 flex flex-col justify-between gap-4 h-full">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Monthly Pulse</h2>
+                <StatusChip tone={data.kpi.monthlySurplus >= 0 ? "success" : "danger"}>
+                  {data.kpi.savingsRatePercent}% saved
+                </StatusChip>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                  Monthly Surplus
-                </p>
-                <p
-                  className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]"
-                  style={{
-                    color:
-                      data.kpi.monthlySurplus > 0
-                        ? "var(--money-income)"
-                        : data.kpi.monthlySurplus < 0
-                          ? "var(--money-expense)"
-                          : "var(--text-primary)",
-                  }}
-                >
-                  <AnimatedIDR value={Math.abs(data.kpi.monthlySurplus)} privacyMode={privacyMode} />
-                </p>
+
+              {/* Bold Untruncated Primary KPI Pair */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+                    Total Balance
+                  </p>
+                  <p className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]">
+                    <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+                    Monthly Surplus
+                  </p>
+                  <p
+                    className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]"
+                    style={{
+                      color:
+                        data.kpi.monthlySurplus > 0
+                          ? "var(--money-income)"
+                          : data.kpi.monthlySurplus < 0
+                            ? "var(--money-expense)"
+                            : "var(--text-primary)",
+                    }}
+                  >
+                    <AnimatedIDR value={Math.abs(data.kpi.monthlySurplus)} privacyMode={privacyMode} />
+                  </p>
+                </div>
               </div>
             </div>
 
             {/* Segmented Cashflow Proportion Bar */}
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2">
               <div
                 className="flex h-2 w-full overflow-hidden rounded-full gap-0.5"
                 style={{ backgroundColor: "var(--bg-subtle)" }}
@@ -453,8 +455,8 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* Bento Tile 2: Clean Financial Health Tile (no nested BorderGlow) */}
-          <section className="bento-card p-5 space-y-4">
+          {/* Bento Tile 2: Clean Financial Health Tile (matches Monthly Pulse height) */}
+          <section className="bento-card p-5 flex flex-col justify-between gap-4 h-full">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p
