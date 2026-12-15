@@ -12,7 +12,6 @@ import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import {
   AnimatedIDR,
-  GsapBlurStagger,
   GsapHealthRing,
   GsapProgressBar,
   GsapRevealSection,
@@ -28,8 +27,6 @@ import {
 import { parseQrisNote } from "@/src/lib/format/qris";
 import { formatShortCategory } from "@/src/lib/format/category";
 import {
-  CopyAccountNumber,
-  EmptyState,
   ErrorPanel,
   LoadingPanel,
   StatusChip,
@@ -201,9 +198,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Primary Asymmetric Bento Showcase Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left 7 Cols: Card Dropdown + Hero ATM Card + Frameless Quick Actions */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left 7 Cols: Card Dropdown + Hero ATM Card + Interactive Account Strip */}
+        <div className="lg:col-span-7 flex flex-col justify-between gap-4">
           <div className="space-y-2.5">
             {/* Card Selector Dropdown */}
             {data.accounts.length > 0 && (
@@ -257,6 +254,102 @@ export default function DashboardPage() {
               />
             )}
           </div>
+
+          {/* Interactive Account Strip (fills below hero card & switches card preview on click) */}
+          <section aria-label="Account balances" className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                className="text-sm font-bold leading-[1.5]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Your Accounts
+              </h2>
+              <Link
+                href="/accounts"
+                className="text-sm font-bold leading-[1.5] hover:underline"
+                style={{ color: "var(--brand-accent)" }}
+              >
+                {data.accounts.length > 3 ? `All cards (${data.accounts.length})` : "All cards"}
+              </Link>
+            </div>
+
+            {data.accounts.length === 0 ? (
+              <Link
+                href="/accounts"
+                className="bento-card bento-card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-base font-bold leading-[1.2]">No accounts added yet</p>
+                  <p
+                    className="text-sm font-normal leading-[1.5] mt-0.5 truncate"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Add a debit card or e-wallet to track balances.
+                  </p>
+                </div>
+                <span
+                  className="text-sm font-bold leading-[1.5] shrink-0"
+                  style={{ color: "var(--brand-accent)" }}
+                >
+                  Add card
+                </span>
+              </Link>
+            ) : (
+              <div
+                className={`grid gap-2.5 ${
+                  data.accounts.length === 1
+                    ? "grid-cols-1"
+                    : data.accounts.length === 2
+                      ? "grid-cols-1 sm:grid-cols-2"
+                      : "grid-cols-1 sm:grid-cols-3"
+                }`}
+              >
+                {data.accounts.slice(0, 3).map((acc) => {
+                  const active = activeCardAccount?.id === acc.id;
+                  return (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      onClick={() => setSelectedCardId(active ? "all" : acc.id)}
+                      aria-pressed={active}
+                      className="bento-card bento-card-interactive p-3.5 text-left flex flex-col justify-between gap-2.5 transition-all"
+                      style={{
+                        backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
+                        borderColor: active ? "var(--brand-accent)" : "var(--border-subtle)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <BankLogoMark bankName={acc.bankName} size="xs" />
+                        {active && (
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: "var(--brand-accent)" }}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          className="text-sm font-normal leading-[1.5] truncate"
+                          style={{
+                            color: active ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
+                          }}
+                        >
+                          {acc.name}
+                        </p>
+                        <p
+                          className="text-base font-bold leading-[1.2] tabular-nums-idr truncate mt-0.5"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          {formatIDR(acc.currentBalance, privacyMode)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
         {/* Right 5 Cols: Two Clean Flat Bento Tiles (zero nested card-in-card) */}
@@ -511,62 +604,6 @@ export default function DashboardPage() {
           </section>
         </GsapRevealSection>
       )}
-
-      {/* Compact Accounts Balances Strip (distinct from full ATM gallery on /accounts) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Account Balances</h2>
-          <Link
-            href="/accounts"
-            className="text-sm font-bold leading-[1.5] hover:underline"
-            style={{ color: "var(--brand-accent)" }}
-          >
-            All cards &amp; accounts
-          </Link>
-        </div>
-        {data.accounts.length === 0 ? (
-          <EmptyState
-            title="No accounts added yet"
-            description="Add your salary account, e-wallet, or savings account on the Cards & Accounts page."
-          />
-        ) : (
-          <GsapBlurStagger
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
-            refreshKey={data.accounts.length}
-          >
-              {data.accounts.slice(0, 6).map((acc) => (
-                <article
-                  key={acc.id}
-                  className="bento-card bento-card-interactive p-4 flex flex-col justify-between gap-3"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <BankLogoMark bankName={acc.bankName} size="sm" />
-                      <div className="min-w-0">
-                        <h3 className="text-base font-bold leading-[1.2] truncate">{acc.name}</h3>
-                        <p className="text-sm font-normal leading-[1.5] truncate" style={{ color: "var(--text-secondary)" }}>
-                          {acc.bankName}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-base font-bold leading-[1.2] tabular-nums-idr shrink-0">
-                      {formatIDR(acc.currentBalance, privacyMode)}
-                    </p>
-                  </div>
-
-                  {acc.accountNumber.trim() && (
-                    <div
-                      className="pt-2.5 flex items-center justify-between"
-                      style={{ borderTop: "1px solid var(--border-subtle)" }}
-                    >
-                      <CopyAccountNumber accountNumber={acc.accountNumber} compact />
-                    </div>
-                  )}
-                </article>
-              ))}
-          </GsapBlurStagger>
-        )}
-      </section>
 
       {/* Bottom Asymmetric Bento Split: Recent Cashflow (7 cols) + Dedicated Savings (5 cols) */}
       <GsapRevealSection delay={0.04} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
