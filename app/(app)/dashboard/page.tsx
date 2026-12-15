@@ -28,14 +28,6 @@ import {
 import { parseQrisNote } from "@/src/lib/format/qris";
 import { formatShortCategory } from "@/src/lib/format/category";
 import {
-  CashflowIcon,
-  ChartIcon,
-  DebtIcon,
-  PaydayIcon,
-  SavingsIcon,
-  TransferIcon,
-} from "@/src/components/ui/Icons";
-import {
   CopyAccountNumber,
   EmptyState,
   ErrorPanel,
@@ -100,15 +92,6 @@ function CashflowSparkline({ values }: { values: readonly number[] }) {
     </svg>
   );
 }
-
-const QUICK_ACTIONS = [
-  { href: "/transactions?new=1", label: "Add Entry", icon: CashflowIcon, featured: true, mobileShow: true },
-  { href: "/accounts", label: "Transfer", icon: TransferIcon, featured: false, mobileShow: true },
-  { href: "/planner", label: "Payday", icon: PaydayIcon, featured: false, mobileShow: true },
-  { href: "/debts", label: "Debts", icon: DebtIcon, featured: false, mobileShow: true },
-  { href: "/savings", label: "Savings", icon: SavingsIcon, featured: false, mobileShow: false },
-  { href: "/analytics", label: "Analytics", icon: ChartIcon, featured: false, mobileShow: false },
-] as const;
 
 export default function DashboardPage() {
   const user = useAppUser();
@@ -274,44 +257,6 @@ export default function DashboardPage() {
               />
             )}
           </div>
-
-          {/* Frameless Quick Actions directly on canvas (no redundant card box) */}
-          <nav aria-label="Quick actions" className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
-            {QUICK_ACTIONS.map((action) => {
-              const Icon = action.icon;
-              return (
-                <Link
-                  key={action.href}
-                  href={action.href}
-                  className={`group flex flex-col items-center gap-1.5 rounded-[16px] px-2 py-3 text-center transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.97] ${
-                    action.mobileShow ? "" : "hidden sm:flex"
-                  }`}
-                  style={
-                    action.featured
-                      ? {
-                          backgroundColor: "var(--brand-tint)",
-                          color: "var(--brand-text-on-tint)",
-                          border: "1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent)",
-                        }
-                      : {
-                          backgroundColor: "var(--bg-surface)",
-                          color: "var(--text-primary)",
-                          border: "1px solid var(--border-subtle)",
-                        }
-                  }
-                >
-                  <Icon
-                    size={19}
-                    strokeWidth={action.featured ? 2.2 : 1.85}
-                    className="shrink-0"
-                  />
-                  <span className="text-sm font-bold leading-[1.2]">
-                    {action.label}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
         </div>
 
         {/* Right 5 Cols: Two Clean Flat Bento Tiles (zero nested card-in-card) */}
