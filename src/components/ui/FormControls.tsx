@@ -313,7 +313,7 @@ export function FintechSelect({
                           setActiveIndex(0);
                         }}
                         placeholder={searchPlaceholder}
-                        className="w-full bg-transparent text-[13px] outline-none placeholder:text-[var(--text-placeholder)]"
+                        className="w-full bg-transparent text-sm font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
                         style={{ color: "var(--text-primary)" }}
                       />
                       {query && (
@@ -335,11 +335,11 @@ export function FintechSelect({
                   id={listboxId}
                   role="listbox"
                   aria-label={ariaLabel}
-                  className="max-h-60 overflow-y-auto thin-scroll p-1.5 space-y-0.5"
+                  className="max-h-72 overflow-y-auto thin-scroll p-1.5 space-y-0.5"
                 >
                   {filtered.length === 0 ? (
                     <li
-                      className="px-3 py-5 text-center text-xs font-medium"
+                      className="px-3 py-5 text-center text-sm font-normal leading-[1.5]"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {emptyLabel}
@@ -368,7 +368,7 @@ export function FintechSelect({
                               {opt.leading && <span className="shrink-0">{opt.leading}</span>}
                               <span className="min-w-0">
                                 <span
-                                  className="block text-[13.5px] font-semibold truncate leading-tight"
+                                  className="block text-sm font-bold truncate leading-[1.5]"
                                   style={{
                                     color: isSelected
                                       ? "var(--brand-text-on-tint)"
@@ -379,7 +379,7 @@ export function FintechSelect({
                                 </span>
                                 {opt.description && (
                                   <span
-                                    className="block text-[11.5px] truncate mt-0.5 leading-tight"
+                                    className="block text-sm font-normal truncate leading-[1.5]"
                                     style={{ color: "var(--text-secondary)" }}
                                   >
                                     {opt.description}
@@ -391,7 +391,7 @@ export function FintechSelect({
                             <span className="flex items-center gap-2 shrink-0">
                               {opt.trailing && (
                                 <span
-                                  className="text-xs font-bold tabular-nums-idr"
+                                  className="text-sm font-bold leading-[1.5] tabular-nums-idr"
                                   style={{
                                     color: isSelected
                                       ? "var(--brand-text-on-tint)"
@@ -403,7 +403,7 @@ export function FintechSelect({
                               )}
                               {opt.badge && (
                                 <span
-                                  className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                                  className="rounded-full px-2 py-0.5 text-sm font-normal leading-[1.5]"
                                   style={{
                                     backgroundColor: isSelected
                                       ? "var(--bg-surface)"
@@ -451,14 +451,14 @@ export function FintechSelect({
         data-disabled={disabled ? "true" : "false"}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleKeyNavigation}
-        className={`control-shell justify-between gap-2 text-left ${
-          size === "sm" ? "min-h-[40px] px-3 py-1.5 text-[13.5px]" : "px-3.5 py-2 text-[14.5px]"
+        className={`control-shell justify-between gap-2 text-left leading-[1.5] ${
+          size === "sm" ? "min-h-[40px] px-3 py-1.5 text-sm" : "px-3.5 py-2 text-base"
         }`}
       >
         <span className="flex items-center gap-2.5 min-w-0 flex-1">
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
-            className="truncate font-medium"
+            className="truncate font-normal"
             style={{
               color: selected ? "var(--text-primary)" : "var(--text-placeholder)",
             }}
@@ -511,16 +511,16 @@ export function IDRInput({
 
   const textColor =
     tone === "expense"
-      ? "var(--status-danger)"
+      ? "var(--money-expense)"
       : tone === "income"
-        ? "var(--brand-accent)"
+        ? "var(--money-income)"
         : "var(--text-primary)";
 
   const prefixColor =
     tone === "expense"
-      ? "var(--status-danger)"
+      ? "var(--money-expense)"
       : tone === "income"
-        ? "var(--brand-accent)"
+        ? "var(--money-income)"
         : "var(--text-secondary)";
 
   function handleChange(nextText: string) {
@@ -543,8 +543,8 @@ export function IDRInput({
         data-disabled={disabled ? "true" : "false"}
       >
         <span
-          className={`shrink-0 select-none font-bold tracking-tight ${
-            variant === "hero" ? "text-base sm:text-lg" : "text-xs"
+          className={`shrink-0 select-none font-bold tracking-tight leading-[1.2] ${
+            variant === "hero" ? "text-xl" : "text-sm"
           }`}
           style={{
             color: prefixColor,
@@ -566,8 +566,8 @@ export function IDRInput({
           placeholder={placeholder}
           className={`w-full bg-transparent outline-none tabular-nums-idr placeholder:text-[var(--text-placeholder)] ${
             variant === "hero"
-              ? "text-[1.6rem] sm:text-[1.85rem] font-extrabold tracking-[-0.03em] leading-none"
-              : "text-[14.5px] font-semibold"
+              ? "text-[28px] font-bold tracking-[-0.03em] leading-[1.2]"
+              : "text-base font-bold leading-[1.5]"
           }`}
           style={{ color: displayValue ? textColor : "var(--text-primary)" }}
         />
@@ -615,7 +615,7 @@ export function SearchInput({
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-transparent text-[14.5px] outline-none placeholder:text-[var(--text-placeholder)]"
+        className="w-full bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
         style={{ color: "var(--text-primary)" }}
       />
       {value && (
@@ -668,7 +668,7 @@ export function PasswordInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent text-[14.5px] outline-none placeholder:text-[var(--text-placeholder)]"
+        className="w-full bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
         style={{ color: "var(--text-primary)" }}
       />
       <button
@@ -706,6 +706,13 @@ function getYesterdayISO(): string {
   return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
+function shiftIsoDate(iso: string, deltaDays: number): string {
+  const parsed = parseIsoDate(iso) ?? parseIsoDate(getTodayISO())!;
+  const dt = new Date(parsed.year, parsed.month - 1, parsed.day);
+  dt.setDate(dt.getDate() + deltaDays);
+  return toIsoDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+}
+
 export function FintechDatePicker({
   id,
   value,
@@ -715,6 +722,7 @@ export function FintechDatePicker({
   clearable = false,
   ariaLabel,
   className = "",
+  variant = "default",
 }: {
   id?: string;
   value: string;
@@ -724,6 +732,7 @@ export function FintechDatePicker({
   clearable?: boolean;
   ariaLabel?: string;
   className?: string;
+  variant?: "default" | "stepper";
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -779,6 +788,13 @@ export function FintechDatePicker({
   }
 
   const displayLabel = formatReadableDateID(value);
+  const yesterdayIso = getYesterdayISO();
+  const stepperLabel =
+    value === todayIso
+      ? `Today · ${displayLabel.replace(/,\s*\d{4}$/, "")}`
+      : value === yesterdayIso
+        ? `Yesterday · ${displayLabel.replace(/,\s*\d{4}$/, "")}`
+        : displayLabel || placeholder;
 
   const panel =
     typeof document !== "undefined"
@@ -821,7 +837,7 @@ export function FintechDatePicker({
                   >
                     <ChevronLeftIcon size={15} />
                   </button>
-                  <span className="text-[13.5px] font-bold">
+                  <span className="text-base font-bold leading-[1.2]">
                     {MONTHS_FULL_ID[viewMonth - 1]} {viewYear}
                   </span>
                   <button
@@ -842,7 +858,7 @@ export function FintechDatePicker({
                   {WEEKDAYS_ID.map((w) => (
                     <span
                       key={w}
-                      className="text-[11px] font-semibold py-0.5"
+                      className="text-sm font-normal leading-[1.5] py-0.5"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {w}
@@ -862,7 +878,7 @@ export function FintechDatePicker({
                         key={cell.iso}
                         type="button"
                         onClick={() => pick(cell.iso)}
-                        className="h-8 rounded-lg text-xs font-semibold tabular-nums-idr transition-colors"
+                        className="h-8 rounded-lg text-sm font-bold leading-[1.2] tabular-nums-idr transition-colors"
                         style={{
                           backgroundColor: isSelected
                             ? "var(--brand-primary)"
@@ -890,7 +906,7 @@ export function FintechDatePicker({
                     <button
                       type="button"
                       onClick={() => pick(getTodayISO())}
-                      className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold"
+                      className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
                       style={{
                         backgroundColor: "var(--brand-tint)",
                         color: "var(--brand-text-on-tint)",
@@ -901,7 +917,7 @@ export function FintechDatePicker({
                     <button
                       type="button"
                       onClick={() => pick(getYesterdayISO())}
-                      className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold"
+                      className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
                       style={{
                         backgroundColor: "var(--bg-subtle)",
                         color: "var(--text-secondary)",
@@ -914,7 +930,7 @@ export function FintechDatePicker({
                     <button
                       type="button"
                       onClick={() => pick("")}
-                      className="text-[11.5px] font-semibold"
+                      className="text-sm font-bold leading-[1.5]"
                       style={{ color: "var(--status-danger)" }}
                     >
                       Clear
@@ -927,6 +943,60 @@ export function FintechDatePicker({
           document.body
         )
       : null;
+
+  if (variant === "stepper") {
+    return (
+      <div
+        className={`flex w-full items-center justify-between gap-2 rounded-[14px] px-1.5 py-1 ${className}`}
+        style={{
+          backgroundColor: "var(--bg-subtle)",
+        }}
+      >
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(shiftIsoDate(value, -1))}
+          aria-label="Previous day"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <ChevronLeftIcon size={17} />
+        </button>
+
+        <button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          disabled={disabled}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label={ariaLabel ?? "Select transaction date"}
+          onClick={() => setOpen((prev) => !prev)}
+          className="flex flex-1 min-w-0 items-center justify-center gap-2 rounded-[10px] px-3 py-1.5 text-sm font-bold leading-[1.5] transition-colors hover:bg-[var(--bg-surface)]"
+          style={{ color: "var(--text-primary)" }}
+        >
+          <CalendarIcon
+            size={15}
+            style={{ color: "var(--brand-accent)" }}
+            className="shrink-0"
+          />
+          <span className="truncate tabular-nums-idr">{stepperLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(shiftIsoDate(value, 1))}
+          aria-label="Next day"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <ChevronRightIcon size={17} />
+        </button>
+        {panel}
+      </div>
+    );
+  }
 
   return (
     <div className={`relative ${className}`}>
@@ -941,7 +1011,7 @@ export function FintechDatePicker({
         data-open={open ? "true" : "false"}
         data-disabled={disabled ? "true" : "false"}
         onClick={() => setOpen((prev) => !prev)}
-        className="control-shell justify-between gap-2 px-3.5 py-2 text-left text-[14.5px]"
+        className="control-shell justify-between gap-2 px-3.5 py-2 text-left text-base leading-[1.5]"
       >
         <span className="flex items-center gap-2.5 min-w-0">
           <CalendarIcon
@@ -950,7 +1020,7 @@ export function FintechDatePicker({
             className="shrink-0"
           />
           <span
-            className="truncate font-medium tabular-nums-idr"
+            className="truncate font-normal tabular-nums-idr"
             style={{
               color: displayLabel ? "var(--text-primary)" : "var(--text-placeholder)",
             }}
@@ -1080,7 +1150,7 @@ export function FintechMonthPicker({
                   >
                     <ChevronLeftIcon size={15} />
                   </button>
-                  <span className="text-sm font-extrabold tabular-nums-idr">{pickerYear}</span>
+                  <span className="text-base font-bold leading-[1.2] tabular-nums-idr">{pickerYear}</span>
                   <button
                     type="button"
                     onClick={() => setPickerYear((y) => y + 1)}
@@ -1101,7 +1171,7 @@ export function FintechMonthPicker({
                         key={mName}
                         type="button"
                         onClick={() => pickMonth(mNum)}
-                        className="rounded-xl py-2 text-xs font-semibold transition-colors"
+                        className="rounded-xl py-2 text-sm font-bold leading-[1.5] transition-colors"
                         style={{
                           backgroundColor: isSelected ? "var(--brand-primary)" : "var(--bg-subtle)",
                           color: isSelected ? "var(--brand-btn-text)" : "var(--text-primary)",
@@ -1123,7 +1193,7 @@ export function FintechMonthPicker({
                       onChange(getCurrentMonthISO());
                       setOpen(false);
                     }}
-                    className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold"
+                    className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
                     style={{
                       backgroundColor: "var(--brand-tint)",
                       color: "var(--brand-text-on-tint)",
@@ -1165,7 +1235,7 @@ export function FintechMonthPicker({
         className="flex flex-1 items-center justify-center gap-2 min-w-0 px-1.5 py-1 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
       >
         <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
-        <span className="truncate text-[13.5px] font-semibold tabular-nums-idr">{label}</span>
+        <span className="truncate text-sm font-bold leading-[1.5] tabular-nums-idr">{label}</span>
       </button>
 
       <button
@@ -1255,11 +1325,13 @@ export function SegmentedControl<T extends string>({
         const activeBg =
           tone === "expense"
             ? "var(--expense-solid)"
-            : tone === "surface"
-              ? "var(--bg-surface)"
-              : "var(--brand-primary)";
+            : tone === "income"
+              ? "var(--income-solid)"
+              : tone === "surface"
+                ? "var(--bg-surface)"
+                : "var(--brand-primary)";
         const activeFg =
-          tone === "expense"
+          tone === "expense" || tone === "income"
             ? "#ffffff"
             : tone === "surface"
               ? "var(--text-primary)"
@@ -1272,8 +1344,8 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[11px] font-bold transition-colors ${
-              size === "sm" ? "py-1.5 px-2.5 text-xs" : "py-2.5 px-3 text-[13.5px]"
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[11px] text-sm font-bold leading-[1.5] transition-colors ${
+              size === "sm" ? "py-1.5 px-2.5" : "py-2.5 px-3"
             }`}
             style={{
               color: active ? activeFg : "var(--text-secondary)",
@@ -1347,6 +1419,9 @@ export function buildCategoryOptions(
     name: string;
     type: "income" | "expense";
     isEssential?: boolean;
+    parentId?: string | null;
+    groupName?: string;
+    icon?: string;
   }[],
   opts?: {
     includeAllLabel?: string;
@@ -1359,16 +1434,40 @@ export function buildCategoryOptions(
   } else if (opts?.includeEmptyLabel) {
     result.push({ value: "", label: opts.includeEmptyLabel });
   }
+
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const parents = categories.filter((c) => !c.parentId || !byId.has(c.parentId));
+  const childrenMap = new Map<string, typeof categories[number][]>();
   for (const cat of categories) {
-    const shortName = formatShortCategory(cat.name);
-    const badge = cat.type === "income" ? "Income" : cat.isEssential ? "Essential" : "Daily";
+    if (cat.parentId && byId.has(cat.parentId)) {
+      const list = childrenMap.get(cat.parentId) ?? [];
+      list.push(cat);
+      childrenMap.set(cat.parentId, list);
+    }
+  }
+
+  for (const parent of parents) {
+    const shortName = formatShortCategory(parent.name);
+    const badge = parent.type === "income" ? "Income" : parent.isEssential ? "Essential" : "Daily";
     result.push({
-      value: cat.id,
+      value: parent.id,
       label: shortName,
+      description: parent.groupName ? parent.groupName : undefined,
       badge,
-      leading: <CategoryAvatar name={cat.name} type={cat.type} size="xs" />,
-      searchText: `${shortName} ${cat.name} ${badge}`,
+      leading: <CategoryAvatar name={parent.name} type={parent.type} icon={parent.icon} size="xs" />,
+      searchText: `${shortName} ${parent.name} ${parent.groupName ?? ""} ${badge}`,
     });
+    const children = childrenMap.get(parent.id) ?? [];
+    for (const child of children) {
+      const childShort = formatShortCategory(child.name);
+      result.push({
+        value: child.id,
+        label: childShort,
+        description: shortName,
+        leading: <CategoryAvatar name={child.name} type={child.type} icon={child.icon} size="xs" />,
+        searchText: `${childShort} ${child.name} ${shortName} ${parent.groupName ?? ""}`,
+      });
+    }
   }
   return result;
 }

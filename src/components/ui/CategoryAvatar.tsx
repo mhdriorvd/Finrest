@@ -2,6 +2,7 @@
 
 import type { SVGProps } from "react";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
+import { getCategoryIcon } from "@/src/lib/format/category";
 import { BankLogoMark } from "./BankLogos";
 
 export type CategoryToneFamily = "ocean" | "indigo" | "amber" | "rose" | "slate";
@@ -628,10 +629,12 @@ function Glyph({ kind, ...props }: { kind: CategoryIconKind } & SVGProps<SVGSVGE
 export function CategoryAvatar({
   name,
   type,
+  icon,
   size = "md",
 }: {
   name: string;
   type?: string;
+  icon?: string | null;
   size?: "xs" | "sm" | "md";
 }) {
   const { theme } = useAppPreferences();
@@ -640,11 +643,19 @@ export function CategoryAvatar({
   const isDark = theme === "dark";
   const boxClass =
     size === "xs"
-      ? "h-6 w-6 rounded-[7px]"
+      ? "h-7 w-7 rounded-[8px]"
       : size === "sm"
         ? "h-10 w-10 rounded-full"
         : "h-11 w-11 rounded-full";
-  const iconSize = size === "xs" ? 13 : size === "sm" ? 17 : 19;
+  const iconSize = size === "xs" ? 14 : size === "sm" ? 17 : 19;
+  const isSystemFlow = type === "transfer" || type === "saving_contribution";
+  const emoji = isSystemFlow ? "" : getCategoryIcon(name, icon, type);
+  const emojiTextClass =
+    size === "xs"
+      ? "text-base leading-[1.2]"
+      : size === "sm"
+        ? "text-xl leading-[1.2]"
+        : "text-xl leading-[1.2]";
 
   return (
     <span
@@ -655,7 +666,37 @@ export function CategoryAvatar({
       }}
       aria-hidden="true"
     >
-      <Glyph kind={kind} width={iconSize} height={iconSize} />
+      {emoji ? (
+        <span className={`select-none ${emojiTextClass}`} role="img" aria-hidden="true">
+          {emoji}
+        </span>
+      ) : (
+        <Glyph kind={kind} width={iconSize} height={iconSize} />
+      )}
+    </span>
+  );
+}
+
+export function CategoryEmojiIcon({
+  name,
+  type,
+  icon,
+  size = "md",
+}: {
+  name: string;
+  type?: string;
+  icon?: string | null;
+  size?: "sm" | "md";
+}) {
+  const emoji = getCategoryIcon(name, icon, type);
+  return (
+    <span
+      className={`shrink-0 inline-flex items-center justify-center select-none ${
+        size === "sm" ? "h-6 w-6 text-base leading-[1.2]" : "h-7 w-7 text-xl leading-[1.2]"
+      }`}
+      aria-hidden="true"
+    >
+      {emoji}
     </span>
   );
 }

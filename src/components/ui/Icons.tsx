@@ -43,7 +43,7 @@ export function FinrestLogo({ compact = false }: { compact?: boolean }) {
       </svg>
       {!compact && (
         <span
-          className="text-[1.22rem] font-extrabold tracking-[-0.03em]"
+          className="text-xl font-bold leading-[1.2] tracking-[-0.03em]"
           style={{ color: "var(--text-primary)" }}
         >
           Finrest
@@ -369,6 +369,20 @@ export function ArrowDownLeftIcon(props: IconProps) {
     <BaseIcon {...props}>
       <path d="M17 7L7 17" />
       <path d="M15 17H7V9" />
+    </BaseIcon>
+  );
+}
+
+export function StarIcon({
+  filled = false,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <BaseIcon {...props}>
+      <path
+        d="M12 2.9l2.74 5.55 6.12.89-4.43 4.32 1.05 6.1L12 16.88 6.52 19.76l1.05-6.1-4.43-4.32 6.12-.89L12 2.9z"
+        fill={filled ? "currentColor" : "none"}
+      />
     </BaseIcon>
   );
 }

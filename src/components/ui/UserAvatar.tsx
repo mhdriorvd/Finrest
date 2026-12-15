@@ -4,11 +4,11 @@ import type { CSSProperties } from "react";
 import { getInitials } from "@/src/lib/format/currency";
 
 const AVATAR_SIZES = {
-  xs: { px: 28, box: "h-7 w-7", text: "text-[11px]" },
-  sm: { px: 32, box: "h-8 w-8", text: "text-[11px]" },
-  md: { px: 36, box: "h-8 w-8 sm:h-9 sm:w-9", text: "text-[11.5px]" },
-  lg: { px: 40, box: "h-10 w-10", text: "text-xs" },
-  xl: { px: 68, box: "h-[68px] w-[68px]", text: "text-lg" },
+  xs: { px: 28, box: "h-7 w-7", text: "text-sm leading-[1.2]" },
+  sm: { px: 32, box: "h-8 w-8", text: "text-sm leading-[1.2]" },
+  md: { px: 36, box: "h-8 w-8 sm:h-9 sm:w-9", text: "text-sm leading-[1.2]" },
+  lg: { px: 40, box: "h-10 w-10", text: "text-sm leading-[1.2]" },
+  xl: { px: 68, box: "h-[68px] w-[68px]", text: "text-xl leading-[1.2]" },
 } as const;
 
 export function UserAvatar({
@@ -49,7 +49,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-extrabold text-white select-none ${spec.box} ${spec.text} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white select-none ${spec.box} ${spec.text} ${className}`}
       style={{
         background: "linear-gradient(135deg, #023E8A 0%, #0077B6 100%)",
         ...style,
