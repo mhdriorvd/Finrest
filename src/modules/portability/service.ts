@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
+import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 
 export const importRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
@@ -171,6 +172,11 @@ export const backupPayloadSchema = z.object({
       is_essential: z.number().int(),
       color: z.string(),
       is_default: z.number().int(),
+      parent_id: z.string().nullable().optional(),
+      group_name: z.string().optional(),
+      icon: z.string().optional(),
+      is_favorite: z.number().int().optional(),
+      sort_order: z.number().int().optional(),
       created_at: z.string(),
     })
   ),
@@ -266,6 +272,7 @@ export async function exportUserBackupJson(
   d1: D1Database,
   userId: string
 ): Promise<BackupPayload> {
+  await ensureCategoryColumns(d1);
   const [
     profileRow,
     accountsRes,
@@ -299,7 +306,8 @@ export async function exportUserBackupJson(
       .all(),
     d1
       .prepare(
-        `SELECT id, name, type, is_essential, color, is_default, created_at
+        `SELECT id, name, type, is_essential, color, is_default,
+                parent_id, group_name, icon, is_favorite, sort_order, created_at
          FROM categories WHERE user_id = ?`
       )
       .bind(userId)
@@ -377,6 +385,7 @@ export async function restoreUserBackupJson(
   userId: string,
   payload: BackupPayload
 ): Promise<{ restoredAccounts: number; restoredTransactions: number }> {
+  await ensureCategoryColumns(d1);
   const nowIso = new Date().toISOString();
 
   // Remap IDs on restore so restoring into a fresh account never collides with another user's primary keys.
@@ -447,12 +456,19 @@ export async function restoreUserBackupJson(
     );
   }
 
-  for (const c of payload.categories) {
+  const orderedCategories = [
+    ...payload.categories.filter((c) => !c.parent_id),
+    ...payload.categories.filter((c) => Boolean(c.parent_id)),
+  ];
+
+  for (const c of orderedCategories) {
     statements.push(
       d1
         .prepare(
-          `INSERT INTO categories (id, user_id, name, type, is_essential, color, is_default, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO categories (
+             id, user_id, name, type, is_essential, color, is_default,
+             parent_id, group_name, icon, is_favorite, sort_order, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(
           catIdMap.get(c.id)!,
@@ -462,6 +478,11 @@ export async function restoreUserBackupJson(
           c.is_essential,
           c.color,
           c.is_default,
+          c.parent_id ? (catIdMap.get(c.parent_id) ?? null) : null,
+          c.group_name ?? (c.type === "income" ? "OTHER INCOME" : "OTHERS"),
+          c.icon ?? "",
+          c.is_favorite ?? 0,
+          c.sort_order ?? 0,
           c.created_at
         )
     );

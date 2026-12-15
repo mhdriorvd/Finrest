@@ -14,7 +14,11 @@ import {
   listSavingsGoals,
   type SavingsGoalRecord,
 } from "@/src/modules/savings/repository";
-import { listTransactions, type TransactionRecord } from "@/src/modules/transactions/repository";
+import {
+  ensureCategoryColumns,
+  listTransactions,
+  type TransactionRecord,
+} from "@/src/modules/transactions/repository";
 
 export interface MonthlyTrendPoint {
   month: string;
@@ -80,6 +84,7 @@ export async function getAnalyticsOverview(
   userId: string,
   options: { month?: string; monthsRange?: 6 | 12 } = {}
 ): Promise<AnalyticsOverview> {
+  await ensureCategoryColumns(d1);
   const month = options.month ?? getCurrentMonthISO();
   const monthsRange: 6 | 12 = options.monthsRange === 12 ? 12 : 6;
   const seriesMonths = buildMonthSeries(month, monthsRange);
@@ -119,13 +124,14 @@ export async function getAnalyticsOverview(
     d1
       .prepare(
         `SELECT
-           COALESCE(t.category_id, 'uncategorized') AS cat_id,
-           COALESCE(c.name, 'Other') AS cat_name,
-           COALESCE(c.color, '#64748B') AS cat_color,
+           COALESCE(pc.id, c.id, 'uncategorized') AS cat_id,
+           COALESCE(pc.name, c.name, 'Others') AS cat_name,
+           COALESCE(pc.color, c.color, '#64748B') AS cat_color,
            substr(t.date, 1, 7) AS ym,
            SUM(t.amount + t.admin_fee) AS total
          FROM transactions t
          LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+         LEFT JOIN categories pc ON pc.id = c.parent_id AND pc.user_id = t.user_id
          WHERE t.user_id = ?
            AND t.type IN ('expense', 'debt_payment')
            AND t.date >= ?

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
 import { getAccountById } from "@/src/modules/accounts/repository";
+import { DEFAULT_USER_CATEGORIES } from "@/src/modules/auth/defaults";
 
 export const TRANSACTION_TYPES = [
   "income",
@@ -13,10 +14,25 @@ export const TRANSACTION_TYPES = [
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
 export const createCategorySchema = z.object({
-  name: z.string().trim().min(2, "Nama kategori minimal 2 karakter.").max(60),
+  name: z.string().trim().min(2, "Category name must be at least 2 characters.").max(60),
   type: z.enum(["income", "expense"]),
   isEssential: z.boolean().default(false),
   color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
+  parentId: z.string().trim().min(1).nullable().optional(),
+  groupName: z.string().trim().min(1).max(40).optional(),
+  icon: z.string().trim().max(16).default(""),
+  isFavorite: z.boolean().default(false),
+});
+
+export const updateCategorySchema = z.object({
+  name: z.string().trim().min(2, "Category name must be at least 2 characters.").max(60).optional(),
+  isEssential: z.boolean().optional(),
+  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  parentId: z.string().trim().min(1).nullable().optional(),
+  groupName: z.string().trim().min(1).max(40).optional(),
+  icon: z.string().trim().max(16).optional(),
+  isFavorite: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).optional(),
 });
 
 export const createTransactionSchema = z.object({
@@ -52,6 +68,11 @@ export interface CategoryRecord {
   isEssential: boolean;
   color: string;
   isDefault: boolean;
+  parentId: string | null;
+  groupName: string;
+  icon: string;
+  isFavorite: boolean;
+  sortOrder: number;
 }
 
 export interface TransactionRecord {
@@ -71,6 +92,7 @@ export interface TransactionRecord {
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
+  categoryIcon: string | null;
   debtId: string | null;
   savingsGoalId: string | null;
   note: string;
@@ -105,6 +127,7 @@ interface RawTxRow {
   category_id: string | null;
   category_name: string | null;
   category_color: string | null;
+  category_icon?: string | null;
   debt_id: string | null;
   savings_goal_id: string | null;
   note: string;
@@ -139,6 +162,7 @@ function mapTxRow(row: RawTxRow): TransactionRecord {
     categoryId: row.category_id,
     categoryName: row.category_name,
     categoryColor: row.category_color,
+    categoryIcon: row.category_icon ?? null,
     debtId: row.debt_id,
     savingsGoalId: row.savings_goal_id,
     note: row.note,
@@ -147,26 +171,51 @@ function mapTxRow(row: RawTxRow): TransactionRecord {
   };
 }
 
-export async function listCategories(d1: D1Database, userId: string): Promise<CategoryRecord[]> {
-  const { results } = await d1
-    .prepare(
-      `SELECT id, user_id, name, type, is_essential, color, is_default
-       FROM categories
-       WHERE user_id = ?
-       ORDER BY type ASC, is_essential DESC, name ASC`
-    )
-    .bind(userId)
-    .all<{
-      id: string;
-      user_id: string;
-      name: string;
-      type: string;
-      is_essential: number;
-      color: string;
-      is_default: number;
-    }>();
+const categoryColumnsChecked = new WeakSet<object>();
 
-  return results.map((r) => ({
+export async function ensureCategoryColumns(d1: D1Database): Promise<void> {
+  if (categoryColumnsChecked.has(d1)) return;
+  try {
+    const info = await d1.prepare("PRAGMA table_info(categories)").all<{ name: string }>();
+    const cols = new Set((info.results ?? []).map((c) => c.name));
+    if (!cols.has("parent_id")) {
+      await d1.prepare("ALTER TABLE categories ADD COLUMN parent_id TEXT").run();
+    }
+    if (!cols.has("group_name")) {
+      await d1.prepare("ALTER TABLE categories ADD COLUMN group_name TEXT NOT NULL DEFAULT 'OTHERS'").run();
+    }
+    if (!cols.has("icon")) {
+      await d1.prepare("ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT ''").run();
+    }
+    if (!cols.has("is_favorite")) {
+      await d1.prepare("ALTER TABLE categories ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0").run();
+    }
+    if (!cols.has("sort_order")) {
+      await d1.prepare("ALTER TABLE categories ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0").run();
+    }
+    categoryColumnsChecked.add(d1);
+  } catch {
+    categoryColumnsChecked.add(d1);
+  }
+}
+
+interface RawCategoryRow {
+  id: string;
+  user_id: string;
+  name: string;
+  type: string;
+  is_essential: number;
+  color: string;
+  is_default: number;
+  parent_id: string | null;
+  group_name: string;
+  icon: string;
+  is_favorite: number;
+  sort_order: number;
+}
+
+function mapCategoryRow(r: RawCategoryRow): CategoryRecord {
+  return {
     id: r.id,
     userId: r.user_id,
     name: r.name,
@@ -174,7 +223,209 @@ export async function listCategories(d1: D1Database, userId: string): Promise<Ca
     isEssential: Boolean(r.is_essential),
     color: r.color,
     isDefault: Boolean(r.is_default),
-  }));
+    parentId: r.parent_id ?? null,
+    groupName: r.group_name || (r.type === "income" ? "OTHER INCOME" : "OTHERS"),
+    icon: r.icon || "",
+    isFavorite: Boolean(r.is_favorite),
+    sortOrder: Number(r.sort_order ?? 0),
+  };
+}
+
+/**
+ * Losslessly upgrades legacy single-level user categories into the 2-level
+ * grouped hierarchy while keeping every existing category ID intact so
+ * existing transactions, budgets, and recurring rules stay 100% linked.
+ */
+async function upgradeUserCategoriesIfNeeded(
+  d1: D1Database,
+  userId: string,
+  rows: RawCategoryRow[]
+): Promise<boolean> {
+  if (rows.length === 0) return false;
+  const alreadyUpgraded = rows.some(
+    (r) => r.parent_id !== null || r.group_name === "DAILY NEEDS" || r.group_name === "PRIMARY INCOME"
+  );
+  if (alreadyUpgraded) return false;
+
+  const nowIso = new Date().toISOString();
+  const byTypeAndLower = new Map<string, RawCategoryRow>();
+  for (const r of rows) {
+    byTypeAndLower.set(`${r.type}:${r.name.trim().toLowerCase()}`, r);
+  }
+
+  const findExisting = (
+    type: "income" | "expense",
+    canonicalName: string,
+    legacyNames?: readonly string[]
+  ): RawCategoryRow | undefined => {
+    const direct = byTypeAndLower.get(`${type}:${canonicalName.trim().toLowerCase()}`);
+    if (direct) return direct;
+    if (legacyNames) {
+      for (const leg of legacyNames) {
+        const hit = byTypeAndLower.get(`${type}:${leg.trim().toLowerCase()}`);
+        if (hit) return hit;
+      }
+    }
+    return undefined;
+  };
+
+  const parentStatements: D1PreparedStatement[] = [];
+  const childStatements: D1PreparedStatement[] = [];
+  const usedIds = new Set<string>();
+  let sortIdx = 0;
+
+  for (const seed of DEFAULT_USER_CATEGORIES) {
+    sortIdx += 10;
+    const existingParent = findExisting(seed.type, seed.name, seed.legacyNames);
+    let parentId: string;
+
+    if (existingParent && !usedIds.has(existingParent.id)) {
+      parentId = existingParent.id;
+      usedIds.add(parentId);
+      parentStatements.push(
+        d1
+          .prepare(
+            `UPDATE categories
+             SET name = ?, is_essential = ?, color = ?, is_default = 1,
+                 parent_id = NULL, group_name = ?, icon = ?, is_favorite = ?, sort_order = ?
+             WHERE id = ? AND user_id = ?`
+          )
+          .bind(
+            seed.name,
+            seed.isEssential,
+            seed.color,
+            seed.groupName,
+            seed.icon,
+            seed.isFavorite ?? 0,
+            sortIdx,
+            parentId,
+            userId
+          )
+      );
+    } else {
+      parentId = crypto.randomUUID();
+      parentStatements.push(
+        d1
+          .prepare(
+            `INSERT INTO categories (
+               id, user_id, name, type, is_essential, color, is_default,
+               parent_id, group_name, icon, is_favorite, sort_order, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            parentId,
+            userId,
+            seed.name,
+            seed.type,
+            seed.isEssential,
+            seed.color,
+            seed.groupName,
+            seed.icon,
+            seed.isFavorite ?? 0,
+            sortIdx,
+            nowIso
+          )
+      );
+    }
+
+    if (seed.children && seed.children.length > 0) {
+      let childIdx = 0;
+      for (const child of seed.children) {
+        childIdx += 1;
+        const existingChild = findExisting(seed.type, child.name, child.legacyNames);
+        if (existingChild && !usedIds.has(existingChild.id)) {
+          usedIds.add(existingChild.id);
+          childStatements.push(
+            d1
+              .prepare(
+                `UPDATE categories
+                 SET name = ?, is_essential = ?, color = ?, is_default = 1,
+                     parent_id = ?, group_name = ?, icon = ?, is_favorite = ?, sort_order = ?
+                 WHERE id = ? AND user_id = ?`
+              )
+              .bind(
+                child.name,
+                seed.isEssential,
+                seed.color,
+                parentId,
+                seed.groupName,
+                child.icon,
+                child.isFavorite ?? 0,
+                childIdx,
+                existingChild.id,
+                userId
+              )
+          );
+        } else {
+          childStatements.push(
+            d1
+              .prepare(
+                `INSERT INTO categories (
+                   id, user_id, name, type, is_essential, color, is_default,
+                   parent_id, group_name, icon, is_favorite, sort_order, created_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
+              )
+              .bind(
+                crypto.randomUUID(),
+                userId,
+                child.name,
+                seed.type,
+                seed.isEssential,
+                seed.color,
+                parentId,
+                seed.groupName,
+                child.icon,
+                child.isFavorite ?? 0,
+                childIdx,
+                nowIso
+              )
+          );
+        }
+      }
+    }
+  }
+
+  // Ensure any remaining custom legacy categories have valid group_name
+  for (const r of rows) {
+    if (!usedIds.has(r.id)) {
+      const fallbackGroup = r.type === "income" ? "OTHER INCOME" : "OTHERS";
+      parentStatements.push(
+        d1
+          .prepare(
+            `UPDATE categories SET group_name = ?, sort_order = 999 WHERE id = ? AND user_id = ?`
+          )
+          .bind(fallbackGroup, r.id, userId)
+      );
+    }
+  }
+
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < parentStatements.length; i += CHUNK_SIZE) {
+    await d1.batch(parentStatements.slice(i, i + CHUNK_SIZE));
+  }
+  for (let i = 0; i < childStatements.length; i += CHUNK_SIZE) {
+    await d1.batch(childStatements.slice(i, i + CHUNK_SIZE));
+  }
+
+  return true;
+}
+
+export async function listCategories(d1: D1Database, userId: string): Promise<CategoryRecord[]> {
+  await ensureCategoryColumns(d1);
+
+  const query = `SELECT id, user_id, name, type, is_essential, color, is_default,
+                        parent_id, group_name, icon, is_favorite, sort_order
+                 FROM categories
+                 WHERE user_id = ?
+                 ORDER BY type ASC, sort_order ASC, name ASC`;
+
+  const firstPass = await d1.prepare(query).bind(userId).all<RawCategoryRow>();
+  const upgraded = await upgradeUserCategoriesIfNeeded(d1, userId, firstPass.results);
+  if (upgraded) {
+    const refreshed = await d1.prepare(query).bind(userId).all<RawCategoryRow>();
+    return refreshed.results.map(mapCategoryRow);
+  }
+  return firstPass.results.map(mapCategoryRow);
 }
 
 export async function createCategory(
@@ -182,24 +433,202 @@ export async function createCategory(
   userId: string,
   input: z.infer<typeof createCategorySchema>
 ): Promise<CategoryRecord> {
+  await ensureCategoryColumns(d1);
+
+  let parentId: string | null = input.parentId ?? null;
+  let type = input.type;
+  let groupName =
+    input.groupName?.trim().toUpperCase() ||
+    (input.type === "income" ? "OTHER INCOME" : "OTHERS");
+  let isEssential = input.isEssential;
+  let color = input.color;
+
+  if (parentId) {
+    const parent = await d1
+      .prepare(
+        `SELECT id, type, group_name, is_essential, color, parent_id
+         FROM categories WHERE id = ? AND user_id = ?`
+      )
+      .bind(parentId, userId)
+      .first<{
+        id: string;
+        type: string;
+        group_name: string;
+        is_essential: number;
+        color: string;
+        parent_id: string | null;
+      }>();
+    if (!parent) {
+      throw new AppError("Parent category not found.", 404);
+    }
+    if (parent.parent_id) {
+      throw new AppError("Subcategories can only be nested one level under a parent category.", 400);
+    }
+    type = parent.type as "income" | "expense";
+    groupName = parent.group_name;
+    isEssential = Boolean(parent.is_essential);
+    color = parent.color;
+  }
+
+  const maxSortRow = await d1
+    .prepare(
+      `SELECT COALESCE(MAX(sort_order), 0) AS max_sort
+       FROM categories
+       WHERE user_id = ? AND type = ? AND (parent_id IS ? OR parent_id = ?)`
+    )
+    .bind(userId, type, parentId, parentId)
+    .first<{ max_sort: number }>();
+
+  const sortOrder = Number(maxSortRow?.max_sort ?? 0) + 10;
   const id = crypto.randomUUID();
   const nowIso = new Date().toISOString();
+  const icon = input.icon?.trim() || (type === "income" ? "💰" : "🏷️");
+
   await d1
     .prepare(
-      `INSERT INTO categories (id, user_id, name, type, is_essential, color, is_default, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+      `INSERT INTO categories (
+         id, user_id, name, type, is_essential, color, is_default,
+         parent_id, group_name, icon, is_favorite, sort_order, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(id, userId, input.name, input.type, input.isEssential ? 1 : 0, input.color, nowIso)
+    .bind(
+      id,
+      userId,
+      input.name,
+      type,
+      isEssential ? 1 : 0,
+      color,
+      parentId,
+      groupName,
+      icon,
+      input.isFavorite ? 1 : 0,
+      sortOrder,
+      nowIso
+    )
     .run();
 
   return {
     id,
     userId,
     name: input.name,
-    type: input.type,
-    isEssential: input.isEssential,
-    color: input.color,
+    type,
+    isEssential,
+    color,
     isDefault: false,
+    parentId,
+    groupName,
+    icon,
+    isFavorite: input.isFavorite,
+    sortOrder,
+  };
+}
+
+export async function updateCategory(
+  d1: D1Database,
+  userId: string,
+  categoryId: string,
+  input: z.infer<typeof updateCategorySchema>
+): Promise<CategoryRecord> {
+  await ensureCategoryColumns(d1);
+
+  const existing = await d1
+    .prepare(
+      `SELECT id, user_id, name, type, is_essential, color, is_default,
+              parent_id, group_name, icon, is_favorite, sort_order
+       FROM categories WHERE id = ? AND user_id = ?`
+    )
+    .bind(categoryId, userId)
+    .first<RawCategoryRow>();
+
+  if (!existing) {
+    throw new AppError("Category not found.", 404);
+  }
+
+  const nextName = input.name ?? existing.name;
+  const nextEssential =
+    input.isEssential !== undefined ? (input.isEssential ? 1 : 0) : existing.is_essential;
+  const nextColor = input.color ?? existing.color;
+  const nextIcon = input.icon !== undefined ? input.icon.trim() : existing.icon;
+  const nextFavorite =
+    input.isFavorite !== undefined ? (input.isFavorite ? 1 : 0) : existing.is_favorite;
+  const nextSortOrder = input.sortOrder ?? existing.sort_order;
+
+  let nextParentId = existing.parent_id;
+  let nextGroupName = input.groupName
+    ? input.groupName.trim().toUpperCase()
+    : existing.group_name;
+
+  if (input.parentId !== undefined) {
+    if (input.parentId === null) {
+      nextParentId = null;
+    } else {
+      if (input.parentId === categoryId) {
+        throw new AppError("A category cannot be its own parent.", 400);
+      }
+      const parent = await d1
+        .prepare(
+          `SELECT id, type, group_name, parent_id
+           FROM categories WHERE id = ? AND user_id = ?`
+        )
+        .bind(input.parentId, userId)
+        .first<{ id: string; type: string; group_name: string; parent_id: string | null }>();
+      if (!parent || parent.type !== existing.type) {
+        throw new AppError("Invalid parent category.", 400);
+      }
+      if (parent.parent_id) {
+        throw new AppError("Subcategories can only be nested one level.", 400);
+      }
+      nextParentId = parent.id;
+      nextGroupName = parent.group_name;
+    }
+  }
+
+  const statements: D1PreparedStatement[] = [
+    d1
+      .prepare(
+        `UPDATE categories
+         SET name = ?, is_essential = ?, color = ?, parent_id = ?,
+             group_name = ?, icon = ?, is_favorite = ?, sort_order = ?
+         WHERE id = ? AND user_id = ?`
+      )
+      .bind(
+        nextName,
+        nextEssential,
+        nextColor,
+        nextParentId,
+        nextGroupName,
+        nextIcon,
+        nextFavorite,
+        nextSortOrder,
+        categoryId,
+        userId
+      ),
+  ];
+
+  // Keep children in sync if parent's group changes
+  if (nextParentId === null && nextGroupName !== existing.group_name) {
+    statements.push(
+      d1
+        .prepare(`UPDATE categories SET group_name = ? WHERE parent_id = ? AND user_id = ?`)
+        .bind(nextGroupName, categoryId, userId)
+    );
+  }
+
+  await d1.batch(statements);
+
+  return {
+    id: existing.id,
+    userId: existing.user_id,
+    name: nextName,
+    type: existing.type as "income" | "expense",
+    isEssential: Boolean(nextEssential),
+    color: nextColor,
+    isDefault: Boolean(existing.is_default),
+    parentId: nextParentId,
+    groupName: nextGroupName,
+    icon: nextIcon,
+    isFavorite: Boolean(nextFavorite),
+    sortOrder: nextSortOrder,
   };
 }
 
@@ -208,18 +637,23 @@ export async function deleteCategory(
   userId: string,
   categoryId: string
 ): Promise<void> {
+  await ensureCategoryColumns(d1);
   const existing = await d1
     .prepare("SELECT id FROM categories WHERE id = ? AND user_id = ?")
     .bind(categoryId, userId)
     .first<{ id: string }>();
 
   if (!existing) {
-    throw new AppError("Kategori tidak ditemukan.", 404);
+    throw new AppError("Category not found.", 404);
   }
-  await d1
-    .prepare("DELETE FROM categories WHERE id = ? AND user_id = ?")
-    .bind(categoryId, userId)
-    .run();
+  await d1.batch([
+    d1
+      .prepare("DELETE FROM categories WHERE parent_id = ? AND user_id = ?")
+      .bind(categoryId, userId),
+    d1
+      .prepare("DELETE FROM categories WHERE id = ? AND user_id = ?")
+      .bind(categoryId, userId),
+  ]);
 }
 
 export async function listTransactions(
@@ -267,6 +701,8 @@ export async function listTransactions(
   const limit = Math.min(500, Math.max(1, filters.limit ?? 200));
   params.push(limit);
 
+  await ensureCategoryColumns(d1);
+
   const { results } = await d1
     .prepare(
       `SELECT
@@ -276,7 +712,8 @@ export async function listTransactions(
          da.name AS destination_account_name,
          da.bank_name AS destination_bank_name,
          c.name AS category_name,
-         c.color AS category_color
+         c.color AS category_color,
+         c.icon AS category_icon
        FROM transactions t
        INNER JOIN accounts a ON a.id = t.account_id
        LEFT JOIN accounts da ON da.id = t.destination_account_id

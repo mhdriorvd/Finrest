@@ -378,7 +378,7 @@ export async function executePaydayChecklistItem(
   } else {
     const debtCat = await d1
       .prepare(
-        "SELECT id FROM categories WHERE user_id = ? AND type = 'expense' AND name = 'Cicilan Hutang' LIMIT 1"
+        "SELECT id FROM categories WHERE user_id = ? AND type = 'expense' AND name IN ('Loans', 'Cicilan Hutang') LIMIT 1"
       )
       .bind(userId)
       .first<{ id: string }>();

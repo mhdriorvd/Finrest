@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
+import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 
 export const upsertBudgetSchema = z.object({
   categoryId: z.string().min(1, "Pilih kategori pengeluaran."),
@@ -12,6 +13,7 @@ export interface BudgetItem {
   categoryId: string;
   categoryName: string;
   categoryColor: string;
+  categoryIcon?: string;
   isEssential: boolean;
   month: string;
   limitAmount: number;
@@ -39,6 +41,7 @@ export async function listBudgetsForMonth(
   overbudgetCount: number;
   items: BudgetItem[];
 }> {
+  await ensureCategoryColumns(d1);
   const startDate = `${month}-01`;
   const endDate = `${month}-31`;
 
@@ -49,21 +52,24 @@ export async function listBudgetsForMonth(
          b.category_id,
          c.name AS category_name,
          c.color AS category_color,
+         c.icon AS category_icon,
          c.is_essential,
          b.month,
          b.limit_amount,
-         COALESCE(SUM(t.amount + t.admin_fee), 0) AS spent_amount
+         COALESCE((
+           SELECT SUM(t.amount + t.admin_fee)
+           FROM transactions t
+           LEFT JOIN categories tc ON tc.id = t.category_id AND tc.user_id = b.user_id
+           WHERE t.user_id = b.user_id
+             AND t.type = 'expense'
+             AND t.date >= ?
+             AND t.date <= ?
+             AND (t.category_id = b.category_id OR tc.parent_id = b.category_id)
+         ), 0) AS spent_amount
        FROM budgets b
        INNER JOIN categories c ON c.id = b.category_id AND c.user_id = b.user_id
-       LEFT JOIN transactions t
-         ON t.user_id = b.user_id
-        AND t.category_id = b.category_id
-        AND t.type = 'expense'
-        AND t.date >= ?
-        AND t.date <= ?
        WHERE b.user_id = ? AND b.month = ?
-       GROUP BY b.id, b.category_id, c.name, c.color, c.is_essential, b.month, b.limit_amount
-       ORDER BY (CAST(COALESCE(SUM(t.amount + t.admin_fee), 0) AS REAL) / b.limit_amount) DESC, c.name ASC`
+       ORDER BY (CAST(spent_amount AS REAL) / b.limit_amount) DESC, c.name ASC`
     )
     .bind(startDate, endDate, userId, month)
     .all<{
@@ -71,6 +77,7 @@ export async function listBudgetsForMonth(
       category_id: string;
       category_name: string;
       category_color: string;
+      category_icon?: string;
       is_essential: number;
       month: string;
       limit_amount: number;
@@ -100,6 +107,7 @@ export async function listBudgetsForMonth(
       categoryId: row.category_id,
       categoryName: row.category_name,
       categoryColor: row.category_color,
+      categoryIcon: row.category_icon || undefined,
       isEssential: Boolean(row.is_essential),
       month: row.month,
       limitAmount,
