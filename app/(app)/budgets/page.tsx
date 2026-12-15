@@ -13,8 +13,8 @@ import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import {
   AnimatedIDR,
+  GsapBlurStagger,
   GsapProgressBar,
-  GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
 import { EditIcon, PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
@@ -179,8 +179,8 @@ export default function BudgetsPage() {
       {/* Compact Neo-Bank Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Monthly Budgets</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Monthly Budgets</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Category spending caps with alerts at 80% and 100%.
           </p>
         </div>
@@ -195,14 +195,14 @@ export default function BudgetsPage() {
           <button
             type="button"
             onClick={handleCopyPrev}
-            className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+            className="btn-secondary min-h-[40px] px-3.5 text-sm"
           >
             Copy Last Month
           </button>
           <button
             type="button"
             onClick={() => openAdd()}
-            className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+            className="btn-primary min-h-[40px] px-4 text-sm"
           >
             <PlusIcon size={16} />
             <span>Set Limit</span>
@@ -213,7 +213,7 @@ export default function BudgetsPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-[14px] p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -225,12 +225,12 @@ export default function BudgetsPage() {
         <section className="bento-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                 Spent in {formatMonthLabelID(month)}
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
                 <p
-                  className="text-2xl sm:text-[2rem] font-extrabold tracking-[-0.03em] leading-tight"
+                  className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2]"
                   style={{
                     color:
                       totalRemaining < 0 ? "var(--status-danger)" : "var(--text-primary)",
@@ -238,7 +238,7 @@ export default function BudgetsPage() {
                 >
                   <AnimatedIDR value={data.totalSpent} privacyMode={privacyMode} />
                 </p>
-                <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   / {formatIDR(data.totalLimit, privacyMode)}
                 </span>
               </div>
@@ -246,7 +246,7 @@ export default function BudgetsPage() {
               {/* Smart Daily Allowance or Remaining Summary */}
               {data.totalLimit > 0 && (
                 <p
-                  className="mt-1.5 text-xs font-medium tabular-nums-idr"
+                  className="mt-1.5 text-sm font-normal leading-[1.5] tabular-nums-idr"
                   style={{
                     color:
                       totalRemaining < 0 ? "var(--status-danger)" : "var(--text-secondary)",
@@ -257,7 +257,7 @@ export default function BudgetsPage() {
                   ) : dailyAllowance !== null && remainingDays !== null ? (
                     <>
                       Safe to spend:{" "}
-                      <strong style={{ color: "var(--brand-accent)" }}>
+                      <strong className="font-bold" style={{ color: "var(--brand-accent)" }}>
                         {formatIDR(dailyAllowance, privacyMode)} / day
                       </strong>{" "}
                       ({remainingDays} {remainingDays === 1 ? "day" : "days"} left)
@@ -265,7 +265,7 @@ export default function BudgetsPage() {
                   ) : (
                     <>
                       Remaining:{" "}
-                      <strong style={{ color: "var(--text-primary)" }}>
+                      <strong className="font-bold" style={{ color: "var(--text-primary)" }}>
                         {formatIDR(totalRemaining, privacyMode)}
                       </strong>
                     </>
@@ -324,11 +324,11 @@ export default function BudgetsPage() {
               </div>
 
               {segmentedBar.length > 0 && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] tabular-nums-idr">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-[1.5] tabular-nums-idr">
                   {segmentedBar.map((seg) => (
                     <span
                       key={seg.id}
-                      className="inline-flex items-center gap-1.5 font-medium"
+                      className="inline-flex items-center gap-1.5 font-normal"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <span
@@ -336,8 +336,8 @@ export default function BudgetsPage() {
                         style={{ backgroundColor: seg.color }}
                         aria-hidden="true"
                       />
-                      <span className="truncate max-w-[130px]">{seg.name}</span>
-                      <strong style={{ color: "var(--text-primary)" }}>
+                      <span className="truncate max-w-[140px]">{seg.name}</span>
+                      <strong className="font-bold" style={{ color: "var(--text-primary)" }}>
                         {formatIDR(seg.amount, privacyMode)}
                       </strong>
                     </span>
@@ -363,8 +363,11 @@ export default function BudgetsPage() {
 
       {/* Crisp Neo-Bank Category Budget Grid */}
       {!loading && data && data.items.length > 0 && (
-        <GsapRevealSection>
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section aria-label="Category budgets">
+          <GsapBlurStagger
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            refreshKey={`${month}-${data.items.length}`}
+          >
             {data.items.map((item) => {
               const tone =
                 item.status === "overbudget"
@@ -398,10 +401,10 @@ export default function BudgetsPage() {
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      <CategoryAvatar name={item.categoryName} size="sm" />
+                      <CategoryAvatar name={item.categoryName} icon={item.categoryIcon} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-[15px] font-bold truncate">{itemLabel}</h2>
-                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                        <h2 className="text-base font-bold leading-[1.2] truncate">{itemLabel}</h2>
+                        <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                           {item.isEssential ? "Essential" : "Discretionary"}
                         </p>
                       </div>
@@ -411,10 +414,10 @@ export default function BudgetsPage() {
 
                   <div className="space-y-2">
                     <div className="flex items-baseline justify-between gap-2 tabular-nums-idr">
-                      <span className="text-base font-extrabold">
+                      <span className="text-base font-bold leading-[1.2]">
                         {formatIDR(item.spentAmount, privacyMode)}
                       </span>
-                      <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      <span className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         of {formatIDR(item.limitAmount, privacyMode)}
                       </span>
                     </div>
@@ -430,7 +433,7 @@ export default function BudgetsPage() {
                     style={{ borderTop: "1px solid var(--border-subtle)" }}
                   >
                     <span
-                      className="text-xs font-medium tabular-nums-idr"
+                      className="text-sm font-normal leading-[1.5] tabular-nums-idr"
                       style={{
                         color:
                           item.remainingAmount < 0
@@ -471,8 +474,8 @@ export default function BudgetsPage() {
                 </article>
               );
             })}
-          </section>
-        </GsapRevealSection>
+          </GsapBlurStagger>
+        </section>
       )}
 
       <Modal

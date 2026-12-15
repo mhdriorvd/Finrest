@@ -14,6 +14,7 @@ import type { SavingsGoalRecord } from "@/src/modules/savings/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import {
   AnimatedIDR,
+  GsapBlurStagger,
   GsapProgressBar,
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
@@ -215,15 +216,15 @@ export default function SavingsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Each goal links 1-to-1 to its own bank account so savings stay separate.
           </p>
         </div>
         <button
           type="button"
           onClick={() => openCreateGoal()}
-          className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+          className="btn-primary min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Create Goal</span>
@@ -234,14 +235,14 @@ export default function SavingsPage() {
       <section className="bento-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Total Saved
             </p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
-              <p className="text-2xl sm:text-[2rem] font-extrabold tracking-[-0.03em] leading-tight">
+              <p className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2]">
                 <AnimatedIDR value={totalSaved} privacyMode={privacyMode} />
               </p>
-              <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                 / {formatIDR(totalTarget, privacyMode)}
               </span>
             </div>
@@ -250,7 +251,7 @@ export default function SavingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone="success">{overallSavedPct}% reached</StatusChip>
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
+              className="inline-flex items-center rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--bg-subtle)",
                 color: "var(--text-secondary)",
@@ -294,7 +295,7 @@ export default function SavingsPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.value)}
-              className="relative min-h-[36px] rounded-full px-4 text-xs font-bold"
+              className="relative min-h-[38px] rounded-full px-4 text-sm font-bold leading-[1.5]"
               style={{
                 color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
               }}
@@ -325,7 +326,11 @@ export default function SavingsPage() {
               onAction={() => openCreateGoal()}
             />
           ) : (
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <section aria-label="Savings goals">
+              <GsapBlurStagger
+                className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                refreshKey={data.goals.length}
+              >
               {data.goals.map((goal) => (
                 <article
                   key={goal.id}
@@ -335,8 +340,8 @@ export default function SavingsPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <BankLogoMark bankName={goal.bankName} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-[15px] font-bold truncate">{goal.name}</h2>
-                        <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
+                        <h2 className="text-base font-bold leading-[1.2] truncate">{goal.name}</h2>
+                        <p className="text-sm font-normal leading-[1.5] mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
                           {goal.accountName} ({goal.bankName})
                         </p>
                       </div>
@@ -358,10 +363,10 @@ export default function SavingsPage() {
 
                   <div className="space-y-2">
                     <div className="flex items-baseline justify-between gap-2 tabular-nums-idr">
-                      <span className="text-lg font-extrabold">
+                      <span className="text-xl font-bold leading-[1.2]">
                         {formatIDR(goal.currentAmount, privacyMode)}
                       </span>
-                      <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      <span className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         of {formatIDR(goal.targetAmount, privacyMode)} ({goal.progress.progressPercent}%)
                       </span>
                     </div>
@@ -372,7 +377,7 @@ export default function SavingsPage() {
                     className="rounded-[12px] px-3.5 py-2.5"
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
-                    <p className="text-[11px] mb-1 font-semibold" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm mb-1 font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Dedicated 1-to-1 Account
                     </p>
                     <CopyAccountNumber
@@ -385,7 +390,7 @@ export default function SavingsPage() {
                     className="pt-3 flex flex-wrap items-center justify-between gap-2"
                     style={{ borderTop: "1px solid var(--border-subtle)" }}
                   >
-                    <div className="text-xs tabular-nums-idr space-y-0.5" style={{ color: "var(--text-secondary)" }}>
+                    <div className="text-sm font-normal leading-[1.5] tabular-nums-idr space-y-0.5" style={{ color: "var(--text-secondary)" }}>
                       <p>Remaining: {formatIDR(goal.progress.remainingAmount, privacyMode)}</p>
                       {goal.progress.requiredMonthlyContribution !== null && (
                         <p>
@@ -398,13 +403,14 @@ export default function SavingsPage() {
                       type="button"
                       onClick={() => openContribute(goal)}
                       disabled={data.accounts.length < 2}
-                      className="btn-primary min-h-[38px] px-4 text-xs"
+                      className="btn-primary min-h-[38px] px-4 text-sm"
                     >
                       Transfer to Goal
                     </button>
                   </div>
                 </article>
               ))}
+              </GsapBlurStagger>
             </section>
           )}
         </>
@@ -414,8 +420,8 @@ export default function SavingsPage() {
         <GsapRevealSection className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <section className="bento-card p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="text-[15px] font-bold tracking-tight">Emergency Fund Calculator</h2>
-              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+              <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Emergency Fund Calculator</h2>
+              <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
                 Profile: {EMERGENCY_FUND_PROFILES[data.emergency.dependentStatus].label}.
                 {data.emergency.historyMonthsCount > 0
                   ? ` Average essential spending (${data.emergency.historyMonthsCount} mo): ${formatIDR(data.emergency.estimatedFromHistory, privacyMode)}.`
@@ -489,8 +495,8 @@ export default function SavingsPage() {
 
           <section className="bento-card p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="text-[15px] font-bold tracking-tight">50 / 30 / 20 Paycheck Simulator</h2>
-              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+              <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">50 / 30 / 20 Paycheck Simulator</h2>
+              <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
                 Split a monthly paycheck across essentials (50%), wants (30%), and savings or debt (20%).
               </p>
             </div>
@@ -513,25 +519,25 @@ export default function SavingsPage() {
               <span className="h-full w-[20%] rounded-r-full" style={{ backgroundColor: "var(--chart-3)" }} />
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums-idr">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center tabular-nums-idr">
               <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                <p className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   50% Needs
                 </p>
-                <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.needs, privacyMode)}</p>
+                <p className="mt-1 text-base font-bold leading-[1.2]">{formatIDR(rule503020.needs, privacyMode)}</p>
               </div>
               <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                <p className="text-[11px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   30% Wants
                 </p>
-                <p className="mt-1 text-sm font-extrabold">{formatIDR(rule503020.wants, privacyMode)}</p>
+                <p className="mt-1 text-base font-bold leading-[1.2]">{formatIDR(rule503020.wants, privacyMode)}</p>
               </div>
               <div
                 className="rounded-[12px] p-3"
                 style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
               >
-                <p className="text-[11px] font-semibold">20% Savings</p>
-                <p className="mt-1 text-sm font-extrabold">
+                <p className="text-sm font-bold leading-[1.5]">20% Savings</p>
+                <p className="mt-1 text-base font-bold leading-[1.2]">
                   {formatIDR(rule503020.savingsAndDebt, privacyMode)}
                 </p>
               </div>
@@ -729,7 +735,7 @@ export default function SavingsPage() {
                             key={b}
                             type="button"
                             onClick={() => setNewAccBank(b)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold leading-[1.5] transition-colors"
                             style={{
                               backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
                               color: active ? "var(--brand-text-on-tint)" : "var(--text-primary)",
@@ -827,7 +833,7 @@ export default function SavingsPage() {
             if (!contribGoal) return null;
             return (
               <div
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-sm leading-[1.5]"
                 style={{
                   backgroundColor: "var(--bg-subtle)",
                   border: "1px solid var(--border-subtle)",

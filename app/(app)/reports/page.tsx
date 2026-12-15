@@ -249,8 +249,8 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Exports &amp; Backup</h1>
-        <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Exports &amp; Backup</h1>
+        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON.
         </p>
       </div>
@@ -258,7 +258,7 @@ export default function ReportsPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-[14px] p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -269,7 +269,7 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="neo-list-group flex flex-col justify-between">
           <div className="p-5 space-y-4">
-            <h2 className="text-[15px] font-bold tracking-tight">Monthly PDF &amp; Spreadsheets</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Monthly PDF &amp; Spreadsheets</h2>
             <div>
               <label htmlFor="rep-month" className="field-label">
                 Report month
@@ -289,8 +289,8 @@ export default function ReportsPage() {
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <label htmlFor="rep-mask-switch" className="cursor-pointer">
-              <p className="text-sm font-semibold">Mask account numbers in PDF</p>
-              <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-sm font-bold leading-[1.5]">Mask account numbers in PDF</p>
+              <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                 Show numbers as •••• 1234 for document privacy
               </p>
             </label>
@@ -310,14 +310,14 @@ export default function ReportsPage() {
               borderTop: "1px solid var(--border-subtle)",
             }}
           >
-            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]">
+            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[40px] px-4 text-sm">
               Download PDF
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("xlsx")}
-              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+              className="btn-secondary min-h-[40px] px-3.5 text-sm"
             >
               Excel (.xlsx)
             </button>
@@ -325,7 +325,7 @@ export default function ReportsPage() {
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("csv")}
-              className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]"
+              className="btn-secondary min-h-[40px] px-3.5 text-sm"
             >
               CSV
             </button>
@@ -334,8 +334,8 @@ export default function ReportsPage() {
 
         <section className="neo-list-group flex flex-col justify-between">
           <div className="p-5 space-y-2.5">
-            <h2 className="text-[15px] font-bold tracking-tight">JSON Backup &amp; Restore</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">JSON Backup &amp; Restore</h2>
+            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Exports all accounts, transactions, budgets, debts, and savings goals into one portable JSON snapshot. Password hashes and session tokens are never included.
             </p>
           </div>
@@ -346,10 +346,10 @@ export default function ReportsPage() {
               borderTop: "1px solid var(--border-subtle)",
             }}
           >
-            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]">
+            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[40px] px-4 text-sm">
               Download JSON Backup
             </button>
-            <label className="btn-secondary min-h-[40px] px-3.5 text-xs sm:text-[13px]">
+            <label className="btn-secondary min-h-[40px] px-3.5 text-sm">
               <span>Restore from JSON</span>
               <input
                 type="file"
@@ -365,8 +365,8 @@ export default function ReportsPage() {
       <GsapRevealSection>
         <section className="bento-card p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="text-[15px] font-bold tracking-tight">Import Transactions (CSV / Excel)</h2>
-            <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Import Transactions (CSV / Excel)</h2>
+            <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
               Upload a bank statement, map columns, and import with automatic duplicate checks.
             </p>
           </div>
@@ -381,7 +381,7 @@ export default function ReportsPage() {
                 type="file"
                 accept=".csv,.xlsx"
                 onChange={handleFileSelect}
-                className="control-input text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--brand-text-on-tint)]"
+                className="control-input text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-sm file:font-bold file:text-[var(--brand-text-on-tint)]"
               />
             </div>
             <div>
@@ -436,8 +436,8 @@ export default function ReportsPage() {
                 }}
               >
                 <label htmlFor="imp-dup-switch" className="cursor-pointer">
-                  <p className="text-[13.5px] font-semibold">Skip duplicate rows automatically</p>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-sm font-bold leading-[1.5]">Skip duplicate rows automatically</p>
+                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                     Avoid double entries when date, amount, account, and note match
                   </p>
                 </label>
@@ -451,22 +451,22 @@ export default function ReportsPage() {
               </div>
 
               <div className="overflow-x-auto border rounded-[14px]" style={{ borderColor: "var(--border-subtle)" }}>
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-sm leading-[1.5]">
                   <thead>
                     <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
-                      <th className="p-2.5">Date</th>
-                      <th className="p-2.5">Type</th>
-                      <th className="p-2.5">Amount</th>
-                      <th className="p-2.5">Note</th>
+                      <th className="p-2.5 font-bold">Date</th>
+                      <th className="p-2.5 font-bold">Type</th>
+                      <th className="p-2.5 font-bold">Amount</th>
+                      <th className="p-2.5 font-bold">Note</th>
                     </tr>
                   </thead>
                   <tbody className="soft-divide">
                     {rawRows.slice(0, 5).map((r, i) => (
                       <tr key={i}>
-                        <td className="p-2.5">{r[Number(colDate)]}</td>
-                        <td className="p-2.5">{r[Number(colType)]}</td>
-                        <td className="p-2.5">{r[Number(colAmount)]}</td>
-                        <td className="p-2.5">{r[Number(colNote)]}</td>
+                        <td className="p-2.5 font-normal">{r[Number(colDate)]}</td>
+                        <td className="p-2.5 font-normal">{r[Number(colType)]}</td>
+                        <td className="p-2.5 font-normal">{r[Number(colAmount)]}</td>
+                        <td className="p-2.5 font-normal">{r[Number(colNote)]}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -493,7 +493,7 @@ export default function ReportsPage() {
         onClose={() => setRestoreCandidate(null)}
       >
         {restoreCandidate && (
-          <div className="space-y-4 text-sm">
+          <div className="space-y-4 text-sm font-normal leading-[1.5]">
             <div className="rounded-xl p-3.5 space-y-1" style={{ backgroundColor: "var(--bg-subtle)" }}>
               <p>Backup date: {restoreCandidate.exported_at.slice(0, 10)}</p>
               <p>Accounts: {restoreCandidate.accounts.length}</p>

@@ -192,8 +192,8 @@ export default function PlannerPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Payday Split</h1>
-        <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Payday Split</h1>
+        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           Allocate your paycheck across essentials, debt payoff, and dedicated 1-to-1 savings accounts.
         </p>
       </div>
@@ -201,7 +201,7 @@ export default function PlannerPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-[14px] p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -217,10 +217,10 @@ export default function PlannerPage() {
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] font-bold tracking-tight">Smart Split Simulator</h2>
-                  <p className="text-xs mt-0.5 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                  <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Smart Split Simulator</h2>
+                  <p className="text-sm font-normal leading-[1.5] mt-0.5 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                     Paycheck {formatIDR(numericIncome, privacyMode)} · Distributable surplus{" "}
-                    <strong style={{ color: "var(--brand-accent)" }}>
+                    <strong className="font-bold" style={{ color: "var(--brand-accent)" }}>
                       {formatIDR(preview ? preview.surplusAmount : liveSurplus, privacyMode)}
                     </strong>
                   </p>
@@ -261,7 +261,7 @@ export default function PlannerPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-6)" }} aria-hidden="true" />
                   Essentials {essShare}%
@@ -359,7 +359,7 @@ export default function PlannerPage() {
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
-                    <label htmlFor="pl-override-switch" className="cursor-pointer text-xs font-semibold">
+                    <label htmlFor="pl-override-switch" className="cursor-pointer text-sm font-bold leading-[1.5]">
                       Custom ratios
                     </label>
                     <FintechSwitch
@@ -393,7 +393,7 @@ export default function PlannerPage() {
                   style={{ backgroundColor: "var(--bg-subtle)" }}
                 >
                   <div>
-                    <label htmlFor="ov-ef" className="field-label text-xs">
+                    <label htmlFor="ov-ef" className="field-label">
                       Emergency fund (%)
                     </label>
                     <input
@@ -407,7 +407,7 @@ export default function PlannerPage() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="ov-debt" className="field-label text-xs">
+                    <label htmlFor="ov-debt" className="field-label">
                       Extra debt payment (%)
                     </label>
                     <input
@@ -421,7 +421,7 @@ export default function PlannerPage() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="ov-goals" className="field-label text-xs">
+                    <label htmlFor="ov-goals" className="field-label">
                       Savings goals (%)
                     </label>
                     <input
@@ -435,7 +435,7 @@ export default function PlannerPage() {
                     />
                   </div>
                   <p
-                    className="sm:col-span-3 text-xs font-semibold"
+                    className="sm:col-span-3 text-sm font-bold leading-[1.5]"
                     style={{
                       color: overrideSum > 100 ? "var(--status-danger)" : "var(--text-secondary)",
                     }}
@@ -452,40 +452,40 @@ export default function PlannerPage() {
                   className="rounded-[14px] p-4"
                   style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
                 >
-                  <p className="text-sm font-bold">{preview.phaseTitle}</p>
-                  <p className="text-xs mt-1">{preview.phaseReason}</p>
+                  <p className="text-base font-bold leading-[1.2]">{preview.phaseTitle}</p>
+                  <p className="text-sm font-normal leading-[1.5] mt-1">{preview.phaseReason}</p>
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums-idr">
                   <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Available Surplus
                     </p>
-                    <p className="mt-1 text-base sm:text-lg font-extrabold">
+                    <p className="mt-1 text-base sm:text-xl font-bold leading-[1.2]">
                       {formatIDR(preview.surplusAmount, privacyMode)}
                     </p>
                   </div>
                   <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Emergency ({preview.ratios.emergencyPercent}%)
                     </p>
-                    <p className="mt-1 text-base sm:text-lg font-bold">
+                    <p className="mt-1 text-base sm:text-xl font-bold leading-[1.2]">
                       {formatIDR(preview.amounts.emergencyAmount, privacyMode)}
                     </p>
                   </div>
                   <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Extra Debt ({preview.ratios.extraDebtPercent}%)
                     </p>
-                    <p className="mt-1 text-base sm:text-lg font-bold">
+                    <p className="mt-1 text-base sm:text-xl font-bold leading-[1.2]">
                       {formatIDR(preview.amounts.extraDebtAmount, privacyMode)}
                     </p>
                   </div>
                   <div className="rounded-[14px] p-3.5" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                    <p className="text-[11.5px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Goals ({preview.ratios.goalsPercent}%)
                     </p>
-                    <p className="mt-1 text-base sm:text-lg font-bold">
+                    <p className="mt-1 text-base sm:text-xl font-bold leading-[1.2]">
                       {formatIDR(preview.amounts.goalsAmount, privacyMode)}
                     </p>
                   </div>
@@ -493,7 +493,7 @@ export default function PlannerPage() {
 
                 {preview.checklistItems.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Transfer preview ({preview.checklistItems.length}{" "}
                       {preview.checklistItems.length === 1 ? "item" : "items"})
                     </p>
@@ -506,13 +506,13 @@ export default function PlannerPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             {it.bankName && <BankLogoMark bankName={it.bankName} size="sm" />}
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold truncate">{it.title}</p>
-                              <p className="text-xs font-mono-account truncate" style={{ color: "var(--text-secondary)" }}>
+                              <p className="text-base font-bold leading-[1.2] truncate">{it.title}</p>
+                              <p className="text-sm font-normal leading-[1.5] font-mono-account truncate" style={{ color: "var(--text-secondary)" }}>
                                 {it.bankName} {it.accountNumber ? `· ${it.accountNumber}` : ""}
                               </p>
                             </div>
                           </div>
-                          <span className="text-sm font-extrabold tabular-nums-idr">
+                          <span className="text-base font-bold leading-[1.2] tabular-nums-idr">
                             {formatIDR(it.amount, privacyMode)}
                           </span>
                         </li>
@@ -525,7 +525,7 @@ export default function PlannerPage() {
           </section>
 
           <GsapRevealSection className="space-y-4">
-            <h2 className="text-[15px] font-bold tracking-tight">Active Payday Checklists</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Active Payday Checklists</h2>
             {checklists.length === 0 ? (
               <EmptyState
                 title="No Payday Checklist yet"
@@ -540,11 +540,11 @@ export default function PlannerPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-bold">
+                          <h3 className="text-base font-bold leading-[1.2]">
                             {formatMonthLabelID(cl.month)} Payday Split
                           </h3>
                           <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
                             style={{ backgroundColor: "var(--bg-subtle)" }}
                           >
                             <AccountInlineBadge
@@ -553,7 +553,7 @@ export default function PlannerPage() {
                             />
                           </span>
                         </div>
-                        <p className="text-xs mt-1 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                        <p className="text-sm font-normal leading-[1.5] mt-1 tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                           Income {formatIDR(cl.incomeAmount, privacyMode)} · Surplus{" "}
                           {formatIDR(cl.surplusAmount, privacyMode)} · Phase {cl.phase}
                         </p>
@@ -615,7 +615,7 @@ export default function PlannerPage() {
                             </div>
 
                             <div className="flex items-center justify-between sm:justify-end gap-3">
-                              <span className="text-base font-extrabold tabular-nums-idr">
+                              <span className="text-base font-bold leading-[1.2] tabular-nums-idr">
                                 {formatIDR(item.amount, privacyMode)}
                               </span>
                               {done ? (
@@ -623,7 +623,7 @@ export default function PlannerPage() {
                                   initial={{ opacity: 0, scale: 0.9 }}
                                   animate={{ opacity: 1, scale: 1 }}
                                   transition={{ duration: 0.2 }}
-                                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold"
+                                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold leading-[1.5]"
                                   style={{
                                     backgroundColor: "var(--status-success-bg)",
                                     color: "var(--status-success)",

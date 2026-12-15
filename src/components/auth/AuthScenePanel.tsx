@@ -109,14 +109,14 @@ export function AuthScenePanel({
           {/* Crisp Editorial Greeting in Open Sky */}
           <div>
             <h1
-              className="text-[1.65rem] font-extrabold tracking-[-0.025em] leading-tight transition-colors duration-300"
+              className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
               style={{ color: isDark ? "#FFFFFF" : "#041B36" }}
             >
               {title}
             </h1>
             <p
-              className="mt-0.5 text-xs font-medium tabular-nums-idr transition-colors duration-300"
-              style={{ color: isDark ? "rgba(226, 240, 252, 0.82)" : "#2E4B68" }}
+              className="mt-1 text-sm font-normal leading-[1.5] tabular-nums-idr transition-colors duration-300"
+              style={{ color: isDark ? "#D6EAFA" : "#1F3B57" }}
             >
               {dateTimeLabel}
             </p>
@@ -195,14 +195,14 @@ export function AuthScenePanel({
         {/* Open-Sky Greeting + Live Date */}
         <div className="max-w-md">
           <h2
-            className="text-[2.15rem] xl:text-[2.45rem] font-extrabold tracking-[-0.03em] leading-[1.12] transition-colors duration-300"
+            className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
             style={{ color: isDark ? "#FFFFFF" : "#041B36" }}
           >
             {title}
           </h2>
           <p
-            className="mt-1.5 text-sm font-medium tabular-nums-idr transition-colors duration-300"
-            style={{ color: isDark ? "rgba(226, 240, 252, 0.82)" : "#2E4B68" }}
+            className="mt-1.5 text-sm font-normal leading-[1.5] tabular-nums-idr transition-colors duration-300"
+            style={{ color: isDark ? "#D6EAFA" : "#1F3B57" }}
           >
             {dateTimeLabel}
           </p>
@@ -223,8 +223,8 @@ export function AuthScenePanel({
               : "0 14px 32px -14px rgba(4, 27, 54, 0.18)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1.5" style={{ color: isDark ? "#90E0EF" : "#006BA6" }}>
+          <div className="flex items-center justify-between gap-2 text-sm font-bold leading-[1.5]">
+            <span className="inline-flex items-center gap-1.5" style={{ color: isDark ? "#90E0EF" : "#005A8D" }}>
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: isDark ? "#90E0EF" : "#0077B6" }}
@@ -232,10 +232,12 @@ export function AuthScenePanel({
               />
               {mode === "login" ? "Multi-bank overview" : "Ready in minutes"}
             </span>
-            <span style={{ color: isDark ? "#90B4CE" : "#4A6582" }}>1-to-1 accounts</span>
+            <span className="font-normal" style={{ color: isDark ? "#A8C6E0" : "#3E546C" }}>
+              1-to-1 accounts
+            </span>
           </div>
           <p
-            className="mt-1 text-sm font-bold"
+            className="mt-1 text-base font-bold leading-[1.2]"
             style={{ color: isDark ? "#F0F8FF" : "#041B36" }}
           >
             {mode === "login"
@@ -247,7 +249,7 @@ export function AuthScenePanel({
 
       {/* Bottom Valley Card (echoing reference dark midnight bottom cards) */}
       <div className="relative z-10 mt-auto pt-8 space-y-3">
-        <p className="text-sm font-bold text-white/95 tracking-tight">
+        <p className="text-base font-bold leading-[1.2] text-white/95 tracking-tight">
           {mode === "login" ? "Everything organized by account" : "Built for calm daily finances"}
         </p>
 
@@ -259,7 +261,7 @@ export function AuthScenePanel({
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <span
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-xs font-extrabold text-white"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-sm font-bold leading-[1.2] text-white"
               style={{
                 background: "linear-gradient(135deg, #023E8A 0%, #0077B6 55%, #0096C7 100%)",
               }}
@@ -268,8 +270,8 @@ export function AuthScenePanel({
               1:1
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">Finrest Payday Split</p>
-              <p className="text-xs text-white/75 truncate">
+              <p className="text-base font-bold leading-[1.2] text-white truncate">Finrest Payday Split</p>
+              <p className="text-sm font-normal leading-[1.5] text-white/85 truncate">
                 Separate spending, debt installments, and emergency reserves
               </p>
             </div>

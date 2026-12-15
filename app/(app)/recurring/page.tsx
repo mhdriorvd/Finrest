@@ -150,8 +150,8 @@ export default function RecurringPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Recurring Bills</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Recurring Bills</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Track upcoming bills and fixed monthly schedules due in the next 7 days.
           </p>
         </div>
@@ -159,7 +159,7 @@ export default function RecurringPage() {
           type="button"
           onClick={openCreate}
           disabled={accounts.length === 0}
-          className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+          className="btn-primary min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Schedule</span>
@@ -169,7 +169,7 @@ export default function RecurringPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-[14px] p-3.5 text-sm font-medium"
+          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
           style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
         >
           {notice}
@@ -182,9 +182,9 @@ export default function RecurringPage() {
       {!loading && (
         <>
           <section className="space-y-3">
-            <h2 className="text-[15px] font-bold tracking-tight">Due in the Next 7 Days</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Due in the Next 7 Days</h2>
             {reminders.length === 0 ? (
-              <div className="bento-card p-5 text-sm" style={{ color: "var(--text-secondary)" }}>
+              <div className="bento-card p-5 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                 All clear. No bills or debt payments are due within the next 7 days.
               </div>
             ) : (
@@ -206,9 +206,9 @@ export default function RecurringPage() {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <h3 className="font-bold text-sm truncate">{rem.title}</h3>
+                            <h3 className="font-bold text-base leading-[1.2] truncate">{rem.title}</h3>
                             <div
-                              className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs"
+                              className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               {rem.paymentBankName && (
@@ -229,21 +229,21 @@ export default function RecurringPage() {
 
                       <div className="flex items-center justify-between gap-3">
                         <p
-                          className="text-xl font-extrabold tabular-nums-idr"
-                          style={{ color: "var(--status-danger)" }}
+                          className="text-xl font-bold leading-[1.2] tabular-nums-idr"
+                          style={{ color: "var(--money-expense)" }}
                         >
-                          -{formatIDR(rem.amount, privacyMode)}
+                          {formatIDR(rem.amount, privacyMode)}
                         </p>
                         {rem.source === "recurring" ? (
                           <button
                             type="button"
                             onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
-                            className="btn-primary min-h-[38px] px-4 text-xs"
+                            className="btn-primary min-h-[38px] px-4 text-sm"
                           >
                             Record Now
                           </button>
                         ) : (
-                          <Link href="/debts" className="btn-primary min-h-[38px] px-4 text-xs">
+                          <Link href="/debts" className="btn-primary min-h-[38px] px-4 text-sm">
                             Pay on Debts
                           </Link>
                         )}
@@ -268,7 +268,7 @@ export default function RecurringPage() {
           </section>
 
           <GsapRevealSection className="space-y-3">
-            <h2 className="text-[15px] font-bold tracking-tight">Saved Recurring Schedules</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Saved Recurring Schedules</h2>
             {rules.length === 0 ? (
               <EmptyState
                 title="No recurring schedules yet"
@@ -292,13 +292,13 @@ export default function RecurringPage() {
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-sm truncate">{r.title}</span>
+                            <span className="font-bold text-base leading-[1.2] truncate">{r.title}</span>
                             <StatusChip tone={r.type === "income" ? "success" : "neutral"}>
                               {FREQ_LABELS[r.frequency]}
                             </StatusChip>
                           </div>
                           <div
-                            className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs"
+                            className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
                             style={{ color: "var(--text-secondary)" }}
                           >
                             <AccountInlineBadge
@@ -312,21 +312,20 @@ export default function RecurringPage() {
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-2">
                         <span
-                          className="font-extrabold tabular-nums-idr text-sm mr-1"
+                          className="font-bold tabular-nums-idr text-base leading-[1.2] mr-1"
                           style={{
                             color:
                               r.type === "income"
-                                ? "var(--status-success)"
-                                : "var(--text-primary)",
+                                ? "var(--money-income)"
+                                : "var(--money-expense)",
                           }}
                         >
-                          {r.type === "income" ? "+" : "-"}
                           {formatIDR(r.amount, privacyMode)}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleExecuteRule(r.id, r.title)}
-                          className="btn-secondary min-h-[36px] px-3 text-xs"
+                          className="btn-secondary min-h-[38px] px-3.5 text-sm"
                         >
                           Record
                         </button>
@@ -335,8 +334,7 @@ export default function RecurringPage() {
                           onClick={() => handleDeleteRule(r.id)}
                           aria-label={`Delete recurring schedule ${r.title}`}
                           title="Delete schedule"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
-                          style={{ color: "var(--status-danger)" }}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
                         >
                           <TrashIcon size={15} />
                         </button>
@@ -470,8 +468,8 @@ export default function RecurringPage() {
             }}
           >
             <label htmlFor="rec-fixed-switch" className="cursor-pointer">
-              <p className="text-[13.5px] font-semibold">Fixed amount</p>
-              <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-sm font-bold leading-[1.5]">Fixed amount</p>
+              <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                 Ready for one-click recording without editing the amount
               </p>
             </label>

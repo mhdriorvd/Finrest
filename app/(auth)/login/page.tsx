@@ -16,7 +16,7 @@ const MOBILE_MIDNIGHT_VARS = {
   "--border-input-hover": "rgba(144, 224, 239, 0.45)",
   "--text-primary": "#F0F8FF",
   "--text-secondary": "#9CB8D4",
-  "--text-placeholder": "#7E9EBD",
+  "--text-placeholder": "#98B7D6",
   "--brand-accent": "#90E0EF",
   "--brand-focus": "#90E0EF",
   "--bg-subtle": "rgba(255, 255, 255, 0.1)",
@@ -79,10 +79,10 @@ export default function LoginPage() {
         >
           <PageTransition className="w-full max-w-md mx-auto space-y-5">
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-white">
+              <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em] text-white">
                 Log in to Finrest
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#9CB8D4]">
+              <p className="mt-1 text-sm font-normal leading-[1.5] text-[#9CB8D4]">
                 Check your cashflow, bank card balances, and savings goals.
               </p>
             </div>
@@ -90,7 +90,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-[12px] p-3 text-xs sm:text-sm font-medium"
+                className="rounded-[12px] p-3 text-sm font-bold leading-[1.5]"
                 style={{
                   backgroundColor: "var(--status-danger-bg)",
                   color: "var(--status-danger)",
@@ -119,12 +119,12 @@ export default function LoginPage() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="m-login-password" className="text-[13px] font-semibold text-white">
+                  <label htmlFor="m-login-password" className="text-sm font-bold leading-[1.5] text-white">
                     Password
                   </label>
                   <Link
                     href="/reset-password"
-                    className="text-xs font-semibold hover:underline"
+                    className="text-sm font-bold leading-[1.5] hover:underline"
                     style={{ color: "#90E0EF" }}
                   >
                     Forgot password?
@@ -143,7 +143,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center rounded-[12px] min-h-[48px] text-[15px] font-bold text-white transition-all hover:brightness-110 active:scale-[0.985] disabled:opacity-55"
+                className="w-full inline-flex items-center justify-center rounded-[12px] min-h-[48px] text-base font-bold leading-[1.5] text-white transition-all hover:brightness-110 active:scale-[0.985] disabled:opacity-55"
                 style={{
                   background: "linear-gradient(135deg, #0077B6 0%, #0096C7 100%)",
                   boxShadow: "0 12px 26px -10px rgba(0, 150, 199, 0.55)",
@@ -153,7 +153,7 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <p className="text-center text-sm text-[#9CB8D4]">
+            <p className="text-center text-sm font-normal leading-[1.5] text-[#9CB8D4]">
               New to Finrest?{" "}
               <Link
                 href="/register"
@@ -165,7 +165,7 @@ export default function LoginPage() {
             </p>
           </PageTransition>
 
-          <footer className="w-full max-w-md mx-auto pt-8 text-center text-[11.5px] text-[#7E9EBD]">
+          <footer className="w-full max-w-md mx-auto pt-8 text-center text-sm font-normal leading-[1.5] text-[#9CB8D4]">
             Finrest never asks for your bank PIN, mobile banking password, CVV, or OTP codes.
           </footer>
         </div>
@@ -191,7 +191,7 @@ export default function LoginPage() {
           style={{ backgroundColor: "var(--bg-surface)" }}
         >
           <div className="w-full max-w-[420px] mx-auto flex items-center justify-end pt-1">
-            <Link href="/register" className="btn-secondary min-h-[38px] px-3.5 text-xs">
+            <Link href="/register" className="btn-secondary min-h-[38px] px-3.5 text-sm">
               Create account
             </Link>
           </div>
@@ -199,18 +199,18 @@ export default function LoginPage() {
           <PageTransition className="w-full max-w-[420px] mx-auto my-6 space-y-6">
             <div>
               <p
-                className="text-[11px] font-bold uppercase tracking-[0.08em]"
+                className="text-sm font-bold leading-[1.5]"
                 style={{ color: "var(--brand-accent)" }}
               >
                 Account access
               </p>
               <h1
-                className="mt-1.5 text-[1.75rem] font-extrabold tracking-[-0.025em]"
+                className="mt-1.5 text-[28px] font-bold leading-[1.2] tracking-[-0.025em]"
                 style={{ color: "var(--text-primary)" }}
               >
                 Log in to Finrest
               </h1>
-              <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p className="mt-1.5 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                 Check your cashflow, bank card balances, and savings goals.
               </p>
             </div>
@@ -218,7 +218,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-[12px] p-3.5 text-sm font-medium"
+                className="rounded-[12px] p-3.5 text-sm font-bold leading-[1.5]"
                 style={{
                   backgroundColor: "var(--status-danger-bg)",
                   color: "var(--status-danger)",
@@ -249,14 +249,14 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="login-password"
-                    className="text-[13px] font-semibold"
+                    className="text-sm font-bold leading-[1.5]"
                     style={{ color: "var(--text-primary)" }}
                   >
                     Password
                   </label>
                   <Link
                     href="/reset-password"
-                    className="text-xs font-semibold hover:underline"
+                    className="text-sm font-bold leading-[1.5] hover:underline"
                     style={{ color: "var(--brand-accent)" }}
                   >
                     Forgot password?
@@ -275,13 +275,13 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-primary w-full mt-2 min-h-[46px] text-[14.5px]"
+                className="btn-primary w-full mt-2 min-h-[46px] text-base"
               >
                 {submitting ? "Signing in..." : "Log in"}
               </button>
             </form>
 
-            <p className="text-center text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-center text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               New to Finrest?{" "}
               <Link
                 href="/register"
@@ -294,7 +294,7 @@ export default function LoginPage() {
           </PageTransition>
 
           <footer
-            className="w-full max-w-[420px] mx-auto pb-1 text-center text-xs"
+            className="w-full max-w-[420px] mx-auto pb-1 text-center text-sm font-normal leading-[1.5]"
             style={{ color: "var(--text-secondary)" }}
           >
             Finrest never asks for your bank PIN, mobile banking password, CVV, or OTP codes.

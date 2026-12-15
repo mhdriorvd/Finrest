@@ -7,12 +7,12 @@ import {
   formatDateID,
   formatIDR,
   formatMonthLabelID,
-  formatSignedIDR,
 } from "@/src/lib/format/currency";
 import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import {
   AnimatedIDR,
+  GsapBlurStagger,
   GsapHealthRing,
   GsapProgressBar,
   GsapRevealSection,
@@ -24,7 +24,6 @@ import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import {
   AccountInlineBadge,
   BankLogoMark,
-  QrisChipBadge,
 } from "@/src/components/ui/BankLogos";
 import { parseQrisNote } from "@/src/lib/format/qris";
 import { formatShortCategory } from "@/src/lib/format/category";
@@ -157,7 +156,7 @@ export default function DashboardPage() {
       trailing: formatIDR(data.kpi.netWorth, privacyMode),
       leading: (
         <span
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-extrabold text-white"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold leading-[1.2] text-white"
           style={{ background: "linear-gradient(135deg, #023E8A 0%, #0077B6 100%)" }}
           aria-hidden="true"
         >
@@ -186,21 +185,21 @@ export default function DashboardPage() {
   const expenseSharePct = 100 - incomeSharePct;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Compact Greeting Bar (no duplicate avatar) */}
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
             {greeting}
           </p>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em] truncate">
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em] truncate">
             {displayName}
           </h1>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold leading-[1.5]"
             style={{
               backgroundColor: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
@@ -211,7 +210,7 @@ export default function DashboardPage() {
           </span>
           <Link
             href="/analytics"
-            className="hidden sm:inline-flex btn-secondary min-h-[34px] px-3 text-xs"
+            className="hidden sm:inline-flex btn-secondary min-h-[38px] px-3.5 text-sm"
           >
             Full Analytics
           </Link>
@@ -264,8 +263,8 @@ export default function DashboardPage() {
                 footerExtra={
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <div>
-                      <p className="text-[11px] font-medium text-white/75">6-month surplus trend</p>
-                      <p className="text-xs font-bold text-white mt-0.5 tabular-nums-idr">
+                      <p className="text-xs font-normal leading-[1.5] text-white/80">6-month surplus trend</p>
+                      <p className="text-xs font-bold leading-[1.2] text-white mt-0.5 tabular-nums-idr">
                         Savings rate {data.kpi.savingsRatePercent}%
                       </p>
                     </div>
@@ -306,7 +305,7 @@ export default function DashboardPage() {
                     strokeWidth={action.featured ? 2.2 : 1.85}
                     className="shrink-0"
                   />
-                  <span className="text-[11.5px] font-semibold leading-tight">
+                  <span className="text-sm font-bold leading-[1.2]">
                     {action.label}
                   </span>
                 </Link>
@@ -320,7 +319,7 @@ export default function DashboardPage() {
           {/* Bento Tile 1: Monthly Pulse + Live Income/Expense Ratio */}
           <section className="bento-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold tracking-tight">Monthly Pulse</h2>
+              <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Monthly Pulse</h2>
               <StatusChip tone={data.kpi.monthlySurplus >= 0 ? "success" : "danger"}>
                 {data.kpi.savingsRatePercent}% saved
               </StatusChip>
@@ -329,27 +328,29 @@ export default function DashboardPage() {
             {/* Bold Untruncated Primary KPI Pair */}
             <div className="grid grid-cols-2 gap-4">
               <div className="min-w-0">
-                <p className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   Total Balance
                 </p>
-                <p className="mt-1 text-lg sm:text-[1.2rem] font-extrabold tracking-[-0.02em] tabular-nums-idr leading-tight">
+                <p className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]">
                   <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                   Monthly Surplus
                 </p>
                 <p
-                  className="mt-1 text-lg sm:text-[1.2rem] font-extrabold tracking-[-0.02em] tabular-nums-idr leading-tight"
+                  className="mt-1 text-xl font-bold tracking-[-0.02em] tabular-nums-idr leading-[1.2]"
                   style={{
                     color:
-                      data.kpi.monthlySurplus >= 0
-                        ? "var(--status-success)"
-                        : "var(--status-danger)",
+                      data.kpi.monthlySurplus > 0
+                        ? "var(--money-income)"
+                        : data.kpi.monthlySurplus < 0
+                          ? "var(--money-expense)"
+                          : "var(--text-primary)",
                   }}
                 >
-                  <AnimatedIDR value={data.kpi.monthlySurplus} signed privacyMode={privacyMode} />
+                  <AnimatedIDR value={Math.abs(data.kpi.monthlySurplus)} privacyMode={privacyMode} />
                 </p>
               </div>
             </div>
@@ -377,12 +378,12 @@ export default function DashboardPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs tabular-nums-idr">
-                <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "var(--text-secondary)" }}>
+              <div className="flex items-center justify-between gap-2 text-sm leading-[1.5] tabular-nums-idr">
+                <span className="inline-flex items-center gap-1.5 font-normal" style={{ color: "var(--text-secondary)" }}>
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
                   In {formatIDR(data.kpi.monthlyIncome, privacyMode)}
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span className="inline-flex items-center gap-1.5 font-normal" style={{ color: "var(--text-secondary)" }}>
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-expense)" }} aria-hidden="true" />
                   Out {formatIDR(data.kpi.monthlyExpense, privacyMode)}
                 </span>
@@ -391,10 +392,10 @@ export default function DashboardPage() {
 
             {/* Clean Hairline Footer: Total Debt */}
             <div
-              className="pt-3 flex items-center justify-between gap-2 text-xs"
+              className="pt-3 flex items-center justify-between gap-2 text-sm leading-[1.5]"
               style={{ borderTop: "1px solid var(--border-subtle)" }}
             >
-              <span style={{ color: "var(--text-secondary)" }} className="font-medium">
+              <span style={{ color: "var(--text-secondary)" }} className="font-normal">
                 Active Debt
               </span>
               <div className="flex items-center gap-2 tabular-nums-idr">
@@ -402,7 +403,7 @@ export default function DashboardPage() {
                   {formatIDR(data.kpi.totalDebt, privacyMode)}
                 </span>
                 <span
-                  className="font-semibold"
+                  className="font-bold"
                   style={{
                     color:
                       data.kpi.totalDebt > 0 ? "var(--status-warning)" : "var(--status-success)",
@@ -419,29 +420,29 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p
-                  className="text-[11px] font-bold uppercase tracking-[0.06em]"
+                  className="text-sm font-normal leading-[1.5]"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   Financial Health
                 </p>
-                <p className="mt-0.5 text-lg font-extrabold tracking-tight truncate">
+                <p className="mt-0.5 text-xl font-bold leading-[1.2] tracking-tight truncate">
                   {formatHealthGradeLabel(data.healthScore.gradeLabel)}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                   Cash runway: {data.burnRate.runwayMonths} months
                 </p>
               </div>
               <GsapHealthRing score={data.healthScore.totalScore} size={58} />
             </div>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[11.5px]">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm leading-[1.5]">
               {data.healthScore.pillars.map((p) => {
                 const pct =
                   p.status === "not_configured" ? 0 : Math.round((p.score / p.maxScore) * 100);
                 return (
                   <div key={p.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="truncate font-medium" style={{ color: "var(--text-secondary)" }}>
+                      <span className="truncate font-normal" style={{ color: "var(--text-secondary)" }}>
                         {p.label}
                       </span>
                       <span className="font-bold tabular-nums-idr">
@@ -475,20 +476,21 @@ export default function DashboardPage() {
 
       {/* Conditional Smart Alerts Strip */}
       {(data.budgetAlerts.length > 0 || data.reminders.length > 0) && (
-        <section
-          className={
-            data.reminders.length > 0 && data.budgetAlerts.length > 0
-              ? "grid grid-cols-1 lg:grid-cols-2 gap-5"
-              : "grid grid-cols-1 gap-5"
-          }
-        >
+        <GsapRevealSection blur={8} y={16}>
+          <section
+            className={
+              data.reminders.length > 0 && data.budgetAlerts.length > 0
+                ? "grid grid-cols-1 lg:grid-cols-2 gap-5"
+                : "grid grid-cols-1 gap-5"
+            }
+          >
           {data.reminders.length > 0 && (
             <div className="bento-card p-5 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-[15px] font-bold tracking-tight">Upcoming Bills</h2>
+                <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Upcoming Bills</h2>
                 <Link
                   href="/recurring"
-                  className="text-xs font-bold hover:underline"
+                  className="text-sm font-bold leading-[1.5] hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
                   View all
@@ -500,9 +502,9 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={r.title} type={r.type} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate">{r.title}</p>
+                        <p className="text-base font-bold leading-[1.5] truncate">{r.title}</p>
                         <div
-                          className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs"
+                          className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {r.paymentBankName && (
@@ -518,7 +520,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                     </div>
-                    <span className="text-sm font-extrabold tabular-nums-idr shrink-0">
+                    <span className="text-base font-bold leading-[1.5] tabular-nums-idr shrink-0">
                       {formatIDR(r.amount, privacyMode)}
                     </span>
                   </li>
@@ -530,10 +532,10 @@ export default function DashboardPage() {
           {data.budgetAlerts.length > 0 && (
             <div className="bento-card p-5 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-[15px] font-bold tracking-tight">Budgets Near Limit</h2>
+                <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Budgets Near Limit</h2>
                 <Link
                   href="/budgets"
-                  className="text-xs font-bold hover:underline"
+                  className="text-sm font-bold leading-[1.5] hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
                   Manage budgets
@@ -543,12 +545,12 @@ export default function DashboardPage() {
                 {data.budgetAlerts.slice(0, 4).map((b) => (
                   <li key={b.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <CategoryAvatar name={b.categoryName} type="expense" size="sm" />
+                      <CategoryAvatar name={b.categoryName} type="expense" icon={b.categoryIcon} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate">
+                        <p className="text-base font-bold leading-[1.5] truncate">
                           {formatShortCategory(b.categoryName)}
                         </p>
-                        <p className="text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                        <p className="text-sm font-normal leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                           {formatIDR(b.spentAmount, privacyMode)} of {formatIDR(b.limitAmount, privacyMode)}
                         </p>
                       </div>
@@ -561,29 +563,32 @@ export default function DashboardPage() {
               </ul>
             </div>
           )}
-        </section>
+          </section>
+        </GsapRevealSection>
       )}
 
       {/* Compact Accounts Balances Strip (distinct from full ATM gallery on /accounts) */}
-      <GsapRevealSection>
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-bold tracking-tight">Account Balances</h2>
-            <Link
-              href="/accounts"
-              className="text-xs font-bold hover:underline"
-              style={{ color: "var(--brand-accent)" }}
-            >
-              All cards &amp; accounts
-            </Link>
-          </div>
-          {data.accounts.length === 0 ? (
-            <EmptyState
-              title="No accounts added yet"
-              description="Add your salary account, e-wallet, or savings account on the Cards & Accounts page."
-            />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Account Balances</h2>
+          <Link
+            href="/accounts"
+            className="text-sm font-bold leading-[1.5] hover:underline"
+            style={{ color: "var(--brand-accent)" }}
+          >
+            All cards &amp; accounts
+          </Link>
+        </div>
+        {data.accounts.length === 0 ? (
+          <EmptyState
+            title="No accounts added yet"
+            description="Add your salary account, e-wallet, or savings account on the Cards & Accounts page."
+          />
+        ) : (
+          <GsapBlurStagger
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            refreshKey={data.accounts.length}
+          >
               {data.accounts.slice(0, 6).map((acc) => (
                 <article
                   key={acc.id}
@@ -593,13 +598,13 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-2.5 min-w-0">
                       <BankLogoMark bankName={acc.bankName} size="sm" />
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold truncate">{acc.name}</h3>
-                        <p className="text-xs truncate" style={{ color: "var(--text-secondary)" }}>
+                        <h3 className="text-base font-bold leading-[1.2] truncate">{acc.name}</h3>
+                        <p className="text-sm font-normal leading-[1.5] truncate" style={{ color: "var(--text-secondary)" }}>
                           {acc.bankName}
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm sm:text-[15px] font-extrabold tabular-nums-idr shrink-0">
+                    <p className="text-base font-bold leading-[1.2] tabular-nums-idr shrink-0">
                       {formatIDR(acc.currentBalance, privacyMode)}
                     </p>
                   </div>
@@ -614,26 +619,25 @@ export default function DashboardPage() {
                   )}
                 </article>
               ))}
-            </div>
-          )}
-        </section>
-      </GsapRevealSection>
+          </GsapBlurStagger>
+        )}
+      </section>
 
       {/* Bottom Asymmetric Bento Split: Recent Cashflow (7 cols) + Dedicated Savings (5 cols) */}
       <GsapRevealSection delay={0.04} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <section className="lg:col-span-7 bento-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-bold tracking-tight">Recent Cashflow</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Recent Cashflow</h2>
             <Link
               href="/transactions"
-              className="text-xs font-bold hover:underline"
+              className="text-sm font-bold leading-[1.5] hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
               View ledger
             </Link>
           </div>
           {data.recentTransactions.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               No transactions this month yet. Tap Add Entry to log income or daily spending.
             </p>
           ) : (
@@ -649,32 +653,31 @@ export default function DashboardPage() {
                     <CategoryAvatar
                       name={tx.categoryName || title}
                       type={tx.type}
+                      icon={tx.categoryIcon}
                       size="sm"
                     />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[14px] font-semibold leading-snug tracking-[-0.01em] truncate min-w-0">
+                        <p className="text-base font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0">
                           {title}
                         </p>
                         <span
-                          className="text-[14px] font-bold leading-snug tabular-nums-idr shrink-0"
+                          className="text-base font-bold leading-[1.5] tabular-nums-idr shrink-0"
                           style={{
                             color: isPos
-                              ? "var(--status-success)"
+                              ? "var(--money-income)"
                               : isNeutral
                                 ? "var(--text-secondary)"
-                                : "var(--text-primary)",
+                                : "var(--money-expense)",
                           }}
                         >
-                          {isNeutral
-                            ? formatIDR(tx.amount, privacyMode)
-                            : formatSignedIDR(isPos ? tx.amount : -tx.amount, privacyMode)}
+                          {formatIDR(tx.amount, privacyMode)}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 min-h-[18px]">
+                      <div className="flex items-center justify-between gap-2 min-h-[21px]">
                         <div
-                          className="flex items-center gap-1.5 min-w-0 overflow-hidden text-[12px] leading-tight"
+                          className="flex items-center gap-1.5 min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           <span className="shrink-0">{formatDateID(tx.date)}</span>
@@ -686,7 +689,6 @@ export default function DashboardPage() {
                             {tx.destinationAccountName ? ` → ${tx.destinationAccountName}` : ""}
                           </span>
                         </div>
-                        {parsedNote.isQris && <QrisChipBadge />}
                       </div>
                     </div>
                   </li>
@@ -698,17 +700,17 @@ export default function DashboardPage() {
 
         <section className="lg:col-span-5 bento-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-bold tracking-tight">Dedicated Savings</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Dedicated Savings</h2>
             <Link
               href="/savings"
-              className="text-xs font-bold hover:underline"
+              className="text-sm font-bold leading-[1.5] hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
               View goals
             </Link>
           </div>
           {data.savingsGoals.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               No savings goals yet. Set up an emergency fund or target goal with its own dedicated account.
             </p>
           ) : (
@@ -717,15 +719,15 @@ export default function DashboardPage() {
                 <li key={g.id} className="flex items-center gap-3">
                   <CategoryAvatar name={g.name} type="saving_contribution" size="sm" />
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-semibold truncate">{g.name}</span>
-                      <span className="font-bold tabular-nums-idr text-xs">
+                    <div className="flex items-center justify-between gap-2 text-base leading-[1.5]">
+                      <span className="font-bold truncate">{g.name}</span>
+                      <span className="font-bold tabular-nums-idr text-sm">
                         {g.progress.progressPercent}%
                       </span>
                     </div>
                     <GsapProgressBar percent={g.progress.progressPercent} heightClass="h-1.5" />
                     <div
-                      className="flex justify-between items-center gap-2 text-xs tabular-nums-idr"
+                      className="flex justify-between items-center gap-2 text-sm font-normal leading-[1.5] tabular-nums-idr"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <AccountInlineBadge bankName={g.bankName} label={g.bankName} />

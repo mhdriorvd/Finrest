@@ -19,8 +19,8 @@ import type { DebtRecord } from "@/src/modules/debts/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import {
   AnimatedIDR,
+  GsapBlurStagger,
   GsapProgressBar,
-  GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
 import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
 import { PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
@@ -242,15 +242,15 @@ export default function DebtsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Debt Payoff</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Debt Payoff</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Compare Avalanche, Snowball, and Custom Priority to minimize interest.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primary min-h-[40px] px-4 text-xs sm:text-[13px]"
+          className="btn-primary min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Debt</span>
@@ -261,27 +261,27 @@ export default function DebtsPage() {
       <section className="bento-card p-5 sm:p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div>
-            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Remaining Debt
             </p>
-            <p className="mt-1 text-2xl sm:text-[1.95rem] font-extrabold tracking-[-0.03em] tabular-nums-idr leading-tight">
+            <p className="mt-1 text-[28px] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]">
               <AnimatedIDR value={totalRemaining} privacyMode={privacyMode} />
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Minimum / Month
             </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums-idr leading-tight">
+            <p className="mt-1 text-xl font-bold tabular-nums-idr leading-[1.2]">
               <AnimatedIDR value={totalMinimum} privacyMode={privacyMode} />
             </p>
           </div>
           <div className="sm:text-right">
-            <p className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Debt-Free Target (Avalanche)
             </p>
             <p
-              className="mt-1 text-xl font-extrabold leading-tight"
+              className="mt-1 text-xl font-bold leading-[1.2]"
               style={{ color: activeDebts.length === 0 ? "var(--status-success)" : "var(--brand-accent)" }}
             >
               {activeDebts.length === 0
@@ -300,7 +300,7 @@ export default function DebtsPage() {
               barColor="var(--brand-accent)"
               heightClass="h-2"
             />
-            <div className="flex items-center justify-between text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-normal leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
               <span>Overall progress: {overallPaidPct}% paid off</span>
               <span>Original total {formatIDR(totalPrincipal, privacyMode)}</span>
             </div>
@@ -325,13 +325,13 @@ export default function DebtsPage() {
         <section className="bento-card p-5 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="text-[15px] font-bold tracking-tight">Payoff Strategy Comparison</h2>
-              <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+              <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Payoff Strategy Comparison</h2>
+              <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                 Paid-off installments automatically roll into the next debt on your list.
               </p>
             </div>
             <div className="w-full sm:w-60">
-              <label htmlFor="extra-debt-budget" className="field-label text-xs">
+              <label htmlFor="extra-debt-budget" className="field-label">
                 Extra monthly budget (IDR)
               </label>
               <IDRInput
@@ -412,8 +412,8 @@ export default function DebtsPage() {
                   <div className="relative z-10 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="font-bold text-sm block">{card.title}</span>
-                        <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                        <span className="font-bold text-base leading-[1.2] block">{card.title}</span>
+                        <span className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                           {card.subtitle}
                         </span>
                       </div>
@@ -422,13 +422,13 @@ export default function DebtsPage() {
 
                     {/* Visual Timeline Comparison Bar vs Minimum Only */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs tabular-nums-idr">
-                        <span className="font-extrabold">
+                      <div className="flex items-center justify-between text-sm leading-[1.5] tabular-nums-idr">
+                        <span className="font-bold">
                           {card.sim.debtFreeMonth
                             ? formatMonthLabelID(card.sim.debtFreeMonth)
                             : "Not paid off"}
                         </span>
-                        <span style={{ color: "var(--text-secondary)" }}>
+                        <span className="font-normal" style={{ color: "var(--text-secondary)" }}>
                           {card.sim.debtFreeMonth ? `${card.sim.monthsToPayoff} mo` : "-"}
                         </span>
                       </div>
@@ -447,14 +447,14 @@ export default function DebtsPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-0.5 text-xs tabular-nums-idr">
-                      <p style={{ color: "var(--text-secondary)" }}>
+                    <div className="space-y-0.5 text-sm leading-[1.5] tabular-nums-idr">
+                      <p className="font-normal" style={{ color: "var(--text-secondary)" }}>
                         Interest:{" "}
-                        <strong style={{ color: "var(--text-primary)" }}>
+                        <strong className="font-bold" style={{ color: "var(--text-primary)" }}>
                           {formatIDR(card.sim.totalInterestPaid, privacyMode)}
                         </strong>
                       </p>
-                      <p className="font-semibold" style={{ color: "var(--status-success)" }}>
+                      <p className="font-bold" style={{ color: "var(--status-success)" }}>
                         Saves {formatIDR(card.saved.interestSaved, privacyMode)} ({card.saved.monthsSaved} mo faster)
                       </p>
                     </div>
@@ -467,7 +467,7 @@ export default function DebtsPage() {
           {activeSim.warningMessage && (
             <div
               role="alert"
-              className="rounded-[12px] p-3.5 text-sm font-medium"
+              className="rounded-[12px] p-3.5 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--status-warning-bg)",
                 color: "var(--status-warning)",
@@ -479,14 +479,14 @@ export default function DebtsPage() {
 
           {activeSim.payoffOrder.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
+              <div className="flex flex-wrap items-center gap-1.5 text-sm leading-[1.5]">
+                <span className="font-bold mr-1" style={{ color: "var(--text-secondary)" }}>
                   Payoff order:
                 </span>
                 {activeSim.payoffOrder.map((p, idx) => (
                   <span
                     key={p.debtId}
-                    className="rounded-full px-2.5 py-1 font-semibold"
+                    className="rounded-full px-3 py-1 font-bold"
                     style={{ backgroundColor: "var(--bg-subtle)" }}
                   >
                     {idx + 1}. {p.debtName} (mo {p.paidOffMonth})
@@ -496,7 +496,7 @@ export default function DebtsPage() {
               <button
                 type="button"
                 onClick={() => setShowSchedule((v) => !v)}
-                className="btn-secondary min-h-[36px] px-3.5 text-xs"
+                className="btn-secondary min-h-[38px] px-3.5 text-sm"
               >
                 {showSchedule ? "Hide Monthly Schedule" : "View Monthly Schedule"}
               </button>
@@ -514,23 +514,23 @@ export default function DebtsPage() {
                 className="overflow-hidden"
               >
                 <div className="overflow-x-auto rounded-[14px] border" style={{ borderColor: "var(--border-subtle)" }}>
-                  <table className="w-full text-left text-xs sm:text-sm tabular-nums-idr">
+                  <table className="w-full text-left text-sm leading-[1.5] tabular-nums-idr">
                     <thead>
                       <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
-                        <th className="p-3 font-semibold">Month</th>
-                        <th className="p-3 font-semibold">Total Payment</th>
-                        <th className="p-3 font-semibold">Principal</th>
-                        <th className="p-3 font-semibold">Interest</th>
-                        <th className="p-3 font-semibold">Remaining</th>
+                        <th className="p-3 font-bold">Month</th>
+                        <th className="p-3 font-bold">Total Payment</th>
+                        <th className="p-3 font-bold">Principal</th>
+                        <th className="p-3 font-bold">Interest</th>
+                        <th className="p-3 font-bold">Remaining</th>
                       </tr>
                     </thead>
                     <tbody className="soft-divide">
                       {activeSim.schedule.slice(0, 24).map((row) => (
                         <tr key={row.monthIndex}>
-                          <td className="p-3 font-medium">{formatMonthLabelID(row.monthLabel)}</td>
-                          <td className="p-3">{formatIDR(row.totalPayment, privacyMode)}</td>
-                          <td className="p-3">{formatIDR(row.totalPrincipal, privacyMode)}</td>
-                          <td className="p-3">{formatIDR(row.totalInterest, privacyMode)}</td>
+                          <td className="p-3 font-bold">{formatMonthLabelID(row.monthLabel)}</td>
+                          <td className="p-3 font-normal">{formatIDR(row.totalPayment, privacyMode)}</td>
+                          <td className="p-3 font-normal">{formatIDR(row.totalPrincipal, privacyMode)}</td>
+                          <td className="p-3 font-normal">{formatIDR(row.totalInterest, privacyMode)}</td>
                           <td className="p-3 font-bold">{formatIDR(row.totalRemaining, privacyMode)}</td>
                         </tr>
                       ))}
@@ -544,9 +544,12 @@ export default function DebtsPage() {
       )}
 
       {!loading && activeDebts.length > 0 && (
-        <GsapRevealSection className="space-y-3">
-          <h2 className="text-[15px] font-bold tracking-tight">Active Debts</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section className="space-y-3" aria-label="Active debts">
+          <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Active Debts</h2>
+          <GsapBlurStagger
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            refreshKey={activeDebts.length}
+          >
             {activeDebts.map((debt) => {
               const matchedBank =
                 matchBankBrand(debt.paymentBankName || "") ||
@@ -565,8 +568,8 @@ export default function DebtsPage() {
                         <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
                       )}
                       <div className="min-w-0">
-                        <h3 className="text-[15px] font-bold truncate">{debt.name}</h3>
-                        <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
+                        <h3 className="text-base font-bold leading-[1.2] truncate">{debt.name}</h3>
+                        <p className="text-sm font-normal leading-[1.5] mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
                           {debt.creditor} · {DEBT_TYPE_LABELS[debt.debtType]} · Due day {debt.dueDay}
                         </p>
                       </div>
@@ -578,20 +581,20 @@ export default function DebtsPage() {
                     </StatusChip>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm tabular-nums-idr">
+                  <div className="grid grid-cols-2 gap-3 text-sm tabular-nums-idr">
                     <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                      <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                      <span className="text-sm font-normal leading-[1.5] block" style={{ color: "var(--text-secondary)" }}>
                         Remaining principal
                       </span>
-                      <p className="mt-0.5 text-base sm:text-lg font-extrabold">
+                      <p className="mt-0.5 text-base sm:text-xl font-bold leading-[1.2]">
                         {formatIDR(debt.remainingAmount, privacyMode)}
                       </p>
                     </div>
                     <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                      <span className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                      <span className="text-sm font-normal leading-[1.5] block" style={{ color: "var(--text-secondary)" }}>
                         Minimum payment
                       </span>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold">
+                      <p className="mt-0.5 text-base sm:text-xl font-bold leading-[1.2]">
                         {formatIDR(debt.minimumPayment, privacyMode)}
                       </p>
                     </div>
@@ -599,7 +602,7 @@ export default function DebtsPage() {
 
                   <div className="space-y-1.5">
                     <GsapProgressBar percent={debt.progressPercent} heightClass="h-2" />
-                    <div className="flex justify-between text-xs tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                    <div className="flex justify-between text-sm font-normal leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                       <span>{debt.progressPercent}% paid off</span>
                       <span>of {formatIDR(debt.principalAmount, privacyMode)}</span>
                     </div>
@@ -610,7 +613,7 @@ export default function DebtsPage() {
                       className="rounded-[12px] px-3.5 py-2.5"
                       style={{ backgroundColor: "var(--bg-subtle)" }}
                     >
-                      <p className="text-[11px] mb-1 font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      <p className="text-sm mb-1 font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         Payment VA / Account
                       </p>
                       <CopyAccountNumber
@@ -625,7 +628,7 @@ export default function DebtsPage() {
                       type="button"
                       onClick={() => openPayModal(debt)}
                       disabled={accounts.length === 0}
-                      className="btn-primary flex-1 text-xs sm:text-[13px]"
+                      className="btn-primary flex-1 text-sm"
                     >
                       Record Payment
                     </button>
@@ -642,13 +645,13 @@ export default function DebtsPage() {
                 </article>
               );
             })}
-          </div>
-        </GsapRevealSection>
+          </GsapBlurStagger>
+        </section>
       )}
 
       {paidOffDebts.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-[15px] font-bold tracking-tight" style={{ color: "var(--text-secondary)" }}>
+          <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]" style={{ color: "var(--text-secondary)" }}>
             Paid Off ({paidOffDebts.length})
           </h2>
           <div className="neo-list-group">
@@ -667,8 +670,8 @@ export default function DebtsPage() {
                         <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
                       )}
                       <div className="min-w-0">
-                        <p className="font-bold text-sm truncate">{debt.name}</p>
-                        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                        <p className="font-bold text-base leading-[1.2] truncate">{debt.name}</p>
+                        <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                           Original principal {formatIDR(debt.principalAmount, privacyMode)}
                         </p>
                       </div>

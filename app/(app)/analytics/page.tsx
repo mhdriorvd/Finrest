@@ -37,7 +37,7 @@ import { FintechMonthPicker } from "@/src/components/ui/FormControls";
 export default function AnalyticsPage() {
   const { theme, privacyMode } = useAppPreferences();
   const isDark = theme === "dark";
-  const barIncomeColor = isDark ? "#38BDF8" : "#0077B6";
+  const barIncomeColor = isDark ? "#34D399" : "#059669";
   const barExpenseColor = isDark ? "#FB7185" : "#E11D48";
   const [month, setMonth] = useState(getCurrentMonthISO());
   const [range, setRange] = useState<6 | 12>(6);
@@ -94,8 +94,8 @@ export default function AnalyticsPage() {
       {/* Compact Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">Analytics &amp; Score</h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Analytics &amp; Score</h1>
+          <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
             Cashflow trends, category breakdown, burn rate, and 4-pillar financial health.
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
                 role="tab"
                 aria-selected={range === r}
                 onClick={() => setRange(r)}
-                className="relative min-h-[34px] rounded-full px-3.5 text-xs font-bold"
+                className="relative min-h-[34px] rounded-full px-3.5 text-sm font-bold leading-[1.5]"
                 style={{
                   color: range === r ? "var(--brand-btn-text)" : "var(--text-secondary)",
                 }}
@@ -153,13 +153,13 @@ export default function AnalyticsPage() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p
-                    className="text-[11px] font-bold uppercase tracking-[0.06em]"
+                    className="text-sm font-normal leading-[1.5]"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     Financial Score · {formatMonthLabelID(data.month)}
                   </p>
                   <div className="mt-1 flex items-baseline gap-2.5">
-                    <p className="text-3xl sm:text-[2.1rem] font-extrabold tracking-[-0.03em] tabular-nums-idr leading-none">
+                    <p className="text-[28px] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
                       {data.healthScore.totalScore}
                       <span className="text-base font-bold" style={{ color: "var(--text-secondary)" }}>
                         /100
@@ -201,10 +201,10 @@ export default function AnalyticsPage() {
                         border: "1px solid var(--border-subtle)",
                       }}
                     >
-                      <p className="text-[11px] font-semibold truncate" style={{ color: "var(--text-secondary)" }}>
+                      <p className="text-sm font-normal leading-[1.5] truncate" style={{ color: "var(--text-secondary)" }}>
                         {p.label}
                       </p>
-                      <p className="text-base font-extrabold tabular-nums-idr leading-tight">
+                      <p className="text-base font-bold tabular-nums-idr leading-[1.2]">
                         {p.status === "not_configured" ? "-" : `${p.score}/${p.maxScore}`}
                       </p>
                       <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-surface)" }}>
@@ -213,7 +213,7 @@ export default function AnalyticsPage() {
                           style={{ width: `${pct}%`, backgroundColor: barColor }}
                         />
                       </div>
-                      <p className="text-[10.5px] leading-snug" style={{ color: "var(--text-secondary)" }}>
+                      <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         {p.metricText}
                       </p>
                     </div>
@@ -228,16 +228,16 @@ export default function AnalyticsPage() {
                   style={{ borderTop: "1px solid var(--border-subtle)" }}
                 >
                   <p
-                    className="text-[11px] font-bold uppercase tracking-[0.06em]"
+                    className="text-sm font-bold leading-[1.5]"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     Suggested Next Steps
                   </p>
-                  <ul className="space-y-1.5 text-xs sm:text-[13px]" style={{ color: "var(--text-primary)" }}>
+                  <ul className="space-y-1.5 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-primary)" }}>
                     {data.healthScore.recommendations.map((rec, i) => (
-                      <li key={i} className="flex items-start gap-2 leading-relaxed">
+                      <li key={i} className="flex items-start gap-2">
                         <span
-                          className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0"
+                          className="mt-2 h-1.5 w-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: "var(--brand-accent)" }}
                           aria-hidden="true"
                         />
@@ -253,28 +253,28 @@ export default function AnalyticsPage() {
             <section className="lg:col-span-5 bento-card p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div>
                 <p
-                  className="text-[11px] font-bold uppercase tracking-[0.06em]"
+                  className="text-sm font-normal leading-[1.5]"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   Burn Rate &amp; Runway
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-4 tabular-nums-idr">
                   <div>
-                    <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Cash runway
                     </p>
-                    <p className="mt-1 text-2xl sm:text-[1.75rem] font-extrabold tracking-[-0.025em] leading-tight">
+                    <p className="mt-1 text-[28px] font-bold tracking-[-0.025em] leading-[1.2]">
                       {data.burnRate.runwayMonths}{" "}
-                      <span className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      <span className="text-sm font-bold" style={{ color: "var(--text-secondary)" }}>
                         mo
                       </span>
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Avg monthly spend
                     </p>
-                    <p className="mt-1 text-xl sm:text-2xl font-extrabold tracking-[-0.02em] leading-tight">
+                    <p className="mt-1 text-xl font-bold tracking-[-0.02em] leading-[1.2]">
                       <AnimatedIDR value={data.burnRate.averageMonthlyExpense} privacyMode={privacyMode} />
                     </p>
                   </div>
@@ -282,12 +282,12 @@ export default function AnalyticsPage() {
               </div>
 
               <div
-                className="pt-4 space-y-3 text-xs sm:text-sm"
+                className="pt-4 space-y-3 text-sm font-normal leading-[1.5]"
                 style={{ borderTop: "1px solid var(--border-subtle)" }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span style={{ color: "var(--text-secondary)" }}>Liquid balance</span>
-                  <strong className="tabular-nums-idr">
+                  <strong className="font-bold tabular-nums-idr">
                     {formatIDR(data.burnRate.liquidAssets, privacyMode)}
                   </strong>
                 </div>
@@ -305,7 +305,7 @@ export default function AnalyticsPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span style={{ color: "var(--text-secondary)" }}>Net worth</span>
-                  <strong className="tabular-nums-idr" style={{ color: "var(--brand-accent)" }}>
+                  <strong className="font-bold tabular-nums-idr" style={{ color: "var(--brand-accent)" }}>
                     {formatIDR(data.kpi.netWorth, privacyMode)}
                   </strong>
                 </div>
@@ -318,14 +318,14 @@ export default function AnalyticsPage() {
             <section className="bento-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] font-bold tracking-tight">
+                  <h2 className="text-xl font-bold leading-[1.2] tracking-tight">
                     Income vs Expenses (Last {range} Months)
                   </h2>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
                     Compare monthly inflows and spending side by side.
                   </p>
                 </div>
-                <div className="flex items-center gap-4 text-xs font-semibold">
+                <div className="flex items-center gap-4 text-sm font-bold leading-[1.5]">
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
@@ -361,12 +361,12 @@ export default function AnalyticsPage() {
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "var(--text-secondary)", fontSize: 12 }}
+                      tick={{ fill: "var(--text-secondary)", fontSize: 14 }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                      tick={{ fill: "var(--text-secondary)", fontSize: 14 }}
                       tickFormatter={(v: number) =>
                         privacyMode ? "•••" : `${Math.round(v / 1_000_000)}M`
                       }
@@ -380,7 +380,8 @@ export default function AnalyticsPage() {
                         borderRadius: "12px",
                         boxShadow: "var(--shadow-popover)",
                         color: "var(--text-primary)",
-                        fontSize: "12.5px",
+                        fontSize: "14px",
+                        lineHeight: 1.5,
                       }}
                     />
                     <Bar
@@ -408,35 +409,35 @@ export default function AnalyticsPage() {
             <section className="bento-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] font-bold tracking-tight">
+                  <h2 className="text-xl font-bold leading-[1.2] tracking-tight">
                     Spending by Category ({formatMonthLabelID(data.month)})
                   </h2>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
                     Proportional share compared against your recent 3-month average.
                   </p>
                 </div>
-                <span className="text-xs font-semibold tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-sm font-bold leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
                   {data.categoryBreakdown.length}{" "}
                   {data.categoryBreakdown.length === 1 ? "category" : "categories"}
                 </span>
               </div>
 
               {data.categoryBreakdown.length === 0 ? (
-                <p className="text-sm py-8 text-center" style={{ color: "var(--text-secondary)" }}>
+                <p className="text-sm font-normal leading-[1.5] py-8 text-center" style={{ color: "var(--text-secondary)" }}>
                   No expense entries recorded for this period.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                   {/* Donut with Center KPI */}
-                  <div className="lg:col-span-5 relative h-60 w-full flex items-center justify-center">
+                  <div className="lg:col-span-5 relative h-64 w-full flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
                           data={formattedCategoryBreakdown}
                           dataKey="amount"
                           nameKey="displayName"
-                          innerRadius={64}
-                          outerRadius={94}
+                          innerRadius={70}
+                          outerRadius={100}
                           paddingAngle={2.5}
                           stroke="none"
                         >
@@ -452,36 +453,37 @@ export default function AnalyticsPage() {
                             borderRadius: "12px",
                             boxShadow: "var(--shadow-popover)",
                             color: "var(--text-primary)",
-                            fontSize: "12.5px",
+                            fontSize: "14px",
+                            lineHeight: 1.5,
                           }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
                       <span
-                        className="text-[10.5px] font-bold uppercase tracking-[0.06em]"
+                        className="text-sm font-normal leading-[1.5]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         Total Spent
                       </span>
-                      <span className="mt-0.5 text-sm sm:text-base font-extrabold tabular-nums-idr leading-tight">
+                      <span className="mt-0.5 text-base font-bold tabular-nums-idr leading-[1.2]">
                         {formatIDR(totalCategorySpent, privacyMode)}
                       </span>
                     </div>
                   </div>
 
                   {/* Ranked Horizontal Category Breakdown Bars */}
-                  <ul className="lg:col-span-7 space-y-3.5 text-xs sm:text-sm tabular-nums-idr">
+                  <ul className="lg:col-span-7 space-y-3.5 text-sm leading-[1.5] tabular-nums-idr">
                     {formattedCategoryBreakdown.slice(0, 6).map((c) => (
                       <li key={c.categoryId} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <CategoryAvatar name={c.categoryName} size="xs" />
-                            <span className="truncate font-semibold">{c.displayName}</span>
+                            <span className="truncate font-bold">{c.displayName}</span>
                           </div>
                           <div className="shrink-0 text-right">
-                            <strong>{formatIDR(c.amount, privacyMode)}</strong>{" "}
-                            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                            <strong className="font-bold">{formatIDR(c.amount, privacyMode)}</strong>{" "}
+                            <span className="text-sm font-normal" style={{ color: "var(--text-secondary)" }}>
                               ({c.sharePercent}%)
                             </span>
                           </div>

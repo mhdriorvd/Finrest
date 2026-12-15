@@ -73,17 +73,17 @@ export default function ResetPasswordPage() {
 
       <main id="main-content" className="max-w-md w-full mx-auto my-8 space-y-5">
         <PageTransition className="bento-card p-6 sm:p-8">
-          <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]" style={{ color: "var(--text-primary)" }}>
             Reset password
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <p className="mt-1.5 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
             Generate a one-time reset token (valid for 30 minutes), then save a new password.
           </p>
 
           {error && (
             <div
               role="alert"
-              className="mt-4 rounded-2xl p-3.5 text-sm font-medium"
+              className="mt-4 rounded-2xl p-3.5 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--status-danger-bg)",
                 color: "var(--status-danger)",
@@ -95,7 +95,7 @@ export default function ResetPasswordPage() {
           {message && (
             <div
               role="status"
-              className="mt-4 rounded-2xl p-3.5 text-sm font-medium"
+              className="mt-4 rounded-2xl p-3.5 text-sm font-bold leading-[1.5]"
               style={{
                 backgroundColor: "var(--status-success-bg)",
                 color: "var(--status-success)",
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
           )}
           {devToken && (
             <div
-              className="mt-3 rounded-2xl p-3.5 text-xs break-all font-mono-account"
+              className="mt-3 rounded-2xl p-3.5 text-sm font-normal leading-[1.5] break-all font-mono-account"
               style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
             >
               Local reset token: {devToken}
@@ -115,7 +115,7 @@ export default function ResetPasswordPage() {
 
           <form onSubmit={handleRequestToken} className="mt-5 space-y-3">
             <div>
-              <label htmlFor="reset-email" className="block text-sm font-semibold mb-1">
+              <label htmlFor="reset-email" className="field-label">
                 Account email
               </label>
               <input
@@ -137,7 +137,7 @@ export default function ResetPasswordPage() {
 
           <form onSubmit={handleConfirmReset} className="space-y-3">
             <div>
-              <label htmlFor="reset-token" className="block text-sm font-semibold mb-1">
+              <label htmlFor="reset-token" className="field-label">
                 Reset token
               </label>
               <input
@@ -151,7 +151,7 @@ export default function ResetPasswordPage() {
               />
             </div>
             <div>
-              <label htmlFor="reset-new-pw" className="block text-sm font-semibold mb-1">
+              <label htmlFor="reset-new-pw" className="field-label">
                 New password (at least 8 characters)
               </label>
               <PasswordInput
@@ -168,8 +168,8 @@ export default function ResetPasswordPage() {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-sm">
-            <Link href="/login" className="font-semibold hover:underline" style={{ color: "var(--brand-accent)" }}>
+          <p className="mt-5 text-center text-sm leading-[1.5]">
+            <Link href="/login" className="font-bold hover:underline" style={{ color: "var(--brand-accent)" }}>
               Back to log in
             </Link>
           </p>
