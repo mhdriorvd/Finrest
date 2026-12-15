@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { maskAccountNumber } from "@/src/lib/format/currency";
 import { AnimatedIDR } from "@/src/components/motion/GsapPrimitives";
 import { GlareHover } from "@/src/components/reactbits";
-import { BankLogoMark } from "@/src/components/ui/BankLogos";
+import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "@/src/components/ui/Icons";
 
 export interface AtmCardTheme {
@@ -111,11 +111,43 @@ const BANK_CARD_THEMES: Array<{ match: RegExp; theme: AtmCardTheme }> = [
     },
   },
   {
-    match: /cimb|octo/i,
+    match: /cimb|octo|ocbc|hsbc|nobu|linkaja|sinarmas|bank dki|bank jakarta|jatim|banten|jambi|artha graha|victoria|brk/i,
     theme: {
       gradient: "linear-gradient(135deg, #3B0912 0%, #7F1D1D 56%, #B91C1C 100%)",
       glareColor: "#FECACA",
       accentDot: "#F87171",
+    },
+  },
+  {
+    match: /maybank|mega|allo|bnc|neo commerce|danamon|kb bank|bukopin|kb syariah/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #1F1708 0%, #5C3A08 54%, #B45309 100%)",
+      glareColor: "#FDE68A",
+      accentDot: "#FBBF24",
+    },
+  },
+  {
+    match: /permata|smbc|superbank|hibank|bnp paribas|bank aceh|kalbar|bpd bali|bsn|bumi arta/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #052E24 0%, #0B5C47 55%, #0F8A68 100%)",
+      glareColor: "#A7F3D0",
+      accentDot: "#34D399",
+    },
+  },
+  {
+    match: /aladin|saqu|muamalat|btpn syariah/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #1D1042 0%, #3F1D85 55%, #6335C7 100%)",
+      glareColor: "#DDD6FE",
+      accentDot: "#A78BFA",
+    },
+  },
+  {
+    match: /btn|uob|panin|anz|standard chartered|krom|bank raya|bjb|jateng|sumut|bpd diy|bws|bank mas|bank ina|mestika|capital|mayapada|mnc|kaltimtara|kalsel|bengkulu/i,
+    theme: {
+      gradient: "linear-gradient(135deg, #062147 0%, #0D3E82 55%, #165DB8 100%)",
+      glareColor: "#BAE6FD",
+      accentDot: "#38BDF8",
     },
   },
 ];
@@ -130,6 +162,14 @@ export function resolveAtmCardTheme(bankName?: string, isMaster = false): AtmCar
   if (isMaster || !bankName) return MASTER_NAVY_THEME;
   for (const entry of BANK_CARD_THEMES) {
     if (entry.match.test(bankName)) return entry.theme;
+  }
+  const matched = matchBankBrand(bankName);
+  if (matched?.brandColor) {
+    return {
+      gradient: `linear-gradient(135deg, #0B192C 0%, #162B47 48%, ${matched.brandColor} 100%)`,
+      glareColor: "#E2E8F0",
+      accentDot: matched.brandColor,
+    };
   }
   return MASTER_NAVY_THEME;
 }
@@ -276,36 +316,36 @@ export function AtmBankCard({
           <div className="flex items-center gap-3 min-w-0">
             {isMaster ? (
               <span
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-extrabold text-base tracking-tight"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-bold text-base leading-[1.2] tracking-tight"
                 aria-hidden="true"
               >
                 F
               </span>
             ) : bankName ? (
-              <div className="rounded-xl bg-white/95 p-1 shadow-sm shrink-0">
+              <div className="shrink-0 drop-shadow-sm">
                 <BankLogoMark bankName={bankName} size="sm" />
               </div>
             ) : null}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className={`${isHero ? "text-sm sm:text-base" : "text-sm"} font-bold truncate text-white`}>
+                <p className="text-base font-bold leading-[1.2] truncate text-white">
                   {title}
                 </p>
                 {badge && (
-                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-[10.5px] font-semibold text-white/95">
+                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-xs font-bold leading-[1.2] text-white/95">
                     {badge}
                   </span>
                 )}
               </div>
               {subtitle && (
-                <p className="text-xs text-white/70 truncate mt-0.5">{subtitle}</p>
+                <p className="text-xs font-normal leading-[1.5] text-white/80 truncate mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {secondaryPill && (
-              <span className="hidden sm:inline-flex rounded-full bg-white/12 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white/90">
+              <span className="hidden sm:inline-flex rounded-full bg-white/12 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white/90">
                 {secondaryPill}
               </span>
             )}
@@ -327,12 +367,12 @@ export function AtmBankCard({
         {/* Middle: EMV Chip + Main Balance */}
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.09em] font-semibold text-white/65">
+            <p className="text-xs uppercase tracking-[0.08em] font-normal leading-[1.5] text-white/75">
               {balanceLabel}
             </p>
             <div
-              className={`mt-1 font-extrabold tabular-nums-idr tracking-tight leading-none text-white ${
-                isHero ? "text-[1.85rem] sm:text-[2.45rem]" : "text-[1.45rem] sm:text-[1.6rem]"
+              className={`mt-1 font-bold tabular-nums-idr tracking-tight leading-[1.2] text-white ${
+                isHero ? "text-[28px]" : "text-xl"
               }`}
             >
               <AnimatedIDR value={balance} privacyMode={privacyMode} />
@@ -347,7 +387,7 @@ export function AtmBankCard({
         {/* Bottom: Card/Account Number + Copy + Holder/Network */}
         <div className="pt-3 border-t border-white/12 flex flex-nowrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono-account text-[11.5px] sm:text-xs font-medium tracking-[0.09em] text-white/90 truncate">
+            <span className="font-mono-account text-xs font-normal leading-[1.5] tracking-[0.08em] text-white/90 truncate">
               {accountNumber
                 ? formatGroupedAccountNumber(accountNumber, privacyMode)
                 : isMaster
@@ -359,7 +399,7 @@ export function AtmBankCard({
                 type="button"
                 onClick={handleCopy}
                 aria-label={`Copy account number for ${title}`}
-                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white transition-colors"
               >
                 {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                 <span>{copied ? "Copied" : "Copy"}</span>
@@ -369,7 +409,7 @@ export function AtmBankCard({
 
           <div className="flex items-center gap-2 shrink-0">
             {holderName && (
-              <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider text-white/70 truncate max-w-[96px]">
+              <span className="hidden sm:inline-block text-xs font-normal leading-[1.5] uppercase tracking-wider text-white/80 truncate max-w-[96px]">
                 {holderName}
               </span>
             )}

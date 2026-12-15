@@ -7,37 +7,100 @@ export type BankBrandId =
   | "mandiri"
   | "bri"
   | "bni"
+  | "btn"
   | "bsi"
   | "cimb"
-  | "permata"
   | "danamon"
-  | "btn"
+  | "permata"
+  | "ocbc"
+  | "maybank"
+  | "mega"
+  | "panin"
+  | "btpn"
+  | "smbc"
+  | "muamalat"
+  | "kb"
+  | "sinarmas"
+  | "uob"
+  | "hsbc"
+  | "sc"
+  | "mayapada"
+  | "mnc"
+  | "arthagraha"
+  | "nobu"
+  | "anz"
+  | "bnpparibas"
+  | "bankina"
+  | "ganesha"
+  | "bumiarta"
+  | "bankcapital"
+  | "mestika"
+  | "victoria"
+  | "bws"
+  | "bankmas"
+  | "bsn"
+  | "bcasyariah"
+  | "btpnsyariah"
+  | "bjbsyariah"
+  | "kbsyariah"
+  | "bankaceh"
+  | "brksyariah"
+  | "jenius"
   | "jago"
   | "seabank"
   | "blu"
-  | "jenius"
   | "allo"
   | "superbank"
+  | "bnc"
+  | "bankraya"
+  | "aladin"
+  | "krom"
+  | "hibank"
+  | "banksaqu"
+  | "bjb"
+  | "dki"
+  | "jatim"
+  | "jateng"
+  | "sumut"
+  | "nagari"
+  | "bpdbali"
+  | "bpddiy"
+  | "bankbanten"
+  | "bankjambi"
+  | "bankbengkulu"
+  | "kaltimtara"
+  | "bankkalbar"
+  | "bankkalsel"
   | "gopay"
   | "ovo"
   | "dana"
   | "shopeepay"
   | "linkaja"
-  | "qris"
   | "tunai";
+
+export type BankGroupKey = "bank" | "digital" | "syariah" | "bpd" | "ewallet";
+
+export const BANK_GROUP_LABELS: Record<BankGroupKey, string> = {
+  bank: "National Bank",
+  digital: "Digital Bank",
+  syariah: "Syariah Bank",
+  bpd: "Regional Bank (BPD)",
+  ewallet: "E-Wallet & Cash",
+};
 
 export interface BankCatalogEntry {
   id: BankBrandId;
   name: string;
   shortLabel: string;
-  group: "bank" | "digital" | "ewallet";
+  group: BankGroupKey;
   defaultRole: AccountRole;
   brandColor: string;
+  logoSrc?: string;
   matchers: readonly string[];
 }
 
 export const BANK_CATALOG: readonly BankCatalogEntry[] = [
-  // Bank Konvensional & Syariah (9)
+  // Major National & Private Banks
   {
     id: "bca",
     name: "BCA",
@@ -45,16 +108,18 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "bank",
     defaultRole: "operational",
     brandColor: "#0066AE",
-    matchers: ["bca", "bank central asia"],
+    logoSrc: "/images/banks/bca.png",
+    matchers: ["bca", "bank central asia", "mybca"],
   },
   {
     id: "mandiri",
-    name: "Mandiri",
+    name: "Bank Mandiri",
     shortLabel: "Mandiri",
     group: "bank",
     defaultRole: "operational",
     brandColor: "#003D79",
-    matchers: ["mandiri", "livin"],
+    logoSrc: "/images/banks/mandiri.png",
+    matchers: ["bank mandiri", "mandiri", "livin"],
   },
   {
     id: "bri",
@@ -63,7 +128,8 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "bank",
     defaultRole: "operational",
     brandColor: "#00529C",
-    matchers: ["bri", "brimo", "bank rakyat"],
+    logoSrc: "/images/banks/bri.png",
+    matchers: ["bri", "brimo", "bank rakyat indonesia", "bank rakyat"],
   },
   {
     id: "bni",
@@ -72,43 +138,8 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "bank",
     defaultRole: "operational",
     brandColor: "#006677",
-    matchers: ["bni", "wondr", "bank negara"],
-  },
-  {
-    id: "bsi",
-    name: "BSI",
-    shortLabel: "BSI",
-    group: "bank",
-    defaultRole: "savings",
-    brandColor: "#00A39D",
-    matchers: ["bsi", "syariah indonesia", "byond"],
-  },
-  {
-    id: "cimb",
-    name: "CIMB Niaga",
-    shortLabel: "CIMB",
-    group: "bank",
-    defaultRole: "operational",
-    brandColor: "#790008",
-    matchers: ["cimb", "niaga", "octo"],
-  },
-  {
-    id: "permata",
-    name: "Permata",
-    shortLabel: "Permata",
-    group: "bank",
-    defaultRole: "operational",
-    brandColor: "#006B54",
-    matchers: ["permata"],
-  },
-  {
-    id: "danamon",
-    name: "Danamon",
-    shortLabel: "Danamon",
-    group: "bank",
-    defaultRole: "operational",
-    brandColor: "#D96B08",
-    matchers: ["danamon"],
+    logoSrc: "/images/banks/bni.png",
+    matchers: ["bni", "wondr", "bank negara indonesia", "bank negara"],
   },
   {
     id: "btn",
@@ -117,18 +148,310 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "bank",
     defaultRole: "operational",
     brandColor: "#005596",
-    matchers: ["btn", "tabungan negara"],
+    logoSrc: "/images/banks/btn.png",
+    matchers: ["btn", "bank tabungan negara", "tabungan negara"],
+  },
+  {
+    id: "cimb",
+    name: "CIMB Niaga",
+    shortLabel: "CIMB",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#790008",
+    logoSrc: "/images/banks/cimb.png",
+    matchers: ["cimb niaga", "cimb", "niaga", "octo"],
+  },
+  {
+    id: "danamon",
+    name: "Bank Danamon",
+    shortLabel: "Danamon",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#D96B08",
+    logoSrc: "/images/banks/danamon.png",
+    matchers: ["bank danamon", "danamon"],
+  },
+  {
+    id: "permata",
+    name: "PermataBank",
+    shortLabel: "Permata",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#006B54",
+    logoSrc: "/images/banks/permata.png",
+    matchers: ["permatabank", "bank permata", "permata"],
+  },
+  {
+    id: "ocbc",
+    name: "OCBC Indonesia",
+    shortLabel: "OCBC",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#C8102E",
+    logoSrc: "/images/banks/ocbc.png",
+    matchers: ["ocbc indonesia", "ocbc nisp", "ocbc", "nisp"],
+  },
+  {
+    id: "maybank",
+    name: "Maybank Indonesia",
+    shortLabel: "Maybank",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#CA8A04",
+    logoSrc: "/images/banks/maybank.png",
+    matchers: ["maybank indonesia", "maybank"],
+  },
+  {
+    id: "mega",
+    name: "Bank Mega",
+    shortLabel: "Bank Mega",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#D97706",
+    logoSrc: "/images/banks/mega.png",
+    matchers: ["bank mega", "mega"],
+  },
+  {
+    id: "panin",
+    name: "Panin Bank",
+    shortLabel: "Panin",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#006BB6",
+    logoSrc: "/images/banks/panin.png",
+    matchers: ["panin bank", "paninbank", "panin"],
+  },
+  {
+    id: "btpn",
+    name: "Bank BTPN",
+    shortLabel: "BTPN",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#005E7C",
+    logoSrc: "/images/banks/btpn.png",
+    matchers: ["bank btpn", "btpn"],
+  },
+  {
+    id: "smbc",
+    name: "SMBC Indonesia",
+    shortLabel: "SMBC",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#004B2D",
+    logoSrc: "/images/banks/smbc.png",
+    matchers: ["smbc indonesia", "smbc"],
+  },
+  {
+    id: "kb",
+    name: "KB Bank (Bukopin)",
+    shortLabel: "KB Bank",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#D49B00",
+    logoSrc: "/images/banks/kb.png",
+    matchers: ["kb bank", "kb bukopin", "bukopin"],
+  },
+  {
+    id: "sinarmas",
+    name: "Bank Sinarmas",
+    shortLabel: "Sinarmas",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#C81E1E",
+    logoSrc: "/images/banks/sinarmas.png",
+    matchers: ["bank sinarmas", "sinarmas"],
+  },
+  {
+    id: "uob",
+    name: "UOB Indonesia",
+    shortLabel: "UOB",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#0B3A75",
+    logoSrc: "/images/banks/uob.png",
+    matchers: ["uob indonesia", "uob", "tmrw"],
+  },
+  {
+    id: "hsbc",
+    name: "HSBC Indonesia",
+    shortLabel: "HSBC",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#DB0011",
+    logoSrc: "/images/banks/hsbc.png",
+    matchers: ["hsbc indonesia", "hsbc"],
+  },
+  {
+    id: "sc",
+    name: "Standard Chartered",
+    shortLabel: "StanChart",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#0072AA",
+    logoSrc: "/images/banks/sc.png",
+    matchers: ["standard chartered", "stanchart"],
+  },
+  {
+    id: "mayapada",
+    name: "Bank Mayapada",
+    shortLabel: "Mayapada",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#1D3557",
+    logoSrc: "/images/banks/mayapada.png",
+    matchers: ["bank mayapada", "mayapada"],
+  },
+  {
+    id: "mnc",
+    name: "MNC Bank",
+    shortLabel: "MNC Bank",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#124E96",
+    logoSrc: "/images/banks/mnc.png",
+    matchers: ["mnc bank", "mnc"],
+  },
+  {
+    id: "arthagraha",
+    name: "Bank Artha Graha",
+    shortLabel: "Artha Graha",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#991B1B",
+    logoSrc: "/images/banks/arthagraha.png",
+    matchers: ["bank artha graha", "artha graha"],
+  },
+  {
+    id: "nobu",
+    name: "Nobu Bank",
+    shortLabel: "Nobu",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/nobu.png",
+    matchers: ["nobu bank", "nobu"],
+  },
+  {
+    id: "anz",
+    name: "Bank ANZ Indonesia",
+    shortLabel: "ANZ",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#007DBA",
+    logoSrc: "/images/banks/anz.png",
+    matchers: ["bank anz indonesia", "bank anz", "anz"],
+  },
+  {
+    id: "bnpparibas",
+    name: "Bank BNP Paribas",
+    shortLabel: "BNP Paribas",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#007A4D",
+    logoSrc: "/images/banks/bnpparibas.png",
+    matchers: ["bank bnp paribas", "bnp paribas"],
+  },
+  {
+    id: "bankina",
+    name: "Bank INA Perdana",
+    shortLabel: "Bank INA",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#1E3A8A",
+    logoSrc: "/images/banks/bankina.png",
+    matchers: ["bank ina perdana", "bank ina"],
+  },
+  {
+    id: "ganesha",
+    name: "Bank Ganesha",
+    shortLabel: "Ganesha",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#92400E",
+    logoSrc: "/images/banks/ganesha.png",
+    matchers: ["bank ganesha", "ganesha"],
+  },
+  {
+    id: "bumiarta",
+    name: "Bank Bumi Arta",
+    shortLabel: "Bumi Arta",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#14532D",
+    logoSrc: "/images/banks/bumiarta.png",
+    matchers: ["bank bumi arta", "bumi arta"],
+  },
+  {
+    id: "bankcapital",
+    name: "Bank Capital",
+    shortLabel: "Bank Capital",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#1E3A5F",
+    logoSrc: "/images/banks/bankcapital.png",
+    matchers: ["bank capital indonesia", "bank capital"],
+  },
+  {
+    id: "mestika",
+    name: "Bank Mestika Dharma",
+    shortLabel: "Mestika",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#1E3A8A",
+    logoSrc: "/images/banks/mestika.png",
+    matchers: ["bank mestika dharma", "bank mestika", "mestika"],
+  },
+  {
+    id: "victoria",
+    name: "Bank Victoria",
+    shortLabel: "Victoria",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#991B1B",
+    logoSrc: "/images/banks/victoria.png",
+    matchers: ["bank victoria international", "bank victoria", "victoria"],
+  },
+  {
+    id: "bws",
+    name: "Bank Woori Saudara (BWS)",
+    shortLabel: "BWS",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#0067AC",
+    logoSrc: "/images/banks/bws.png",
+    matchers: ["bank woori saudara", "woori saudara", "bws"],
+  },
+  {
+    id: "bankmas",
+    name: "Bank MAS",
+    shortLabel: "Bank MAS",
+    group: "bank",
+    defaultRole: "operational",
+    brandColor: "#0055A5",
+    logoSrc: "/images/banks/bankmas.png",
+    matchers: ["bank multiarta sentosa", "bank mas"],
   },
 
-  // Bank Digital (6)
+  // Digital Banks (12)
+  {
+    id: "jenius",
+    name: "Jenius",
+    shortLabel: "Jenius",
+    group: "digital",
+    defaultRole: "operational",
+    brandColor: "#0082C8",
+    logoSrc: "/images/banks/jenius.png",
+    matchers: ["jenius"],
+  },
   {
     id: "jago",
     name: "Bank Jago",
     shortLabel: "Jago",
     group: "digital",
     defaultRole: "savings",
-    brandColor: "#5B2C82",
-    matchers: ["jago"],
+    brandColor: "#B45309",
+    logoSrc: "/images/banks/jago.png",
+    matchers: ["bank jago", "jago"],
   },
   {
     id: "seabank",
@@ -137,7 +460,8 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "digital",
     defaultRole: "savings",
     brandColor: "#EA580C",
-    matchers: ["seabank", "sea bank"],
+    logoSrc: "/images/banks/seabank.png",
+    matchers: ["seabank indonesia", "seabank", "sea bank"],
   },
   {
     id: "blu",
@@ -146,25 +470,18 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "digital",
     defaultRole: "savings",
     brandColor: "#0099A8",
-    matchers: ["blu", "bca digital"],
-  },
-  {
-    id: "jenius",
-    name: "Jenius",
-    shortLabel: "Jenius",
-    group: "digital",
-    defaultRole: "operational",
-    brandColor: "#0082C8",
-    matchers: ["jenius", "btpn", "smbc"],
+    logoSrc: "/images/banks/blu.png",
+    matchers: ["blu by bca digital", "bca digital", "blu"],
   },
   {
     id: "allo",
     name: "Allo Bank",
-    shortLabel: "Allo",
+    shortLabel: "Allo Bank",
     group: "digital",
     defaultRole: "savings",
-    brandColor: "#4B1D7F",
-    matchers: ["allo"],
+    brandColor: "#D97706",
+    logoSrc: "/images/banks/allo.png",
+    matchers: ["allo bank", "allobank", "allo"],
   },
   {
     id: "superbank",
@@ -172,11 +489,306 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     shortLabel: "Superbank",
     group: "digital",
     defaultRole: "savings",
-    brandColor: "#111827",
+    brandColor: "#0F766E",
+    logoSrc: "/images/banks/superbank.png",
     matchers: ["superbank", "super bank"],
   },
+  {
+    id: "bnc",
+    name: "Bank Neo Commerce (BNC)",
+    shortLabel: "BNC",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#CA8A04",
+    logoSrc: "/images/banks/bnc.png",
+    matchers: ["bank neo commerce", "neo commerce", "neobank", "bnc"],
+  },
+  {
+    id: "bankraya",
+    name: "Bank Raya",
+    shortLabel: "Bank Raya",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#005EB8",
+    logoSrc: "/images/banks/bankraya.png",
+    matchers: ["bank raya", "bankraya"],
+  },
+  {
+    id: "aladin",
+    name: "Bank Aladin Syariah",
+    shortLabel: "Aladin",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#4F46E5",
+    logoSrc: "/images/banks/aladin.png",
+    matchers: ["bank aladin syariah", "bank aladin", "aladin"],
+  },
+  {
+    id: "krom",
+    name: "Krom Bank",
+    shortLabel: "Krom Bank",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#0284C7",
+    logoSrc: "/images/banks/krom.png",
+    matchers: ["krom bank indonesia", "krom bank", "krom"],
+  },
+  {
+    id: "hibank",
+    name: "hibank",
+    shortLabel: "hibank",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#0F766E",
+    logoSrc: "/images/banks/hibank.png",
+    matchers: ["hibank by bni", "hibank"],
+  },
+  {
+    id: "banksaqu",
+    name: "Bank Saqu",
+    shortLabel: "Bank Saqu",
+    group: "digital",
+    defaultRole: "savings",
+    brandColor: "#4F46E5",
+    logoSrc: "/images/banks/banksaqu.png",
+    matchers: ["bank saqu", "saqu"],
+  },
 
-  // E-Wallet & Pembayaran (7)
+  // Syariah Banks (8)
+  {
+    id: "bsi",
+    name: "BSI",
+    shortLabel: "BSI",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#00A39D",
+    logoSrc: "/images/banks/bsi.png",
+    matchers: ["bank syariah indonesia", "bsi", "byond"],
+  },
+  {
+    id: "muamalat",
+    name: "Bank Muamalat",
+    shortLabel: "Muamalat",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#5B2C6F",
+    logoSrc: "/images/banks/muamalat.png",
+    matchers: ["bank muamalat indonesia", "bank muamalat", "muamalat"],
+  },
+  {
+    id: "bcasyariah",
+    name: "BCA Syariah",
+    shortLabel: "BCA Syariah",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#0066AE",
+    logoSrc: "/images/banks/bcasyariah.png",
+    matchers: ["bca syariah"],
+  },
+  {
+    id: "btpnsyariah",
+    name: "BTPN Syariah",
+    shortLabel: "BTPN Syariah",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#6B21A8",
+    logoSrc: "/images/banks/btpnsyariah.png",
+    matchers: ["bank btpn syariah", "btpn syariah"],
+  },
+  {
+    id: "bsn",
+    name: "Bank Syariah Nasional (BSN)",
+    shortLabel: "BSN",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#047857",
+    logoSrc: "/images/banks/bsn.png",
+    matchers: ["bank syariah nasional", "bsn"],
+  },
+  {
+    id: "bjbsyariah",
+    name: "Bank BJB Syariah",
+    shortLabel: "BJB Syariah",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#991B1B",
+    logoSrc: "/images/banks/bjbsyariah.png",
+    matchers: ["bank bjb syariah", "bjb syariah"],
+  },
+  {
+    id: "kbsyariah",
+    name: "Bank KB Syariah",
+    shortLabel: "KB Syariah",
+    group: "syariah",
+    defaultRole: "savings",
+    brandColor: "#B45309",
+    logoSrc: "/images/banks/kbsyariah.png",
+    matchers: ["bank kb syariah", "kb syariah", "kb bukopin syariah"],
+  },
+  {
+    id: "bankaceh",
+    name: "Bank Aceh Syariah",
+    shortLabel: "Bank Aceh",
+    group: "syariah",
+    defaultRole: "operational",
+    brandColor: "#15803D",
+    logoSrc: "/images/banks/bankaceh.png",
+    matchers: ["bank aceh syariah", "bank aceh"],
+  },
+  {
+    id: "brksyariah",
+    name: "Bank BRK Syariah",
+    shortLabel: "BRK Syariah",
+    group: "syariah",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/brksyariah.png",
+    matchers: ["bank brk syariah", "brk syariah", "bank riau kepri"],
+  },
+
+  // Regional Banks / BPD (14)
+  {
+    id: "bjb",
+    name: "Bank BJB",
+    shortLabel: "Bank BJB",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#005596",
+    logoSrc: "/images/banks/bjb.png",
+    matchers: ["bank bjb", "bjb"],
+  },
+  {
+    id: "dki",
+    name: "Bank DKI",
+    shortLabel: "Bank DKI",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/dki.png",
+    matchers: ["bank dki", "bank jakarta", "jakone"],
+  },
+  {
+    id: "jatim",
+    name: "Bank Jatim",
+    shortLabel: "Bank Jatim",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/jatim.png",
+    matchers: ["bank jatim", "bankjatim"],
+  },
+  {
+    id: "jateng",
+    name: "Bank Jateng",
+    shortLabel: "Bank Jateng",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#1D4ED8",
+    logoSrc: "/images/banks/jateng.png",
+    matchers: ["bank jateng", "bankjateng"],
+  },
+  {
+    id: "sumut",
+    name: "Bank Sumut",
+    shortLabel: "Bank Sumut",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#1E40AF",
+    logoSrc: "/images/banks/sumut.png",
+    matchers: ["bank sumut", "banksumut"],
+  },
+  {
+    id: "nagari",
+    name: "Bank Nagari",
+    shortLabel: "Bank Nagari",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#9A3412",
+    logoSrc: "/images/banks/nagari.png",
+    matchers: ["bank nagari", "nagari"],
+  },
+  {
+    id: "bpdbali",
+    name: "Bank BPD Bali",
+    shortLabel: "BPD Bali",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#047857",
+    logoSrc: "/images/banks/bpdbali.png",
+    matchers: ["bank bpd bali", "bpd bali"],
+  },
+  {
+    id: "bpddiy",
+    name: "Bank BPD DIY",
+    shortLabel: "BPD DIY",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#1D4ED8",
+    logoSrc: "/images/banks/bpddiy.png",
+    matchers: ["bank bpd diy", "bpd diy"],
+  },
+  {
+    id: "bankbanten",
+    name: "Bank Banten",
+    shortLabel: "Bank Banten",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/bankbanten.png",
+    matchers: ["bank banten"],
+  },
+  {
+    id: "bankjambi",
+    name: "Bank Jambi",
+    shortLabel: "Bank Jambi",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#B91C1C",
+    logoSrc: "/images/banks/bankjambi.png",
+    matchers: ["bank jambi"],
+  },
+  {
+    id: "bankbengkulu",
+    name: "Bank Bengkulu",
+    shortLabel: "Bank Bengkulu",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#0369A1",
+    logoSrc: "/images/banks/bankbengkulu.png",
+    matchers: ["bank bengkulu"],
+  },
+  {
+    id: "kaltimtara",
+    name: "Bank Kaltimtara",
+    shortLabel: "Kaltimtara",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#0284C7",
+    logoSrc: "/images/banks/kaltimtara.png",
+    matchers: ["bank kaltimtara", "kaltimtara"],
+  },
+  {
+    id: "bankkalbar",
+    name: "Bank Kalbar",
+    shortLabel: "Bank Kalbar",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#047857",
+    logoSrc: "/images/banks/bankkalbar.png",
+    matchers: ["bank kalbar", "kalbar"],
+  },
+  {
+    id: "bankkalsel",
+    name: "Bank Kalsel",
+    shortLabel: "Bank Kalsel",
+    group: "bpd",
+    defaultRole: "operational",
+    brandColor: "#0284C7",
+    logoSrc: "/images/banks/bankkalsel.png",
+    matchers: ["bank kalsel", "kalsel"],
+  },
+
+  // E-Wallets & Cash (6)
   {
     id: "gopay",
     name: "GoPay",
@@ -184,6 +796,7 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "ewallet",
     defaultRole: "ewallet",
     brandColor: "#008BB0",
+    logoSrc: "/images/banks/gopay.png",
     matchers: ["gopay", "go-pay", "gojek"],
   },
   {
@@ -193,6 +806,7 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "ewallet",
     defaultRole: "ewallet",
     brandColor: "#4C3494",
+    logoSrc: "/images/banks/ovo.png",
     matchers: ["ovo"],
   },
   {
@@ -202,6 +816,7 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "ewallet",
     defaultRole: "ewallet",
     brandColor: "#0E77CC",
+    logoSrc: "/images/banks/dana.png",
     matchers: ["dana"],
   },
   {
@@ -211,6 +826,7 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "ewallet",
     defaultRole: "ewallet",
     brandColor: "#DC3B1E",
+    logoSrc: "/images/banks/shopeepay.png",
     matchers: ["shopeepay", "shopee pay", "spay"],
   },
   {
@@ -220,16 +836,8 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
     group: "ewallet",
     defaultRole: "ewallet",
     brandColor: "#D91C22",
+    logoSrc: "/images/banks/linkaja.png",
     matchers: ["linkaja", "link aja"],
-  },
-  {
-    id: "qris",
-    name: "QRIS",
-    shortLabel: "QRIS",
-    group: "ewallet",
-    defaultRole: "ewallet",
-    brandColor: "#C81E1E",
-    matchers: ["qris", "qr"],
   },
   {
     id: "tunai",
@@ -242,414 +850,51 @@ export const BANK_CATALOG: readonly BankCatalogEntry[] = [
   },
 ];
 
+interface CompiledMatcher {
+  entry: BankCatalogEntry;
+  term: string;
+  regex: RegExp | null;
+}
+
+const COMPILED_MATCHERS: readonly CompiledMatcher[] = (() => {
+  const list: CompiledMatcher[] = [];
+  for (const entry of BANK_CATALOG) {
+    const terms = new Set<string>([entry.name.toLowerCase(), ...entry.matchers]);
+    for (const term of terms) {
+      const clean = term.trim().toLowerCase();
+      if (!clean) continue;
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex =
+        clean.length <= 4 ? new RegExp(`(?:^|[^a-z0-9])${escaped}(?:[^a-z0-9]|$)`, "i") : null;
+      list.push({ entry, term: clean, regex });
+    }
+  }
+  // Longer, more specific brand names (e.g. "bca syariah", "btpn syariah", "bank raya") match first
+  list.sort((a, b) => b.term.length - a.term.length);
+  return list;
+})();
+
 export function matchBankBrand(bankName: string): BankCatalogEntry | null {
   const lower = bankName.trim().toLowerCase();
   if (!lower) return null;
-  // Prioritize specific Blu / BCA Digital before generic BCA match.
-  if (lower.includes("blu") || lower.includes("bca digital")) {
-    return BANK_CATALOG.find((b) => b.id === "blu") ?? null;
+
+  for (const item of COMPILED_MATCHERS) {
+    if (lower === item.term) return item.entry;
   }
-  for (const entry of BANK_CATALOG) {
-    if (entry.matchers.some((m) => lower === m || lower.includes(m))) {
-      return entry;
+  for (const item of COMPILED_MATCHERS) {
+    if (item.regex ? item.regex.test(lower) : lower.includes(item.term)) {
+      return item.entry;
     }
   }
   return null;
 }
 
-function BrandArtwork({ id }: { id: BankBrandId }) {
-  switch (id) {
-    case "bca":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#0066AE" />
-          <path d="M29 7.5C32.2 10.2 33.4 14.5 31.8 18.2C28.8 14.4 27.6 10.6 29 7.5Z" fill="#60A5FA" fillOpacity="0.45" />
-          <path d="M33.8 11.2C35.2 14.6 34.4 18.4 31.8 20.5C31.2 16.8 31.8 13.6 33.8 11.2Z" fill="#FFFFFF" fillOpacity="0.32" />
-          <text
-            x="20"
-            y="24.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="12.5"
-            fontWeight="800"
-            fontStyle="italic"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="-0.4"
-          >
-            BCA
-          </text>
-        </>
-      );
-    case "mandiri":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#003D79" />
-          <path d="M5 13.5C13 9 22.5 16.5 35 10.5V15.5C22.5 21 13 13.5 5 18V13.5Z" fill="#FFB700" />
-          <text
-            x="20"
-            y="29.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="9.2"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="-0.2"
-          >
-            mandiri
-          </text>
-        </>
-      );
-    case "bri":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#00529C" />
-          <rect x="6" y="7" width="28" height="26" rx="7" fill="none" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="1.5" />
-          <text
-            x="20"
-            y="24.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="12.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.4"
-          >
-            BRI
-          </text>
-        </>
-      );
-    case "bni":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#006677" />
-          <path d="M25 0H40V15L25 0Z" fill="#F15A23" />
-          <rect x="6" y="29" width="28" height="3.2" rx="1.6" fill="#F15A23" />
-          <text
-            x="20"
-            y="24"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="12.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.3"
-          >
-            BNI
-          </text>
-        </>
-      );
-    case "bsi":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#00A39D" />
-          <path d="M30.5 7L31.7 10.3L35 11.5L31.7 12.7L30.5 16L29.3 12.7L26 11.5L29.3 10.3L30.5 7Z" fill="#F7941D" />
-          <text
-            x="19"
-            y="26.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="12.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.4"
-          >
-            BSI
-          </text>
-        </>
-      );
-    case "cimb":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#790008" />
-          <path d="M12 10H23.5L28 15.5L23.5 21H12L16.5 15.5L12 10Z" fill="#EC1D25" />
-          <text
-            x="20"
-            y="32.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="9.2"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.4"
-          >
-            CIMB
-          </text>
-        </>
-      );
-    case "permata":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#006B54" />
-          <polygon points="20,7 28.5,14.5 20,23 11.5,14.5" fill="#8CC63F" />
-          <polygon points="20,7 28.5,14.5 20,14.5" fill="#FFFFFF" fillOpacity="0.45" />
-          <text
-            x="20"
-            y="33.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="7.6"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            Permata
-          </text>
-        </>
-      );
-    case "danamon":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#F58220" />
-          <path d="M0 28C10 24 24 31 40 25V40H0V28Z" fill="#003B71" />
-          <text
-            x="20"
-            y="21"
-            textAnchor="middle"
-            fill="#1C1003"
-            fontSize="11"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            BDM
-          </text>
-        </>
-      );
-    case "btn":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#005596" />
-          <path d="M12 14.5L20 8.5L28 14.5" stroke="#FFCB05" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M16 14.5L20 11.5L24 14.5" stroke="#ED1C24" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <text
-            x="20"
-            y="29.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="11.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.4"
-          >
-            BTN
-          </text>
-        </>
-      );
-    case "jago":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#FFBE00" />
-          <path d="M13 28.5C16.2 31.8 23.8 31.8 27 28.5" stroke="#5B2C82" strokeWidth="2.8" strokeLinecap="round" />
-          <text
-            x="20"
-            y="23"
-            textAnchor="middle"
-            fill="#2E1047"
-            fontSize="11.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="-0.3"
-          >
-            Jago
-          </text>
-        </>
-      );
-    case "seabank":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#FF6600" />
-          <path d="M8 29C12.5 26 16.5 31.5 21 28.5C25.5 25.5 28.5 30.5 32.5 28" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" />
-          <text
-            x="20"
-            y="21.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="11.5"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            Sea
-          </text>
-        </>
-      );
-    case "blu":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#00B9C6" />
-          <circle cx="30.5" cy="11" r="3" fill="#FFFFFF" fillOpacity="0.45" />
-          <text
-            x="19.5"
-            y="25.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="14"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="-0.5"
-          >
-            blu
-          </text>
-        </>
-      );
-    case "jenius":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#009FE3" />
-          <circle cx="28" cy="11.5" r="3.2" fill="#A3E635" />
-          <path d="M22.5 13V24.5C22.5 28 20 30 16.5 30C14.3 30 12.6 29 11.8 27.4" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" />
-        </>
-      );
-    case "allo":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#4B1D7F" />
-          <circle cx="30" cy="11" r="4.5" fill="none" stroke="#EC4899" strokeWidth="2.5" />
-          <text
-            x="19.5"
-            y="26.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="12"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            allo
-          </text>
-        </>
-      );
-    case "superbank":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#B6F500" />
-          <path d="M25 11H16.5C13.8 11 12 12.6 12 14.8C12 17 13.8 18.4 16.8 19.2L23 20.8C26 21.6 28 23 28 25.4C28 27.9 25.8 29.5 22.8 29.5H14" stroke="#111827" strokeWidth="3.5" strokeLinecap="round" />
-        </>
-      );
-    case "gopay":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#00AED6" />
-          <rect x="9.5" y="12.5" width="21" height="15" rx="4.5" fill="#FFFFFF" />
-          <circle cx="24" cy="20" r="2.6" fill="#00AED6" />
-          <rect x="13" y="17.5" width="6.5" height="5" rx="1.5" fill="#00AED6" fillOpacity="0.28" />
-        </>
-      );
-    case "ovo":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#4C3494" />
-          <text
-            x="20"
-            y="24.8"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="13.2"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.5"
-          >
-            OVO
-          </text>
-        </>
-      );
-    case "dana":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#118EEA" />
-          <path d="M10.5 16.5C15 13 25 20 29.5 16.5V23.5C25 27 15 20 10.5 23.5V16.5Z" fill="#FFFFFF" />
-        </>
-      );
-    case "shopeepay":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#EE4D2D" />
-          <path d="M15.5 14V12.5C15.5 10 17.5 8.5 20 8.5C22.5 8.5 24.5 10 24.5 12.5V14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="11" y="14" width="18" height="17" rx="4" fill="#FFFFFF" />
-          <text
-            x="20"
-            y="26.5"
-            textAnchor="middle"
-            fill="#EE4D2D"
-            fontSize="12"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            S
-          </text>
-        </>
-      );
-    case "linkaja":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#E82529" />
-          <text
-            x="20"
-            y="19"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="10.2"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            Link
-          </text>
-          <text
-            x="20"
-            y="29.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="10.2"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-          >
-            Aja!
-          </text>
-        </>
-      );
-    case "qris":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#FFFFFF" />
-          <rect x="0.8" y="0.8" width="38.4" height="38.4" rx="11.2" fill="none" stroke="#E2E8F0" strokeWidth="1.6" />
-          {/* Geometric QRIS finder squares */}
-          <rect x="7" y="6.5" width="9" height="9" rx="1.8" fill="none" stroke="#111827" strokeWidth="2.2" />
-          <rect x="10.2" y="9.7" width="2.6" height="2.6" fill="#DC2626" />
-          <rect x="24" y="6.5" width="9" height="9" rx="1.8" fill="none" stroke="#111827" strokeWidth="2.2" />
-          <rect x="27.2" y="9.7" width="2.6" height="2.6" fill="#111827" />
-          <rect x="7" y="18.5" width="4.5" height="4.5" rx="1" fill="#DC2626" />
-          <rect x="14.5" y="18.5" width="5" height="4.5" rx="1" fill="#111827" />
-          <rect x="22.5" y="18.5" width="10.5" height="4.5" rx="1" fill="#DC2626" />
-          <rect x="6" y="25.5" width="28" height="9.2" rx="3" fill="#111827" />
-          <text
-            x="20"
-            y="32.4"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="7.6"
-            fontWeight="800"
-            fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
-            letterSpacing="0.7"
-          >
-            QRIS
-          </text>
-        </>
-      );
-    case "tunai":
-      return (
-        <>
-          <rect width="40" height="40" rx="12" fill="#023E8A" />
-          <rect x="8.5" y="12.5" width="23" height="15" rx="3.2" fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
-          <circle cx="20" cy="20" r="3.4" fill="#FFFFFF" />
-          <circle cx="12.5" cy="20" r="1.1" fill="#90E0EF" />
-          <circle cx="27.5" cy="20" r="1.1" fill="#90E0EF" />
-        </>
-      );
-  }
-}
-
-const SIZE_MAP = {
-  xxs: 18,
-  xs: 24,
-  sm: 34,
-  md: 40,
-  lg: 44,
+const LOGO_DIMS = {
+  xxs: { w: 26, h: 18, pad: 2, radius: 5 },
+  xs: { w: 36, h: 24, pad: 3, radius: 7 },
+  sm: { w: 48, h: 32, pad: 4, radius: 9 },
+  md: { w: 56, h: 38, pad: 5, radius: 10 },
+  lg: { w: 64, h: 44, pad: 5, radius: 12 },
 } as const;
 
 export function BankLogoMark({
@@ -659,23 +904,67 @@ export function BankLogoMark({
 }: {
   bankName: string;
   fallbackColor?: string;
-  size?: keyof typeof SIZE_MAP;
+  size?: keyof typeof LOGO_DIMS;
 }) {
-  const px = SIZE_MAP[size];
+  const dims = LOGO_DIMS[size];
   const matched = matchBankBrand(bankName);
 
-  if (matched) {
+  if (matched?.logoSrc) {
     return (
-      <svg
-        width={px}
-        height={px}
-        viewBox="0 0 40 40"
-        fill="none"
-        className="shrink-0 select-none"
+      <span
+        className="inline-flex shrink-0 items-center justify-center bg-white select-none overflow-hidden"
+        style={{
+          width: dims.w,
+          height: dims.h,
+          padding: dims.pad,
+          borderRadius: dims.radius,
+          border: "1px solid rgba(15, 23, 42, 0.08)",
+        }}
         aria-hidden="true"
       >
-        <BrandArtwork id={matched.id} />
-      </svg>
+        <img
+          src={matched.logoSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-contain"
+        />
+      </span>
+    );
+  }
+
+  if (matched?.id === "tunai") {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center justify-center select-none overflow-hidden"
+        style={{
+          width: dims.w,
+          height: dims.h,
+          borderRadius: dims.radius,
+          backgroundColor: "#023E8A",
+        }}
+        aria-hidden="true"
+      >
+        <svg
+          width={Math.round(dims.h * 0.72)}
+          height={Math.round(dims.h * 0.72)}
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <rect
+            x="2.5"
+            y="6"
+            width="19"
+            height="12"
+            rx="2.6"
+            stroke="#FFFFFF"
+            strokeWidth="2"
+          />
+          <circle cx="12" cy="12" r="2.6" fill="#FFFFFF" />
+          <circle cx="6.2" cy="12" r="1" fill="#90E0EF" />
+          <circle cx="17.8" cy="12" r="1" fill="#90E0EF" />
+        </svg>
+      </span>
     );
   }
 
@@ -687,12 +976,13 @@ export function BankLogoMark({
 
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-[5px] font-extrabold tracking-tight text-white select-none"
+      className="inline-flex shrink-0 items-center justify-center font-bold tracking-tight text-white select-none"
       style={{
-        width: px,
-        height: px,
+        width: dims.w,
+        height: dims.h,
+        borderRadius: dims.radius,
         backgroundColor: fallbackColor,
-        fontSize: px <= 20 ? "8px" : "11px",
+        fontSize: dims.h <= 20 ? "10px" : "12px",
       }}
       aria-hidden="true"
     >
@@ -712,28 +1002,6 @@ export function AccountInlineBadge({
     <span className="inline-flex items-center gap-1.5 min-w-0">
       <BankLogoMark bankName={bankName} size="xxs" />
       <span className="truncate">{label}</span>
-    </span>
-  );
-}
-
-export function QrisChipBadge() {
-  return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1 rounded-[6px] px-1.5 py-[1px] text-[10px] font-bold tracking-[0.04em] leading-snug"
-      style={{
-        backgroundColor: "var(--bg-subtle)",
-        color: "var(--text-secondary)",
-        border: "1px solid var(--border-subtle)",
-      }}
-    >
-      <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="9.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="1.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="9.5" y="9.5" width="2.2" height="2.2" fill="currentColor" />
-        <rect x="12.5" y="12.5" width="2.2" height="2.2" fill="currentColor" />
-      </svg>
-      <span>QRIS</span>
     </span>
   );
 }
