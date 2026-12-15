@@ -10,10 +10,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  setActiveCurrency,
+  setActiveLanguage,
+  type SupportedCurrency,
+  type SupportedLanguage,
+} from "@/src/lib/format/currency";
 import { SmoothScrollProvider } from "@/src/components/motion/SmoothScrollProvider";
 import { PwaProvider } from "@/src/components/pwa/PwaProvider";
 
 type Theme = "light" | "dark";
+
+const VALID_CURRENCIES: readonly SupportedCurrency[] = ["IDR", "USD", "SGD", "MYR", "EUR"];
 
 interface AppPreferencesContextValue {
   theme: Theme;
@@ -21,6 +29,10 @@ interface AppPreferencesContextValue {
   privacyMode: boolean;
   setPrivacyMode: (val: boolean) => void;
   togglePrivacyMode: () => void;
+  language: SupportedLanguage;
+  setLanguage: (lang: SupportedLanguage) => void;
+  currency: SupportedCurrency;
+  setCurrency: (code: SupportedCurrency) => void;
 }
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(null);
@@ -28,6 +40,8 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(n
 export function AppProviders({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
   const [privacyMode, setPrivacyModeState] = useState(false);
+  const [language, setLanguageState] = useState<SupportedLanguage>("en");
+  const [currency, setCurrencyState] = useState<SupportedCurrency>("IDR");
 
   useEffect(() => {
     try {
@@ -49,6 +63,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
       const savedPrivacy = localStorage.getItem("finrest_privacy_mode");
       if (savedPrivacy === "1") {
         setPrivacyModeState(true);
+      }
+
+      const savedLang = localStorage.getItem("finrest_language");
+      if (savedLang === "id" || savedLang === "en") {
+        setActiveLanguage(savedLang);
+        setLanguageState(savedLang);
+        document.documentElement.lang = savedLang;
+      }
+
+      const savedCur = localStorage.getItem("finrest_currency") as SupportedCurrency | null;
+      if (savedCur && VALID_CURRENCIES.includes(savedCur)) {
+        setActiveCurrency(savedCur);
+        setCurrencyState(savedCur);
       }
     } catch {
       // Ignore storage access restrictions.
@@ -96,6 +123,23 @@ export function AppProviders({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setLanguage = useCallback((lang: SupportedLanguage) => {
+    setActiveLanguage(lang);
+    setLanguageState(lang);
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem("finrest_language", lang);
+    } catch {}
+  }, []);
+
+  const setCurrency = useCallback((code: SupportedCurrency) => {
+    setActiveCurrency(code);
+    setCurrencyState(code);
+    try {
+      localStorage.setItem("finrest_currency", code);
+    } catch {}
+  }, []);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.shiftKey && e.key.toLowerCase() === "p" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -112,8 +156,28 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, [togglePrivacyMode]);
 
   const value = useMemo(
-    () => ({ theme, toggleTheme, privacyMode, setPrivacyMode, togglePrivacyMode }),
-    [theme, toggleTheme, privacyMode, setPrivacyMode, togglePrivacyMode]
+    () => ({
+      theme,
+      toggleTheme,
+      privacyMode,
+      setPrivacyMode,
+      togglePrivacyMode,
+      language,
+      setLanguage,
+      currency,
+      setCurrency,
+    }),
+    [
+      theme,
+      toggleTheme,
+      privacyMode,
+      setPrivacyMode,
+      togglePrivacyMode,
+      language,
+      setLanguage,
+      currency,
+      setCurrency,
+    ]
   );
 
   return (

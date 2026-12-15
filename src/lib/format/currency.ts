@@ -1,34 +1,109 @@
-const idrFormatter = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
+export type SupportedCurrency = "IDR" | "USD" | "SGD" | "MYR" | "EUR";
+export type SupportedLanguage = "en" | "id";
+
+export interface CurrencyMeta {
+  code: SupportedCurrency;
+  name: string;
+  symbol: string;
+  locale: string;
+}
+
+export const SUPPORTED_CURRENCIES: readonly CurrencyMeta[] = [
+  { code: "IDR", name: "Indonesian Rupiah", symbol: "Rp", locale: "id-ID" },
+  { code: "USD", name: "US Dollar", symbol: "$", locale: "en-US" },
+  { code: "SGD", name: "Singapore Dollar", symbol: "S$", locale: "en-SG" },
+  { code: "MYR", name: "Malaysian Ringgit", symbol: "RM", locale: "ms-MY" },
+  { code: "EUR", name: "Euro", symbol: "€", locale: "de-DE" },
+] as const;
+
+export const SUPPORTED_LANGUAGES: readonly {
+  code: SupportedLanguage;
+  label: string;
+  nativeLabel: string;
+}[] = [
+  { code: "en", label: "English", nativeLabel: "English (US)" },
+  { code: "id", label: "Indonesian", nativeLabel: "Bahasa Indonesia" },
+] as const;
+
+const CURRENCY_MAP: Record<SupportedCurrency, CurrencyMeta> = {
+  IDR: SUPPORTED_CURRENCIES[0],
+  USD: SUPPORTED_CURRENCIES[1],
+  SGD: SUPPORTED_CURRENCIES[2],
+  MYR: SUPPORTED_CURRENCIES[3],
+  EUR: SUPPORTED_CURRENCIES[4],
+};
+
+let activeCurrency: SupportedCurrency = "IDR";
+let activeLanguage: SupportedLanguage = "en";
+
+const formatterCache = new Map<SupportedCurrency, Intl.NumberFormat>();
+
+function getCurrencyFormatter(code: SupportedCurrency): Intl.NumberFormat {
+  let fmt = formatterCache.get(code);
+  if (!fmt) {
+    const meta = CURRENCY_MAP[code];
+    fmt = new Intl.NumberFormat(meta.locale, {
+      style: "currency",
+      currency: meta.code,
+      maximumFractionDigits: 0,
+      minimumFractionDigits: 0,
+    });
+    formatterCache.set(code, fmt);
+  }
+  return fmt;
+}
 
 const numberFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
+export function setActiveCurrency(code: SupportedCurrency): void {
+  if (code in CURRENCY_MAP) {
+    activeCurrency = code;
+  }
+}
+
+export function getActiveCurrency(): SupportedCurrency {
+  return activeCurrency;
+}
+
+export function getActiveCurrencyMeta(): CurrencyMeta {
+  return CURRENCY_MAP[activeCurrency];
+}
+
+export function setActiveLanguage(lang: SupportedLanguage): void {
+  if (lang === "en" || lang === "id") {
+    activeLanguage = lang;
+  }
+}
+
+export function getActiveLanguage(): SupportedLanguage {
+  return activeLanguage;
+}
+
 export function formatIDR(amount: number, privacyMode = false): string {
+  const meta = CURRENCY_MAP[activeCurrency];
   if (privacyMode) {
-    return "Rp ••••••";
+    return `${meta.symbol} ••••••`;
   }
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return idrFormatter.format(safe);
+  return getCurrencyFormatter(activeCurrency).format(safe);
 }
 
 export function formatSignedIDR(amount: number, privacyMode = false): string {
+  const meta = CURRENCY_MAP[activeCurrency];
   if (privacyMode) {
-    return "Rp ••••••";
+    return `${meta.symbol} ••••••`;
   }
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  const fmt = getCurrencyFormatter(activeCurrency);
   if (safe > 0) {
-    return `+${idrFormatter.format(safe)}`;
+    return `+${fmt.format(safe)}`;
   }
   if (safe < 0) {
-    return `-${idrFormatter.format(Math.abs(safe))}`;
+    return `-${fmt.format(Math.abs(safe))}`;
   }
-  return idrFormatter.format(0);
+  return fmt.format(0);
 }
 
 export function formatNumberID(value: number): string {
@@ -55,7 +130,8 @@ export function formatDateID(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const date = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat("en-US", {
+  const locale = activeLanguage === "id" ? "id-ID" : "en-US";
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -67,7 +143,8 @@ export function formatMonthLabelID(monthStr: string): string {
   const [y, m] = monthStr.split("-").map(Number);
   if (!y || !m) return monthStr;
   const date = new Date(Date.UTC(y, m - 1, 1));
-  return new Intl.DateTimeFormat("en-US", {
+  const locale = activeLanguage === "id" ? "id-ID" : "en-US";
+  return new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -89,7 +166,7 @@ export function getTodayISO(now = new Date()): string {
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "FN";
+  if (parts.length === 0) return "U";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
