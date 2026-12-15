@@ -92,11 +92,19 @@ export const categories = sqliteTable(
     name: text("name").notNull(),
     type: text("type").notNull(),
     isEssential: integer("is_essential").notNull().default(0),
-    color: text("color").notNull().default("#065F46"),
+    color: text("color").notNull().default("#023E8A"),
     isDefault: integer("is_default").notNull().default(0),
+    parentId: text("parent_id"),
+    groupName: text("group_name").notNull().default("OTHERS"),
+    icon: text("icon").notNull().default(""),
+    isFavorite: integer("is_favorite").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [index("idx_categories_user_type").on(table.userId, table.type)]
+  (table) => [
+    index("idx_categories_user_type").on(table.userId, table.type),
+    index("idx_categories_user_parent").on(table.userId, table.parentId),
+  ]
 );
 
 export const debts = sqliteTable(

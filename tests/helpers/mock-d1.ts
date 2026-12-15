@@ -102,9 +102,15 @@ export function createTestD1(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
 
-  const migrationPath = path.resolve(process.cwd(), "drizzle/migrations/0000_init.sql");
-  const migrationSql = fs.readFileSync(migrationPath, "utf-8");
-  sqlite.exec(migrationSql);
+  const migrationsDir = path.resolve(process.cwd(), "drizzle/migrations");
+  const migrationFiles = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of migrationFiles) {
+    const migrationSql = fs.readFileSync(path.join(migrationsDir, file), "utf-8");
+    sqlite.exec(migrationSql);
+  }
 
   const mockD1 = {
     prepare(query: string) {

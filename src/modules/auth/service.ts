@@ -5,6 +5,7 @@ import {
   verifyPassword,
 } from "@/src/lib/security/crypto";
 import type { DependentStatus } from "@/src/lib/finance/savings-planner";
+import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 import { DEFAULT_USER_CATEGORIES } from "./defaults";
 
 export interface AuthUser {
@@ -88,6 +89,7 @@ export async function registerUser(
   input: { email: string; password: string; displayName: string },
   userAgent = ""
 ): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string }> {
+  await ensureCategoryColumns(d1);
   const email = input.email.trim().toLowerCase();
   const existing = await d1
     .prepare("SELECT id FROM users WHERE email = ?")
@@ -135,18 +137,72 @@ export async function registerUser(
       .bind(sessionId, userId, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
   ];
 
+  // Seed user + session first, then seed 2-level category hierarchy in safe chunks
+  await d1.batch(statements);
+
+  const catStatements: D1PreparedStatement[] = [];
+  let sortIdx = 0;
   for (const cat of DEFAULT_USER_CATEGORIES) {
-    statements.push(
+    const parentId = crypto.randomUUID();
+    sortIdx += 10;
+    catStatements.push(
       d1
         .prepare(
-          `INSERT INTO categories (id, user_id, name, type, is_essential, color, is_default, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
+          `INSERT INTO categories (
+             id, user_id, name, type, is_essential, color, is_default,
+             parent_id, group_name, icon, is_favorite, sort_order, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, ?, ?, ?, ?)`
         )
-        .bind(crypto.randomUUID(), userId, cat.name, cat.type, cat.isEssential, cat.color, nowIso)
+        .bind(
+          parentId,
+          userId,
+          cat.name,
+          cat.type,
+          cat.isEssential,
+          cat.color,
+          cat.groupName,
+          cat.icon,
+          cat.isFavorite ?? 0,
+          sortIdx,
+          nowIso
+        )
     );
+    if (cat.children && cat.children.length > 0) {
+      let childIdx = 0;
+      for (const child of cat.children) {
+        childIdx += 1;
+        catStatements.push(
+          d1
+            .prepare(
+              `INSERT INTO categories (
+                 id, user_id, name, type, is_essential, color, is_default,
+                 parent_id, group_name, icon, is_favorite, sort_order, created_at
+               ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(
+              crypto.randomUUID(),
+              userId,
+              child.name,
+              cat.type,
+              cat.isEssential,
+              cat.color,
+              parentId,
+              cat.groupName,
+              child.icon,
+              child.isFavorite ?? 0,
+              childIdx,
+              nowIso
+            )
+        );
+      }
+    }
   }
 
-  await d1.batch(statements);
+  // Insert in chunks of 50 statements to stay well below D1 batch limits
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < catStatements.length; i += CHUNK_SIZE) {
+    await d1.batch(catStatements.slice(i, i + CHUNK_SIZE));
+  }
 
   return {
     user: {

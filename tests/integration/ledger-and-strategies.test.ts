@@ -7,10 +7,12 @@ import {
   transferBetweenAccounts,
 } from "@/src/modules/accounts/repository";
 import {
+  createCategory,
   createTransaction,
   deleteTransaction,
   listCategories,
   listTransactions,
+  updateCategory,
   updateTransaction,
 } from "@/src/modules/transactions/repository";
 import {
@@ -47,8 +49,35 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
     });
 
     const categories = await listCategories(d1, user.id);
-    const salaryCat = categories.find((c) => c.name === "Gaji")!;
-    const foodCat = categories.find((c) => c.name === "Makanan Pokok & Belanja Dapur")!;
+    const salaryCat = categories.find((c) => c.name === "Salary")!;
+    const foodCat = categories.find((c) => c.name === "Food & Beverage" && !c.parentId)!;
+    const coffeeCat = categories.find(
+      (c) => c.name === "Coffee Shop" && c.parentId === foodCat.id
+    )!;
+    expect(salaryCat).toBeDefined();
+    expect(foodCat).toBeDefined();
+    expect(coffeeCat).toBeDefined();
+
+    // Verify favorite toggle, rename, and custom subcategory creation
+    const customSub = await createCategory(d1, user.id, {
+      name: "Matcha Bar",
+      type: "expense",
+      parentId: foodCat.id,
+      icon: "🍵",
+      isEssential: false,
+      color: "#D97706",
+      isFavorite: true,
+    });
+    expect(customSub.parentId).toBe(foodCat.id);
+    expect(customSub.groupName).toBe("DAILY NEEDS");
+    expect(customSub.isFavorite).toBe(true);
+
+    const renamed = await updateCategory(d1, user.id, customSub.id, {
+      name: "Specialty Matcha",
+      isFavorite: false,
+    });
+    expect(renamed.name).toBe("Specialty Matcha");
+    expect(renamed.isFavorite).toBe(false);
 
     const gajiAcc = await createAccount(d1, user.id, {
       name: "BCA Gaji",
@@ -90,8 +119,8 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
       interestAmount: 0,
       date: "2026-12-03",
       accountId: gajiAcc.id,
-      categoryId: foodCat.id,
-      note: "Belanja bulanan",
+      categoryId: coffeeCat.id,
+      note: "Coffee Shop · Oat Latte",
       tags: [],
     });
 
