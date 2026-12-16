@@ -17,6 +17,8 @@ import {
 import { parseQrisNote } from "@/src/lib/format/qris";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { CategoryRecord, TransactionRecord, TransactionType } from "@/src/modules/transactions/repository";
+import { UploadFlow } from "@/src/components/upload/UploadFlow";
+import type { SavedSummary, UploadState } from "@/src/components/upload/uploadState";
 import { CategoryManager } from "@/src/components/categories/CategoryManager";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -36,6 +38,7 @@ import {
   EditIcon,
   PlusIcon,
   TrashIcon,
+  UploadIcon,
   WalletIcon,
 } from "@/src/components/ui/Icons";
 
@@ -124,6 +127,8 @@ export interface TransactionSheetProps {
   onSave: (options: { addMore: boolean }) => Promise<boolean>;
   onDelete?: (txId: string) => Promise<boolean>;
   onResetEdit?: () => void;
+  /** Called after the Upload tab saved its transactions. */
+  onUploaded: (saved: SavedSummary) => void;
 }
 
 export function TransactionSheet({
@@ -151,6 +156,7 @@ export function TransactionSheet({
   onSave,
   onDelete,
   onResetEdit,
+  onUploaded,
 }: TransactionSheetProps) {
   const { theme, privacyMode, currency } = useAppPreferences();
   const currencySymbol = useMemo(() => getActiveCurrencyMeta().symbol, [currency]);
@@ -159,6 +165,8 @@ export function TransactionSheet({
   const step2OpenedAtRef = useRef(0);
 
   const [view, setView] = useState<"step1" | "category" | "step2">("step1");
+  const [mode, setMode] = useState<"manual" | "upload">("manual");
+  const [uploadStep, setUploadStep] = useState<UploadState["step"]>("pick");
   const [isEditUnlocked, setIsEditUnlocked] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [merchant, setMerchant] = useState("");
@@ -172,6 +180,8 @@ export function TransactionSheet({
 
   // Reset step, edit lock, delete confirm & sync merchant/detail ONLY when opening/closing or switching tx
   useEffect(() => {
+    setMode("manual");
+    setUploadStep("pick");
     if (!open) {
       setView("step1");
       setIsEditUnlocked(false);
@@ -250,6 +260,7 @@ export function TransactionSheet({
     [accounts, accountId]
   );
 
+  const isUpload = mode === "upload" && !editingTx;
   const isExpense = txType === "expense";
   const isLockedView = Boolean(editingTx && !isEditUnlocked);
   const isNeutralTx = Boolean(
@@ -405,7 +416,7 @@ export function TransactionSheet({
             </div>
 
             {/* Sheet Header Bar (hidden when CategoryManager renders its own header) */}
-            {view !== "category" && (
+            {view !== "category" && (!isUpload || uploadStep === "pick") && (
               <div className="flex items-center justify-between gap-2.5 px-4 sm:px-5 pt-3 sm:pt-5 pb-2">
                 <h2 id="tx-sheet-title" className="sr-only">
                   {editingTx
@@ -450,7 +461,7 @@ export function TransactionSheet({
                   <div
                     role="tablist"
                     aria-label="Transaction type"
-                    className="flex-1 grid grid-cols-2 rounded-full p-1"
+                    className="flex-1 min-w-0 grid grid-cols-3 rounded-full p-1"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
                     }}
@@ -459,17 +470,25 @@ export function TransactionSheet({
                       [
                         { value: "expense" as const, label: "Expense", Icon: ArrowUpRightIcon },
                         { value: "income" as const, label: "Income", Icon: ArrowDownLeftIcon },
+                        { value: "upload" as const, label: "Upload", Icon: UploadIcon },
                       ] as const
                     ).map(({ value, label, Icon }) => {
-                      const active = txType === value;
+                      const active = value === "upload" ? isUpload : !isUpload && txType === value;
                       return (
                         <button
                           key={value}
                           type="button"
                           role="tab"
                           aria-selected={active}
-                          onClick={() => onChangeTxType(value)}
-                          className="relative inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold leading-[1.5] transition-colors"
+                          onClick={() => {
+                            if (value === "upload") {
+                              setMode("upload");
+                              return;
+                            }
+                            setMode("manual");
+                            if (value !== txType) onChangeTxType(value);
+                          }}
+                          className="relative inline-flex min-h-[38px] min-w-0 items-center justify-center gap-1.5 rounded-full px-1 sm:px-4 py-1.5 text-sm font-bold leading-[1.5] transition-colors"
                           style={{
                             color: active ? "#FFFFFF" : "var(--text-secondary)",
                           }}
@@ -483,7 +502,9 @@ export function TransactionSheet({
                                 backgroundColor:
                                   value === "expense"
                                     ? "var(--expense-solid)"
-                                    : "var(--income-solid)",
+                                    : value === "income"
+                                      ? "var(--income-solid)"
+                                      : "#0077B6",
                               }}
                             />
                           )}
@@ -535,7 +556,20 @@ export function TransactionSheet({
             )}
 
             {/* Main Sheet Content */}
-            {view === "category" ? (
+            {isUpload ? (
+              <UploadFlow
+                accounts={accounts}
+                categories={allCategories}
+                defaultAccountId={accountId || (accounts[0]?.id ?? "")}
+                onStepChange={setUploadStep}
+                onSaved={onUploaded}
+                onManual={() => {
+                  setMode("manual");
+                  setUploadStep("pick");
+                }}
+                onClose={onClose}
+              />
+            ) : view === "category" ? (
               <div className="flex flex-1 min-h-0 flex-col px-4 sm:px-5 pt-3 pb-5 overflow-y-auto thin-scroll">
                 <h2 id="tx-sheet-title" className="sr-only">
                   Select Category

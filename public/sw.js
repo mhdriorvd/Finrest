@@ -44,7 +44,12 @@ self.addEventListener("message", (event) => {
 });
 
 function isImmutableStaticAsset(pathname) {
-  return pathname.startsWith("/_next/static/") || pathname.startsWith("/assets/");
+  return (
+    pathname.startsWith("/_next/static/") ||
+    pathname.startsWith("/assets/") ||
+    // Versioned OCR engine, about 8 MB.
+    pathname.startsWith("/ocr/")
+  );
 }
 
 function isSoftStaticAsset(pathname) {

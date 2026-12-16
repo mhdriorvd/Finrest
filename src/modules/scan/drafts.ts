@@ -1,3 +1,4 @@
+import { guessCategoryId } from "./categorize";
 import {
   detectAmountStyle,
   detectDateOrder,
@@ -6,6 +7,7 @@ import {
   parseDate,
   type AmountStyle,
 } from "./parse";
+import type { ReceiptReading } from "./receipt-text";
 import type {
   OwnAccount,
   RawScan,
@@ -114,7 +116,9 @@ function buildDraft(
     date,
     merchant: raw.merchant,
     note: raw.note,
-    categoryId: validCategoryId(raw.categoryId, raw.type, ctx.categories),
+    categoryId:
+      validCategoryId(raw.categoryId, raw.type, ctx.categories) ??
+      guessCategoryId(`${raw.merchant} ${raw.note}`, raw.type, ctx.categories),
     accountDigits: raw.accountDigits?.replace(/\D/g, "") || null,
     items,
     flags,
@@ -131,4 +135,16 @@ export function buildDrafts(raw: RawScan, ctx: DraftContext): ScanResult {
     drafts: raw.transactions.map((t) => buildDraft(t, ctx, style, dateOpts)),
     balanceMismatch: false,
   };
+}
+
+/** A single receipt read by on-device OCR. An unconfirmed total always carries a warning. */
+export function buildReceiptDraft(reading: ReceiptReading, ctx: DraftContext): ScanDraft {
+  const [draft] = buildDrafts(
+    { transactions: [reading.transaction], periodYear: null, openingText: null, closingText: null },
+    ctx
+  ).drafts;
+  if (!reading.totalConfirmed && draft.amount !== null && !draft.flags.includes("check_amount")) {
+    draft.flags.unshift("check_amount");
+  }
+  return draft;
 }
