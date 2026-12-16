@@ -509,7 +509,7 @@ export function TransactionSheet({
                             />
                           )}
                           <span className="relative z-10 inline-flex items-center gap-1.5">
-                            <Icon size={14} />
+                            <Icon size={14} className="max-[359px]:hidden" />
                             <span>{label}</span>
                           </span>
                         </button>

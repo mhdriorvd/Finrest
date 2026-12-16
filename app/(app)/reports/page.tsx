@@ -7,7 +7,6 @@ import {
   downloadMonthlyPdfReport,
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
-  parseSpreadsheetFile,
 } from "@/src/lib/portability/client-export";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
@@ -16,19 +15,16 @@ import type {
   CategoryRecord,
   TransactionListResult,
 } from "@/src/modules/transactions/repository";
-import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
+import { UploadFlow } from "@/src/components/upload/UploadFlow";
 import { ErrorPanel, LoadingPanel, Modal } from "@/src/components/ui/Primitives";
 import {
   FintechMonthPicker,
-  FintechSelect,
   FintechSwitch,
-  buildAccountOptions,
 } from "@/src/components/ui/FormControls";
 
 export default function ReportsPage() {
-  const { privacyMode } = useAppPreferences();
   const [month, setMonth] = useState(getCurrentMonthISO());
   const [maskPdfAccounts, setMaskPdfAccounts] = useState(true);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
@@ -38,15 +34,7 @@ export default function ReportsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // 3-step CSV/XLSX import state
-  const [rawHeaders, setRawHeaders] = useState<string[]>([]);
-  const [rawRows, setRawRows] = useState<string[][]>([]);
-  const [colDate, setColDate] = useState("0");
-  const [colType, setColType] = useState("1");
-  const [colAmount, setColAmount] = useState("4");
-  const [colNote, setColNote] = useState("6");
-  const [importAccountId, setImportAccountId] = useState("");
-  const [skipDuplicates, setSkipDuplicates] = useState(true);
+  const [importing, setImporting] = useState<{ id: string; file: File } | null>(null);
 
   const [restoreCandidate, setRestoreCandidate] = useState<BackupPayload | null>(null);
 
@@ -60,9 +48,6 @@ export default function ReportsPage() {
       ]);
       setAccounts(accRes.accounts);
       setCategories(catRes.categories);
-      if (accRes.accounts.length > 0) {
-        setImportAccountId(accRes.accounts[0].id);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load export and backup tools.");
     } finally {
@@ -110,79 +95,17 @@ export default function ReportsPage() {
     }
   }
 
-  async function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+  function handleImportSelect(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Cleared so choosing the same file again still opens the review.
+    e.target.value = "";
     if (!file) return;
     setError(null);
     setNotice(null);
-    try {
-      const matrix = await parseSpreadsheetFile(file);
-      if (matrix.length < 2) {
-        throw new Error("The file needs at least one header row and one data row.");
-      }
-      setRawHeaders(matrix[0]);
-      setRawRows(matrix.slice(1));
-      setColDate("0");
-      setColType(matrix[0].length > 1 ? "1" : "0");
-      setColAmount(matrix[0].length > 4 ? "4" : String(Math.max(0, matrix[0].length - 1)));
-      setColNote(matrix[0].length > 6 ? "6" : String(Math.max(0, matrix[0].length - 1)));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read that spreadsheet file.");
-    }
+    setImporting({ id: crypto.randomUUID(), file });
   }
 
-  async function handleRunImport() {
-    if (!importAccountId || rawRows.length === 0) return;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const parsedRows = rawRows
-        .map((r) => {
-          const rawDate = (r[Number(colDate)] ?? "").slice(0, 10);
-          const rawType = (r[Number(colType)] ?? "").toLowerCase();
-          const type: "income" | "expense" =
-            rawType.includes("in") || rawType.includes("masuk") || rawType.includes("kredit")
-              ? "income"
-              : "expense";
-          const digits = (r[Number(colAmount)] ?? "").replace(/[^\d]/g, "");
-          const amount = Number.parseInt(digits, 10);
-          const note = r[Number(colNote)] ?? "";
-          return {
-            date: rawDate,
-            type,
-            amount,
-            accountId: importAccountId,
-            categoryId: categories.find((c) => c.type === type)?.id ?? null,
-            note,
-          };
-        })
-        .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(r.amount) && r.amount > 0);
-
-      if (parsedRows.length === 0) {
-        throw new Error("No valid rows found. Check your Date (YYYY-MM-DD) and Amount column mapping.");
-      }
-
-      const res = await apiRequest<{
-        totalRows: number;
-        importedCount: number;
-        skippedDuplicateCount: number;
-      }>("/api/portability/import", {
-        method: "POST",
-        body: JSON.stringify({ rows: parsedRows, skipDuplicates }),
-      });
-
-      setNotice(
-        `Import complete: ${res.importedCount} transactions added, ${res.skippedDuplicateCount} duplicates skipped.`
-      );
-      setRawRows([]);
-      setRawHeaders([]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not import transactions.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const closeImport = useCallback(() => setImporting(null), []);
 
   async function handleBackupDownload() {
     setBusy(true);
@@ -365,126 +288,56 @@ export default function ReportsPage() {
       <GsapRevealSection>
         <section className="bento-card p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Import Transactions (CSV / Excel)</h2>
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Import Transactions</h2>
             <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-              Upload a bank statement, map columns, and import with automatic duplicate checks.
+              Choose a bank statement, then review every row before it is saved. The file is read on this device and never uploaded.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label htmlFor="imp-file" className="field-label">
-                Statement file (.csv or .xlsx)
-              </label>
-              <input
-                id="imp-file"
-                type="file"
-                accept=".csv,.xlsx"
-                onChange={handleFileSelect}
-                className="control-input text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-sm file:font-bold file:text-[var(--brand-text-on-tint)]"
-              />
-            </div>
-            <div>
-              <label htmlFor="imp-acc" className="field-label">
-                Destination account
-              </label>
-              <FintechSelect
-                id="imp-acc"
-                ariaLabel="Destination account for import"
-                value={importAccountId}
-                onChange={setImportAccountId}
-                options={buildAccountOptions(accounts, { privacyMode })}
-                searchPlaceholder="Search accounts..."
-              />
-            </div>
+          <div className="max-w-md">
+            <label htmlFor="imp-file" className="field-label">
+              Statement file (.csv, .xlsx, or .pdf)
+            </label>
+            <input
+              id="imp-file"
+              type="file"
+              accept=".csv,.xlsx,.pdf"
+              disabled={accounts.length === 0}
+              onChange={handleImportSelect}
+              className="control-input text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-sm file:font-bold file:text-[var(--brand-text-on-tint)]"
+            />
+            {accounts.length === 0 && (
+              <p className="pt-2 text-sm leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+                Add an account first, then come back to import.
+              </p>
+            )}
           </div>
-
-          {rawHeaders.length > 0 && (
-            <div className="space-y-4 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                {[
-                  { id: "c-date", label: "Date column", val: colDate, set: setColDate },
-                  { id: "c-type", label: "Type column", val: colType, set: setColType },
-                  { id: "c-amt", label: "Amount column", val: colAmount, set: setColAmount },
-                  { id: "c-note", label: "Note column", val: colNote, set: setColNote },
-                ].map((col) => (
-                  <div key={col.id}>
-                    <label htmlFor={col.id} className="field-label">
-                      {col.label}
-                    </label>
-                    <FintechSelect
-                      id={col.id}
-                      ariaLabel={col.label}
-                      value={col.val}
-                      onChange={col.set}
-                      searchable={false}
-                      minPanelWidth={190}
-                      options={rawHeaders.map((h, idx) => ({
-                        value: String(idx),
-                        label: h || `Column ${idx + 1}`,
-                      }))}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div
-                className="flex items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5"
-                style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  border: "1px solid var(--border-subtle)",
-                }}
-              >
-                <label htmlFor="imp-dup-switch" className="cursor-pointer">
-                  <p className="text-sm font-bold leading-[1.5]">Skip duplicate rows automatically</p>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Avoid double entries when date, amount, account, and note match
-                  </p>
-                </label>
-                <FintechSwitch
-                  id="imp-dup-switch"
-                  size="sm"
-                  checked={skipDuplicates}
-                  onChange={setSkipDuplicates}
-                  ariaLabel="Skip duplicate rows automatically"
-                />
-              </div>
-
-              <div className="overflow-x-auto border rounded-[14px]" style={{ borderColor: "var(--border-subtle)" }}>
-                <table className="w-full text-left text-sm leading-[1.5]">
-                  <thead>
-                    <tr style={{ backgroundColor: "var(--bg-subtle)" }}>
-                      <th className="p-2.5 font-bold">Date</th>
-                      <th className="p-2.5 font-bold">Type</th>
-                      <th className="p-2.5 font-bold">Amount</th>
-                      <th className="p-2.5 font-bold">Note</th>
-                    </tr>
-                  </thead>
-                  <tbody className="soft-divide">
-                    {rawRows.slice(0, 5).map((r, i) => (
-                      <tr key={i}>
-                        <td className="p-2.5 font-normal">{r[Number(colDate)]}</td>
-                        <td className="p-2.5 font-normal">{r[Number(colType)]}</td>
-                        <td className="p-2.5 font-normal">{r[Number(colAmount)]}</td>
-                        <td className="p-2.5 font-normal">{r[Number(colNote)]}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <button
-                type="button"
-                disabled={busy || accounts.length === 0}
-                onClick={handleRunImport}
-                className="btn-primary px-5"
-              >
-                {busy ? "Importing..." : `Import ${rawRows.length} Rows`}
-              </button>
-            </div>
-          )}
         </section>
       </GsapRevealSection>
+
+      <Modal
+        open={importing !== null}
+        title="Import Transactions"
+        onClose={closeImport}
+        flush
+      >
+        {importing && (
+          <UploadFlow
+            // The closing dialog may still be on screen when the next file is chosen.
+            key={importing.id}
+            hideHeader
+            initialFile={importing.file}
+            accounts={accounts}
+            categories={categories}
+            defaultAccountId={accounts[0]?.id ?? ""}
+            onSaved={({ count }) => {
+              closeImport();
+              setNotice(`Import complete: ${count} ${count === 1 ? "transaction" : "transactions"} added.`);
+            }}
+            onClose={closeImport}
+          />
+        )}
+      </Modal>
 
       <Modal
         open={Boolean(restoreCandidate)}

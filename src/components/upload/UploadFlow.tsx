@@ -90,6 +90,8 @@ export interface UploadFlowProps {
   categories: CategoryRecord[];
   defaultAccountId: string;
   initialFile?: File;
+  /** Set when the surrounding dialog already has a title and a close button. */
+  hideHeader?: boolean;
   onStepChange?: (step: UploadState["step"]) => void;
   /** Called when the person leaves the success screen. */
   onSaved: (saved: SavedSummary) => void;
@@ -102,6 +104,7 @@ export function UploadFlow({
   categories,
   defaultAccountId,
   initialFile,
+  hideHeader = false,
   onStepChange,
   onSaved,
   onManual,
@@ -282,7 +285,7 @@ export function UploadFlow({
       : TITLES[state.step];
   return (
     <div className="flex flex-1 min-h-0 flex-col">
-      {title && (
+      {title && !hideHeader && (
         <div className="flex items-center justify-between gap-2.5 px-4 pb-3 pt-3 sm:px-5 sm:pt-5">
           {state.step === "saved" ? (
             <span className="h-11 w-11" aria-hidden="true" />

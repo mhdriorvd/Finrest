@@ -21,6 +21,12 @@ Pengguna menyetujui OCR gratis sebagai dasar dan AI sebagai fitur berbayar nanti
 - **Task 6:** kolom dikenali dari nama header dan isi kolom oleh kode. Jika gagal, pengguna memilih kolom sendiri.
 - **Task 7:** `statement-text.ts` menyusun baris mutasi dari teks PDF. Semua baris dari PDF hasil scan mendapat `needs_check`.
 
+## Status 2026-12-16
+
+Task 1 sampai 9 selesai di branch `feat/upload-scan`, belum di-push dan belum di-deploy.
+
+**Belum dilakukan:** uji kamera di perangkat asli, yaitu Android Chrome dan iPhone Safari lewat HTTPS (Task 5 Step 4). Kamera baru diuji dengan kamera tiruan Chromium. PDF baru diuji dengan contoh buatan, belum dengan mutasi asli dari bank.
+
 ## Global Constraints
 
 - Gambar hanya dikirim ke server untuk dibaca, langsung dibuang setelahnya, dan tidak pernah disimpan, termasuk di log.

@@ -24,7 +24,12 @@ export function useBatchSave(onSaved: (saved: SavedSummary) => void) {
         latestDate: rows.reduce((latest, row) => (row.date > latest ? row.date : latest), ""),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
+      // The browser reports a lost connection as a TypeError with a technical message.
+      setError(
+        err instanceof Error && !(err instanceof TypeError)
+          ? err.message
+          : "Could not save. Check your connection and try again."
+      );
       setSaving(false);
       savingRef.current = false;
     }

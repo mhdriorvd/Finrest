@@ -188,14 +188,20 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
 
 ### 3.10 Portabilitas Data & Laporan PDF (`data-portability`)
 - **Export CSV & Excel (`.xlsx`):** Ekspor riwayat transaksi milik pengguna (sesuai filter aktif atau rentang tanggal pilihan) lengkap dengan kolom Tanggal, Tipe, Rekening, Kategori, Nominal, dan Catatan.
-- **Import CSV & Excel (`.xlsx`):**
-  - Alur 3 langkah: Unggah File -> Pemetaan Kolom & Pemilihan Rekening Default -> Preview Validasi & Deteksi Duplikat (berdasarkan kombinasi tanggal + nominal + rekening + deskripsi).
-  - Impor dijalankan secara batch atomik di D1 dan hanya menyimpan baris valid yang disetujui pengguna.
+- **Import CSV, Excel (`.xlsx`) & PDF:** memakai pembaca dan daftar review yang sama dengan tab Upload (3.11), maksimal 500 transaksi sekali simpan.
 - **Backup & Restore JSON:**
   - Unduh 1 file `.json` berversi (`schema_version`) berisi seluruh entitas milik pengguna yang sedang login.
   - Fitur Restore dengan validasi skema Zod ketat dan konfirmasi eksplisit sebelum memulihkan data milik pengguna tersebut (tidak pernah menyentuh data pengguna lain).
 - **Laporan Bulanan PDF:**
   - Generate & unduh dokumen PDF rapi untuk bulan yang dipilih berisi: Ringkasan Net Worth, Ringkasan Arus Kas, Realisasi Budget, Progres Pelunasan Hutang, Progres Pos Tabungan (dengan pilihan nomor rekening tersensor atau penuh saat ekspor), dan Skor Kesehatan Finansial.
+
+### 3.11 Upload & Scan Transaksi
+- **Sumber:** kamera (HP), galeri, seret atau tempel screenshot (desktop), PDF (maksimal 20 halaman, termasuk yang ber-password), Excel (`.xlsx`), dan CSV.
+- **Versi gratis membaca semuanya di perangkat** dengan OCR Tesseract.js dan kode, tanpa AI. Gambar, dokumen, dan password PDF tidak pernah dikirim ke server; yang dikirim hanya transaksi hasil review.
+- **Satu struk** tampil sebagai konfirmasi yang bisa diedit. Daftar item tidak disimpan. Satu struk bisa dipecah menjadi satu transaksi per kategori, dengan pajak dan diskon dibagi sebanding.
+- **Banyak transaksi** tampil sebagai daftar review. Baris yang meragukan, mungkin duplikat, atau mungkin transfer antar rekening sendiri tidak tercentang dari awal.
+- Tidak ada transaksi yang tersimpan tanpa persetujuan pengguna. Satu kali simpan bersifat atomik, dan pengulangan tidak menggandakan transaksi.
+- **Rencana fitur berbayar:** scan dengan AI. Di semua versi, gambar hanya dikirim ke server untuk dibaca, langsung dibuang setelahnya, dan tidak pernah disimpan, termasuk di log.
 
 ---
 

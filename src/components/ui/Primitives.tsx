@@ -13,11 +13,14 @@ export function Modal({
   title,
   description,
   onClose,
+  flush = false,
   children,
 }: {
   open: boolean;
   title: string;
   description?: string;
+  /** For content that brings its own padding and scrolling. */
+  flush?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -114,7 +117,13 @@ export function Modal({
                 <CloseIcon size={16} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto thin-scroll px-5 sm:px-6 py-4 sm:py-5">
+            <div
+              className={
+                flush
+                  ? "flex min-h-0 flex-1 flex-col pt-4"
+                  : "flex-1 overflow-y-auto thin-scroll px-5 sm:px-6 py-4 sm:py-5"
+              }
+            >
               {children}
             </div>
           </motion.div>
