@@ -11,3 +11,7 @@ coverage/
 *.log
 *.tsbuildinfo
 ICON1/
+
+# Private references and receipt samples
+Rio/
+tests/eval/private/

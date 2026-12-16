@@ -31,7 +31,7 @@
 
 ### Prinsip Desain & Engineering
 1. **Integritas Buku Besar di Atas Segalanya:** Aturan ketat Finrest (saldo atomik via `D1.batch()`, netralitas transfer antar rekening, aturan ketat **1 Pos Tabungan = 1 Nomor Rekening**, dan nominal IDR bilangan bulat) tetap menjadi kebenaran tunggal di server. Tidak ada notifikasi m-banking yang mengubah saldo tanpa konfirmasi pengguna di Inbox Review.
-2. **Privacy-First (On-Device by Default):** Teks notifikasi Android dan gambar bukti transfer OCR diproses **100% di dalam perangkat**. Teks notifikasi mentah dan gambar struk tidak pernah diunggah ke server ataupun dicatat di telemetry/crash log.
+2. **Privacy-First (Tanpa Penyimpanan Gambar di Semua Versi):** Teks notifikasi Android diproses **100% di dalam perangkat** dan tidak pernah dikirim ke server. Gambar struk, bukti transfer, dan dokumen transaksi boleh dikirim ke server Finrest **hanya untuk dibaca**, lalu **langsung dibuang** begitu pembacaan selesai atau gagal. Aturan ini berlaku di versi web, Android, dan iOS: gambar/dokumen asli tidak pernah disimpan di database, object storage, cache, ataupun log (termasuk telemetry/crash log). Hanya field transaksi yang disetujui user yang disimpan.
 3. **Konsistensi Visual Finrest v3:** Menerapkan sistem desain **Hybrid Bento x Neo-Bank (Ocean Blue)** dari [DESIGN.md](../DESIGN.md) dalam Light Mode dan Dark Mode dengan font `Plus Jakarta Sans` + `IBM Plex Mono` dan angka `tabular-nums`.
 4. **Sinkronisasi Penuh Web ↔ Mobile:** Satu akun pengguna dapat digunakan bersamaan di Finrest Web dan Finrest Mobile dengan data real-time yang identik.
 
@@ -325,7 +325,7 @@ Seluruh endpoint web eksisting tetap bekerja tanpa perubahan breaking bagi pengg
 2. **`capture_inbox_items`** (antrean review hasil Smart Capture):
    - `id`, `user_id (FK users)`, `source_channel` (`android_notif` | `ios_share_ocr` | `android_share_ocr` | `email_forward` | `shortcut` | `clipboard`), `source_app`, `bank_id`, `detected_type` (`income` | `expense` | `transfer`), `amount (INTEGER)`, `admin_fee (INTEGER DEFAULT 0)`, `occurred_at`, `counterparty`, `suggested_account_id (FK accounts)`, `suggested_destination_account_id (FK accounts)`, `suggested_category_id (FK categories)`, `suggested_debt_id (FK debts)`, `suggested_savings_goal_id (FK savings_goals)`, `confidence_score (REAL)`, `fingerprint_hash`, `status` (`pending` | `approved` | `dismissed` | `merged`), `linked_transaction_id (FK transactions)`, `metadata_json`, `created_at`, `reviewed_at`.
    - Index: `(user_id, status, occurred_at DESC)` dan Index dedup `(user_id, fingerprint_hash)`.
-   - **Aturan Privasi Data:** Tidak ada kolom `raw_notification_text` atau `raw_email_body` di database server. Hanya field terstruktur hasil ekstraksi yang disimpan.
+   - **Aturan Privasi Data:** Tidak ada kolom `raw_notification_text`, `raw_email_body`, atau gambar/dokumen asli di database server. Hanya field terstruktur hasil ekstraksi yang disimpan.
 3. **`capture_rules`** (pemetaan aplikasi/pengirim -> rekening & aturan kustom user):
    - `id`, `user_id (FK users)`, `source_type` (`android_package` | `email_sender` | `ocr_keyword`), `source_identifier`, `bank_id`, `target_account_id (FK accounts)`, `direction_override`, `default_category_id (FK categories)`, `custom_pattern`, `is_active (INTEGER)`, `created_at`, `updated_at`.
 4. **`user_capture_aliases`** (alamat opt-in Email Forwarding):
