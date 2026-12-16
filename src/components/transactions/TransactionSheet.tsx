@@ -262,6 +262,13 @@ export function TransactionSheet({
 
   const isUpload = mode === "upload" && !editingTx;
   const isExpense = txType === "expense";
+  // One height for a new entry, so switching tabs never moves the sheet.
+  // Only the review list may grow, because it can hold many rows.
+  const heightClass = editingTx
+    ? ""
+    : isUpload && uploadStep === "review"
+      ? "min-h-[min(calc(560px+env(safe-area-inset-bottom,0px)),92dvh)]"
+      : "h-[calc(560px+env(safe-area-inset-bottom,0px))]";
   const isLockedView = Boolean(editingTx && !isEditUnlocked);
   const isNeutralTx = Boolean(
     editingTx && (editingTx.type === "transfer" || editingTx.type === "saving_contribution")
@@ -400,7 +407,7 @@ export function TransactionSheet({
               scale: 0.985,
               transition: { duration: 0.14, ease: [0.4, 0, 1, 1] },
             }}
-            className="flex w-full max-w-[460px] max-h-[92dvh] sm:max-h-[88vh] flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]"
+            className={`flex w-full max-w-[460px] max-h-[92dvh] sm:max-h-[88vh] flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] ${heightClass}`}
             style={{
               backgroundColor: "var(--bg-surface-strong)",
               border: "1px solid var(--border-subtle)",
@@ -937,7 +944,7 @@ export function TransactionSheet({
                             type="button"
                             onClick={() => setView("category")}
                             aria-label="Choose category"
-                            className="w-full min-h-[54px] flex items-center justify-between gap-3 rounded-[16px] px-4 py-2.5 text-left transition-colors hover:border-[var(--border-input-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)]"
+                            className="w-full min-h-[62px] flex items-center justify-between gap-3 rounded-[16px] px-4 py-2.5 text-left transition-colors hover:border-[var(--border-input-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)]"
                             style={{
                               backgroundColor: "var(--bg-surface)",
                               border: "1px solid var(--border-subtle)",
@@ -988,7 +995,7 @@ export function TransactionSheet({
                               {isExpense ? "🏬" : "🏢"}
                             </span>
                             <label htmlFor="tx-sheet-merchant" className="sr-only">
-                              {isExpense ? "Where did you buy?" : "From who or source?"}
+                              {isExpense ? "Where did you buy?" : "Who paid you?"}
                             </label>
                             <input
                               id="tx-sheet-merchant"
@@ -998,7 +1005,7 @@ export function TransactionSheet({
                               placeholder={
                                 isExpense
                                   ? "Where did you buy? (e.g: market)"
-                                  : "From who / source? (e.g: company, client)"
+                                  : "Who paid you? (e.g: company)"
                               }
                               className="min-w-0 flex-1 bg-transparent py-1 text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
                               style={{ color: "var(--text-primary)" }}

@@ -305,7 +305,7 @@ export function UploadFlow({
       )}
 
       {state.step === "pick" && (
-        <div className="overflow-y-auto thin-scroll px-4 pb-5 sm:px-5">
+        <div className="flex flex-1 flex-col overflow-y-auto thin-scroll px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-5">
           {accounts.length === 0 ? (
             <p
               className="py-8 text-center text-base leading-[1.5]"
@@ -336,7 +336,7 @@ export function UploadFlow({
       )}
 
       {state.step === "reading" && (
-        <div className="overflow-y-auto thin-scroll px-4 pb-5 sm:px-5">
+        <div className="flex flex-1 flex-col overflow-y-auto thin-scroll px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-5 [&>*]:my-auto">
           <ScanStage previewUrl={state.previewUrl} lines={lines} progress={progress} />
         </div>
       )}
@@ -373,7 +373,7 @@ export function UploadFlow({
       )}
 
       {state.step === "error" && (
-        <div className="space-y-5 px-4 pb-6 pt-4 text-center sm:px-5">
+        <div className="my-auto space-y-5 px-4 pb-6 pt-4 text-center sm:px-5">
           <p role="alert" className="text-base font-bold leading-[1.5]">
             {state.message}
           </p>
@@ -402,7 +402,7 @@ export function UploadFlow({
       )}
 
       {state.step === "saved" && (
-        <div className="space-y-5 px-4 pb-6 pt-4 text-center sm:px-5">
+        <div className="my-auto space-y-5 px-4 pb-6 pt-4 text-center sm:px-5">
           <span
             className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
             style={{ backgroundColor: "var(--money-income-bg)", color: "var(--money-income)" }}

@@ -107,17 +107,36 @@ export function UploadPicker({
   }
 
   return (
-    <div className="space-y-2.5 pt-2">
+    <div className="flex flex-1 flex-col gap-2.5 pt-2">
       {isTouch ? (
-        <Choice
-          icon={<CameraIcon size={21} />}
-          title="Take a photo"
-          hint="Point your camera at a receipt"
+        <button
+          type="button"
           onClick={onOpenCamera}
-        />
+          className="flex min-h-[148px] w-full flex-1 flex-col items-center justify-center gap-1 rounded-[16px] px-4 py-5 text-center transition-colors hover:border-[var(--border-input-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)]"
+          style={{ backgroundColor: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
+        >
+          <span
+            className="mb-2 inline-flex h-16 w-16 items-center justify-center rounded-full"
+            style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
+          >
+            <CameraIcon size={28} />
+          </span>
+          <span
+            className="block text-base font-bold leading-[1.5]"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Take a photo
+          </span>
+          <span
+            className="block text-sm font-normal leading-[1.5]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Point your camera at a receipt
+          </span>
+        </button>
       ) : (
         <div
-          className="flex min-h-[148px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-4 py-6 text-center transition-colors"
+          className="flex min-h-[148px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[16px] px-4 py-6 text-center transition-colors"
           style={{
             border: `1.5px dashed ${dragging ? "var(--brand-focus)" : "var(--border-control)"}`,
             backgroundColor: dragging ? "var(--brand-tint)" : "transparent",

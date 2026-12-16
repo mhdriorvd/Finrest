@@ -59,7 +59,7 @@ export function ScanStage({
           className="relative overflow-hidden rounded-[18px]"
           style={{
             aspectRatio: ratio,
-            width: `min(100%, calc(56dvh * ${ratio}))`,
+            width: `min(100%, calc(min(390px, 88dvh - 160px) * ${ratio}))`,
             backgroundColor: "var(--bg-subtle)",
           }}
         >
