@@ -8,6 +8,7 @@ import {
   type AmountStyle,
 } from "./parse";
 import type { ReceiptReading } from "./receipt-text";
+import type { StatementReading } from "./statement-text";
 import type {
   OwnAccount,
   RawScan,
@@ -125,16 +126,37 @@ function buildDraft(
   };
 }
 
+/** True when the printed balances prove that a row is missing or misread. */
+function hasBalanceMismatch(raw: RawScan, drafts: ScanDraft[], style: AmountStyle): boolean {
+  const opening = raw.openingText ? parseAmount(raw.openingText, style) : null;
+  const closing = raw.closingText ? parseAmount(raw.closingText, style) : null;
+  if (!opening || !closing) return false;
+  const signed = ({ value, sign }: { value: number; sign: -1 | 1 | null }) =>
+    sign === -1 ? -value : value;
+  const change = drafts.reduce(
+    (sum, d) => sum + (d.type === "income" ? 1 : -1) * (d.amount ?? 0),
+    0
+  );
+  // Each row may have lost half a rupiah to rounding.
+  return Math.abs(signed(opening) + change - signed(closing)) > Math.max(1, drafts.length / 2);
+}
+
 export function buildDrafts(raw: RawScan, ctx: DraftContext): ScanResult {
   const style = detectAmountStyle(
     raw.transactions.flatMap((t) => [t.totalText, ...t.items.map((item) => item.amountText)])
   );
   const order = detectDateOrder(raw.transactions.map((t) => t.dateText ?? ""));
   const dateOpts = { order, fallbackYear: raw.periodYear ?? undefined };
-  return {
-    drafts: raw.transactions.map((t) => buildDraft(t, ctx, style, dateOpts)),
-    balanceMismatch: false,
-  };
+  const drafts = raw.transactions.map((t) => buildDraft(t, ctx, style, dateOpts));
+  return { drafts, balanceMismatch: hasBalanceMismatch(raw, drafts, style) };
+}
+
+export function buildStatementResult(reading: StatementReading, ctx: DraftContext): ScanResult {
+  const result = buildDrafts(reading.raw, ctx);
+  result.drafts.forEach((draft, index) => {
+    if (reading.unsure[index]) draft.flags.push("needs_check");
+  });
+  return result;
 }
 
 /** A single receipt read by on-device OCR. An unconfirmed total always carries a warning. */

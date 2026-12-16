@@ -13,15 +13,23 @@ import { CheckIcon, CloseIcon, RefreshIcon } from "@/src/components/ui/Icons";
 import { getTodayISO } from "@/src/lib/format/currency";
 import { IMAGE_TYPES, MAX_FILE_BYTES } from "@/src/lib/scan/image";
 import { OcrUnavailableError, scanImageFile, stopOcr, warmUpOcr } from "@/src/lib/scan/ocr";
+import { openPdf, PdfPasswordError } from "@/src/lib/scan/pdf";
 import type { OcrLine } from "@/src/lib/scan/pipeline";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
-import { buildReceiptDraft, type DraftContext } from "@/src/modules/scan/drafts";
+import {
+  buildReceiptDraft,
+  buildStatementResult,
+  type DraftContext,
+} from "@/src/modules/scan/drafts";
+import { readReceiptLines, type ReceiptReading } from "@/src/modules/scan/receipt-text";
+import { readStatement, type StatementLine } from "@/src/modules/scan/statement-text";
 import { detectColumns, tableToDrafts, type ColumnMap } from "@/src/modules/scan/table";
 import type { ScanResult } from "@/src/modules/scan/types";
 import { MAX_BATCH_ROWS } from "@/src/modules/transactions/limits";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { CameraCapture } from "./CameraCapture";
 import { ColumnPicker } from "./ColumnPicker";
+import { PdfPassword } from "./PdfPassword";
 import { ReceiptConfirm } from "./ReceiptConfirm";
 import { ReviewList } from "./ReviewList";
 import { ScanStage } from "./ScanStage";
@@ -30,11 +38,30 @@ import { uploadReducer, type SavedSummary, type UploadState } from "./uploadStat
 
 const UNSUPPORTED = "Use a JPG, PNG, WEBP, PDF, XLSX, or CSV file.";
 const UNREADABLE = "Could not read this file. Try again.";
+const MAX_PDF_PAGES = 20;
+/** Fewer dated rows than this in a photo are more likely a receipt than a list. */
+const MIN_LIST_ROWS = 3;
 /** Long enough to see which text was recognised before the result appears. */
 const HIGHLIGHT_MS = 700;
 
 /** Its message is written for the person using the app. */
 class UploadError extends Error {}
+
+function receiptResult(reading: ReceiptReading, context: DraftContext): ScanResult {
+  const { totalText, dateText } = reading.transaction;
+  const found = totalText !== "" || dateText !== null;
+  return { drafts: found ? [buildReceiptDraft(reading, context)] : [], balanceMismatch: false };
+}
+
+function readTextPages(lines: StatementLine[], context: DraftContext): ScanResult {
+  const statement = readStatement(lines);
+  if (statement) return buildStatementResult(statement, context);
+  // A digital receipt or invoice: its text is exact, unlike a photo.
+  return receiptResult(
+    readReceiptLines(lines.map(({ text }) => ({ text, confidence: 100 }))),
+    context
+  );
+}
 
 function assertFits(result: ScanResult): ScanResult {
   if (result.drafts.length > MAX_BATCH_ROWS) {
@@ -51,6 +78,7 @@ const prefersReducedMotion = () =>
 
 const TITLES: Partial<Record<UploadState["step"], string>> = {
   reading: "Scan",
+  password: "Locked PDF",
   columns: "Choose columns",
   confirm: "Confirm transaction",
   error: "Upload",
@@ -81,6 +109,7 @@ export function UploadFlow({
 }: UploadFlowProps) {
   const [state, dispatch] = useReducer(uploadReducer, { step: "pick" });
   const [lines, setLines] = useState<OcrLine[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
   const requestIdRef = useRef(0);
   const fromCameraRef = useRef(false);
 
@@ -101,25 +130,68 @@ export function UploadFlow({
   const readImageFile = useCallback(
     async (file: Blob, onLines: (found: OcrLine[]) => void): Promise<ScanResult> => {
       let shownAt = 0;
-      const { reading } = await scanImageFile(file, (found) => {
+      const { reading, lines: found } = await scanImageFile(file, (found) => {
         shownAt = performance.now();
         onLines(found);
       });
       if (!prefersReducedMotion()) {
         await wait(Math.max(0, HIGHLIGHT_MS - (performance.now() - shownAt)));
       }
-      const { totalText, dateText } = reading.transaction;
-      const found = totalText !== "" || dateText !== null;
-      return { drafts: found ? [buildReceiptDraft(reading, context)] : [], balanceMismatch: false };
+      const statement = readStatement(found.map(({ text }) => ({ text, cells: [] })));
+      return statement && statement.raw.transactions.length >= MIN_LIST_ROWS
+        ? buildStatementResult(statement, context)
+        : receiptResult(reading, context);
     },
     [context]
   );
 
+  const readPdfFile = useCallback(
+    async (file: Blob, password: string | undefined, requestId: number): Promise<ScanResult> => {
+      const pdf = await openPdf(file, password);
+      try {
+        if (pdf.pageCount > MAX_PDF_PAGES) {
+          throw new UploadError(`This PDF has ${pdf.pageCount} pages. The limit is ${MAX_PDF_PAGES}.`);
+        }
+        const textLines: StatementLine[] = [];
+        const scanned: ScanResult["drafts"] = [];
+        let hasScannedPage = false;
+        for (let index = 0; index < pdf.pageCount; index += 1) {
+          if (requestIdRef.current !== requestId) break;
+          if (pdf.pageCount > 1) setProgress(`Reading page ${index + 1} of ${pdf.pageCount}…`);
+          const page = await pdf.readPage(index);
+          if (page.kind === "text") {
+            textLines.push(...page.lines);
+            continue;
+          }
+          hasScannedPage = true;
+          const { drafts } = await readImageFile(page.image, () => {});
+          for (const draft of drafts) {
+            scanned.push(
+              draft.flags.includes("needs_check")
+                ? draft
+                : { ...draft, flags: [...draft.flags, "needs_check"] }
+            );
+          }
+        }
+        const text = textLines.length > 0 ? readTextPages(textLines, context) : null;
+        return {
+          drafts: [...(text?.drafts ?? []), ...scanned],
+          // Scanned pages hold rows the printed balance covers but their text does not prove.
+          balanceMismatch: !hasScannedPage && (text?.balanceMismatch ?? false),
+        };
+      } finally {
+        pdf.close();
+      }
+    },
+    [context, readImageFile]
+  );
+
   const handleFile = useCallback(
-    async (file: Blob) => {
+    async (file: Blob, password?: string) => {
       const requestId = ++requestIdRef.current;
       const isImage = IMAGE_TYPES.includes(file.type);
       setLines([]);
+      setProgress(null);
       dispatch({
         type: "start",
         requestId,
@@ -128,11 +200,14 @@ export function UploadFlow({
       try {
         if (file.size > MAX_FILE_BYTES) throw new UploadError("This file is larger than 10 MB.");
         let result: ScanResult;
+        const name = file instanceof File ? file.name : "";
         if (isImage) {
           result = await readImageFile(file, (found) => {
             if (requestIdRef.current === requestId) setLines(found);
           });
-        } else if (file instanceof File && /\.(csv|xlsx)$/i.test(file.name)) {
+        } else if (file.type === "application/pdf" || /\.pdf$/i.test(name)) {
+          result = await readPdfFile(file, password, requestId);
+        } else if (file instanceof File && /\.(csv|xlsx)$/i.test(name)) {
           const { parseSpreadsheetFile } = await import("@/src/lib/portability/client-export");
           const rows = await parseSpreadsheetFile(file);
           const map = detectColumns(rows);
@@ -147,6 +222,10 @@ export function UploadFlow({
         assertFits(result);
         dispatch({ type: "result", requestId, result });
       } catch (error) {
+        if (error instanceof PdfPasswordError) {
+          dispatch({ type: "password", requestId, file, wrong: error.wrong });
+          return;
+        }
         let message = UNREADABLE;
         if (error instanceof UploadError) message = error.message;
         if (error instanceof OcrUnavailableError) {
@@ -155,7 +234,7 @@ export function UploadFlow({
         dispatch({ type: "fail", requestId, message });
       }
     },
-    [context, readImageFile]
+    [context, readImageFile, readPdfFile]
   );
 
   function handleColumns(rows: string[][], map: ColumnMap) {
@@ -255,8 +334,15 @@ export function UploadFlow({
 
       {state.step === "reading" && (
         <div className="overflow-y-auto thin-scroll px-4 pb-5 sm:px-5">
-          <ScanStage previewUrl={state.previewUrl} lines={lines} />
+          <ScanStage previewUrl={state.previewUrl} lines={lines} progress={progress} />
         </div>
+      )}
+
+      {state.step === "password" && (
+        <PdfPassword
+          wrong={state.wrong}
+          onSubmit={(password) => void handleFile(state.file, password)}
+        />
       )}
 
       {state.step === "columns" && (

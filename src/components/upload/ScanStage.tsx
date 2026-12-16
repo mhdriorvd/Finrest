@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { FileIcon } from "@/src/components/ui/Icons";
 import type { OcrLine } from "@/src/lib/scan/pipeline";
 
 const HIGHLIGHTS = ["#38BDF8", "#34D399", "#FBBF24", "#FB7185"];
@@ -38,14 +39,22 @@ export function FrameCorners() {
 }
 
 /** The photo being read: a colour sweep first, then highlights on the text that was found. */
-export function ScanStage({ previewUrl, lines }: { previewUrl: string | null; lines: OcrLine[] }) {
+export function ScanStage({
+  previewUrl,
+  lines,
+  progress,
+}: {
+  previewUrl: string | null;
+  lines: OcrLine[];
+  progress: string | null;
+}) {
   const reducedMotion = useReducedMotion();
   const [ratio, setRatio] = useState(0.7);
   const found = lines.filter((line) => line.confidence >= 45 && line.text.trim().length > 2);
 
   return (
     <div className="flex flex-col items-center gap-4 py-2">
-      {previewUrl && (
+      {previewUrl ? (
         <div
           className="relative overflow-hidden rounded-[18px]"
           style={{
@@ -82,13 +91,21 @@ export function ScanStage({ previewUrl, lines }: { previewUrl: string | null; li
           <ScanSweep />
           <FrameCorners />
         </div>
+      ) : (
+        <div
+          className="relative flex h-[220px] w-[160px] items-center justify-center overflow-hidden rounded-[18px]"
+          style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-secondary)" }}
+        >
+          <FileIcon size={44} />
+          <ScanSweep />
+        </div>
       )}
       <p
         role="status"
         className="text-base font-bold leading-[1.5]"
         style={{ color: "var(--text-primary)" }}
       >
-        {previewUrl ? "Reading receipt…" : "Reading file…"}
+        {progress ?? (previewUrl ? "Reading receipt…" : "Reading file…")}
       </p>
     </div>
   );
