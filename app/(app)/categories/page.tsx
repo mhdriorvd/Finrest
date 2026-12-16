@@ -36,7 +36,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <section className="bento-card p-5 sm:p-6">
+      <section className="bento-card p-3 sm:p-6">
         <CategoryManager
           categories={categories}
           type={type}

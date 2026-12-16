@@ -172,8 +172,8 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Exports &amp; Backup</h1>
-        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Exports &amp; Backup</h1>
+        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON.
         </p>
       </div>
@@ -227,20 +227,20 @@ export default function ReportsPage() {
           </div>
 
           <div
-            className="px-5 py-4 flex flex-wrap gap-2"
+            className="px-5 py-4 flex flex-wrap gap-2 max-sm:[&>*]:flex-auto max-sm:[&>*:first-child]:basis-full"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderTop: "1px solid var(--border-subtle)",
             }}
           >
-            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[40px] px-4 text-sm">
+            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm">
               Download PDF
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("xlsx")}
-              className="btn-secondary min-h-[40px] px-3.5 text-sm"
+              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
             >
               Excel (.xlsx)
             </button>
@@ -248,7 +248,7 @@ export default function ReportsPage() {
               type="button"
               disabled={busy}
               onClick={() => handleExportSpreadsheet("csv")}
-              className="btn-secondary min-h-[40px] px-3.5 text-sm"
+              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
             >
               CSV
             </button>
@@ -263,16 +263,16 @@ export default function ReportsPage() {
             </p>
           </div>
           <div
-            className="px-5 py-4 flex flex-wrap items-center gap-2.5"
+            className="px-5 py-4 flex flex-wrap items-center gap-2.5 max-sm:[&>*]:flex-auto"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderTop: "1px solid var(--border-subtle)",
             }}
           >
-            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[40px] px-4 text-sm">
+            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm">
               Download JSON Backup
             </button>
-            <label className="btn-secondary min-h-[40px] px-3.5 text-sm">
+            <label className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm">
               <span>Restore from JSON</span>
               <input
                 type="file"

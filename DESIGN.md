@@ -77,6 +77,8 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 - **Line Height:** Text (`14px`, `16px`) = **`1.5`** (`--leading-text`), Title (`20px`, `28px`) = **`1.2`** (`--leading-title`)
 - **Grey Details Contrast:** **`>= 6.7 : 1`** across Light & Dark surfaces (`--text-secondary`, `--text-tertiary`, `--text-placeholder`)
 
+On phones (below `640px`) the steps shrink to `24px` / `17px` / `15px` / `13px`. Form inputs stay at `16px`, so iOS does not zoom. In lists, a name takes at most `55%` of the card width and ends in `…`.
+
 | Role | Size | Weight | Line Height | Notes |
 |---|---|---|---|---|
 | Page Title / Hero Balance (`H1`) | `28px` (`1.75rem`, `.type-title`) | `700` | `1.2` | Page titles, hero ATM card balance, primary Net Worth |

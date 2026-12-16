@@ -361,8 +361,8 @@ export function TransactionSheet({
     displayAmount.length > 10
       ? "text-[1.8rem] sm:text-[2.15rem]"
       : displayAmount.length > 7
-        ? "text-[2.25rem] sm:text-[2.6rem]"
-        : "text-[2.75rem] sm:text-[3.1rem]";
+        ? "text-[2.1rem] sm:text-[2.6rem]"
+        : "text-[2.4rem] sm:text-[3.1rem]";
 
   const amountAccentColor = isExpense
     ? "var(--money-expense)"

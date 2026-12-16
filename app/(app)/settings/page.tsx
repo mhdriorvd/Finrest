@@ -244,10 +244,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5 max-w-2xl">
       <div>
-        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">
+        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">
           {isId ? "Pengaturan Aplikasi" : "App Settings"}
         </h1>
-        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           {isId
             ? "Atur kategori cashflow, bahasa, mata uang, profil, dan keamanan akun."
             : "Manage cashflow categories, language, currency, profile, and account security."}
@@ -293,7 +293,7 @@ export default function SettingsPage() {
                 </div>
                 <Link
                   href="/categories"
-                  className="btn-secondary min-h-[38px] px-3.5 text-sm shrink-0"
+                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
                 >
                   {isId ? "Kelola" : "Manage"}
                 </Link>
@@ -430,7 +430,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={installingPwa}
                     onClick={() => void handleInstallApp()}
-                    className="btn-secondary min-h-[38px] px-3.5 text-sm shrink-0"
+                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
                   >
                     {installingPwa
                       ? isId
@@ -492,7 +492,7 @@ export default function SettingsPage() {
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
                 >
                   {uploadingAvatar
                     ? isId
@@ -511,7 +511,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={uploadingAvatar}
                     onClick={() => void saveAvatarToServer(null)}
-                    className="btn-ghost min-h-[38px] px-3 text-sm"
+                    className="btn-ghost min-h-[44px] sm:min-h-[38px] px-3 text-sm"
                     style={{ color: "var(--status-danger)" }}
                   >
                     {isId ? "Hapus" : "Remove"}

@@ -31,6 +31,7 @@ import {
   LoadingPanel,
   StatusChip,
 } from "@/src/components/ui/Primitives";
+import { ChevronDownIcon } from "@/src/components/ui/Icons";
 import { FintechSelect, type FintechSelectOption } from "@/src/components/ui/FormControls";
 
 function getTimeGreeting(): string {
@@ -97,6 +98,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string>("all");
+  const [accountsOpen, setAccountsOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -172,14 +174,14 @@ export default function DashboardPage() {
           <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
             {greeting}
           </p>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em] truncate">
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] truncate">
             {displayName}
           </h1>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold leading-[1.5]"
+            className="hidden sm:inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold leading-[1.5]"
             style={{
               backgroundColor: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
@@ -224,7 +226,6 @@ export default function DashboardPage() {
                 holderName={displayName}
                 balance={activeCardAccount.currentBalance}
                 balanceLabel="Account balance"
-                badge="Active"
                 privacyMode={privacyMode}
                 onTogglePrivacy={togglePrivacyMode}
               />
@@ -266,7 +267,7 @@ export default function DashboardPage() {
               </h2>
               <Link
                 href="/accounts"
-                className="text-sm font-bold leading-[1.5] hover:underline"
+                className="tap-target text-sm font-bold leading-[1.5] hover:underline"
                 style={{ color: "var(--brand-accent)" }}
               >
                 {data.accounts.length > 3 ? `All cards (${data.accounts.length})` : "All cards"}
@@ -295,58 +296,94 @@ export default function DashboardPage() {
                 </span>
               </Link>
             ) : (
-              <div
-                className={`grid gap-2.5 ${
-                  data.accounts.length === 1
-                    ? "grid-cols-1"
-                    : data.accounts.length === 2
-                      ? "grid-cols-1 sm:grid-cols-2"
-                      : "grid-cols-1 sm:grid-cols-3"
-                }`}
-              >
-                {data.accounts.slice(0, 3).map((acc) => {
-                  const active = activeCardAccount?.id === acc.id;
-                  return (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      onClick={() => setSelectedCardId(active ? "all" : acc.id)}
-                      aria-pressed={active}
-                      className="bento-card bento-card-interactive p-3.5 text-left flex flex-col justify-between gap-2.5 transition-all"
-                      style={{
-                        backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
-                        borderColor: active ? "var(--brand-accent)" : "var(--border-subtle)",
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <BankLogoMark bankName={acc.bankName} size="xs" />
-                        {active && (
+              <div className="max-sm:overflow-hidden max-sm:rounded-[20px] max-sm:border max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--bg-surface)]">
+                {/* Phones keep the accounts folded until asked, so Home stays short. */}
+                <button
+                  type="button"
+                  onClick={() => setAccountsOpen((open) => !open)}
+                  aria-expanded={accountsOpen}
+                  aria-controls="dashboard-accounts"
+                  className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left sm:hidden"
+                >
+                  <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                    {data.accounts.slice(0, 3).map((acc) => (
+                      <BankLogoMark key={acc.id} bankName={acc.bankName} size="xs" />
+                    ))}
+                    {data.accounts.length > 3 && (
+                      <span
+                        className="pl-1 text-sm font-bold leading-[1.5]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        +{data.accounts.length - 3}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-[1.5]"
+                    style={{ color: "var(--brand-accent)" }}
+                  >
+                    {accountsOpen ? "Hide cards" : "View cards"}
+                    <ChevronDownIcon
+                      size={16}
+                      className={`transition-transform duration-200 ${accountsOpen ? "rotate-180" : ""}`}
+                    />
+                  </span>
+                </button>
+
+                <div
+                  id="dashboard-accounts"
+                  className={`${accountsOpen ? "grid" : "hidden"} grid-cols-1 sm:grid sm:gap-2.5 ${
+                    data.accounts.length === 1
+                      ? ""
+                      : data.accounts.length === 2
+                        ? "sm:grid-cols-2"
+                        : "sm:grid-cols-3"
+                  }`}
+                >
+                  {data.accounts.slice(0, 3).map((acc) => {
+                    const active = activeCardAccount?.id === acc.id;
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => setSelectedCardId(active ? "all" : acc.id)}
+                        aria-pressed={active}
+                        className={`flex min-h-[56px] items-center gap-3 border-t px-4 py-2.5 text-left transition-colors sm:flex-col sm:items-stretch sm:justify-between sm:gap-2.5 sm:rounded-[20px] sm:border sm:p-3.5 ${
+                          active
+                            ? "border-[var(--border-subtle)] bg-[var(--brand-tint)] sm:border-[var(--brand-accent)]"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:hover:border-[var(--border-control)]"
+                        }`}
+                      >
+                        <span className="flex shrink-0 items-center justify-between gap-2">
+                          <BankLogoMark bankName={acc.bankName} size="xs" />
+                          {active && (
+                            <span
+                              className="hidden h-2 w-2 shrink-0 rounded-full sm:block"
+                              style={{ backgroundColor: "var(--brand-accent)" }}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-3 sm:block">
                           <span
-                            className="h-2 w-2 rounded-full shrink-0"
-                            style={{ backgroundColor: "var(--brand-accent)" }}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p
-                          className="text-sm font-normal leading-[1.5] truncate"
-                          style={{
-                            color: active ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
-                          }}
-                        >
-                          {acc.name}
-                        </p>
-                        <p
-                          className="text-base font-bold leading-[1.2] tabular-nums-idr truncate mt-0.5"
-                          style={{ color: "var(--text-primary)" }}
-                        >
-                          {formatIDR(acc.currentBalance, privacyMode)}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+                            className="block min-w-0 truncate text-sm font-normal leading-[1.5]"
+                            style={{
+                              color: active ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
+                            }}
+                          >
+                            {acc.name}
+                          </span>
+                          <span
+                            className="block shrink-0 text-base font-bold leading-[1.2] tabular-nums-idr sm:mt-0.5 sm:truncate"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {formatIDR(acc.currentBalance, privacyMode)}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </section>
@@ -365,8 +402,8 @@ export default function DashboardPage() {
               </div>
 
               {/* Bold Untruncated Primary KPI Pair */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="min-w-0">
+              <div className="flex flex-wrap gap-x-5 gap-y-3 whitespace-nowrap">
+                <div className="min-w-fit flex-1 basis-[calc(50%-1.25rem)]">
                   <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                     Total Balance
                   </p>
@@ -374,7 +411,7 @@ export default function DashboardPage() {
                     <AnimatedIDR value={data.kpi.totalAssets} privacyMode={privacyMode} />
                   </p>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-fit flex-1 basis-[calc(50%-1.25rem)]">
                   <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                     Monthly Surplus
                   </p>
@@ -418,7 +455,7 @@ export default function DashboardPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-sm leading-[1.5] tabular-nums-idr">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm leading-[1.5] tabular-nums-idr">
                 <span className="inline-flex items-center gap-1.5 font-normal" style={{ color: "var(--text-secondary)" }}>
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
                   In {formatIDR(data.kpi.monthlyIncome, privacyMode)}
@@ -432,7 +469,7 @@ export default function DashboardPage() {
 
             {/* Clean Hairline Footer: Total Debt */}
             <div
-              className="pt-3 flex items-center justify-between gap-2 text-sm leading-[1.5]"
+              className="pt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm leading-[1.5]"
               style={{ borderTop: "1px solid var(--border-subtle)" }}
             >
               <span style={{ color: "var(--text-secondary)" }} className="font-normal">
@@ -475,7 +512,7 @@ export default function DashboardPage() {
               <GsapHealthRing score={data.healthScore.totalScore} size={58} />
             </div>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm leading-[1.5]">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-x-4 gap-y-2.5 text-sm leading-[1.5]">
               {data.healthScore.pillars.map((p) => {
                 const pct =
                   p.status === "not_configured" ? 0 : Math.round((p.score / p.maxScore) * 100);
@@ -483,7 +520,7 @@ export default function DashboardPage() {
                   <div key={p.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate font-normal" style={{ color: "var(--text-secondary)" }}>
-                        {p.label}
+                        {p.key === "budget_adherence" ? "Budgets" : p.label}
                       </span>
                       <span className="font-bold tabular-nums-idr">
                         {p.status === "not_configured" ? "-" : `${p.score}/${p.maxScore}`}
@@ -530,7 +567,7 @@ export default function DashboardPage() {
                 <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Upcoming Bills</h2>
                 <Link
                   href="/recurring"
-                  className="text-sm font-bold leading-[1.5] hover:underline"
+                  className="tap-target text-sm font-bold leading-[1.5] hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
                   View all
@@ -538,11 +575,11 @@ export default function DashboardPage() {
               </div>
               <ul className="soft-divide">
                 {data.reminders.slice(0, 4).map((r) => (
-                  <li key={r.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <li key={r.id} className="@container py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={r.title} type={r.type} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-base font-bold leading-[1.5] truncate">{r.title}</p>
+                        <p className="text-base font-bold leading-[1.5] max-w-[55cqw] truncate">{r.title}</p>
                         <div
                           className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
                           style={{ color: "var(--text-secondary)" }}
@@ -575,7 +612,7 @@ export default function DashboardPage() {
                 <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Budgets Near Limit</h2>
                 <Link
                   href="/budgets"
-                  className="text-sm font-bold leading-[1.5] hover:underline"
+                  className="tap-target text-sm font-bold leading-[1.5] hover:underline"
                   style={{ color: "var(--brand-accent)" }}
                 >
                   Manage budgets
@@ -583,11 +620,11 @@ export default function DashboardPage() {
               </div>
               <ul className="soft-divide">
                 {data.budgetAlerts.slice(0, 4).map((b) => (
-                  <li key={b.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <li key={b.id} className="@container py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={b.categoryName} type="expense" icon={b.categoryIcon} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-base font-bold leading-[1.5] truncate">
+                        <p className="text-base font-bold leading-[1.5] max-w-[55cqw] truncate">
                           {formatShortCategory(b.categoryName)}
                         </p>
                         <p className="text-sm font-normal leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
@@ -614,7 +651,7 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Recent Cashflow</h2>
             <Link
               href="/transactions"
-              className="text-sm font-bold leading-[1.5] hover:underline"
+              className="tap-target text-sm font-bold leading-[1.5] hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
               View ledger
@@ -633,7 +670,7 @@ export default function DashboardPage() {
                 const shortCat = tx.categoryName ? formatShortCategory(tx.categoryName) : tx.type;
                 const title = parsedNote.cleanNote || shortCat;
                 return (
-                  <li key={tx.id} className="py-3 first:pt-0 last:pb-0 flex items-center gap-3">
+                  <li key={tx.id} className="@container py-3 first:pt-0 last:pb-0 flex items-center gap-3">
                     <CategoryAvatar
                       name={tx.categoryName || title}
                       type={tx.type}
@@ -642,7 +679,7 @@ export default function DashboardPage() {
                     />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-base font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0">
+                        <p className="text-base font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0 max-w-[55cqw]">
                           {title}
                         </p>
                         <span
@@ -687,7 +724,7 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Dedicated Savings</h2>
             <Link
               href="/savings"
-              className="text-sm font-bold leading-[1.5] hover:underline"
+              className="tap-target text-sm font-bold leading-[1.5] hover:underline"
               style={{ color: "var(--brand-accent)" }}
             >
               View goals
@@ -711,11 +748,11 @@ export default function DashboardPage() {
                     </div>
                     <GsapProgressBar percent={g.progress.progressPercent} heightClass="h-1.5" />
                     <div
-                      className="flex justify-between items-center gap-2 text-sm font-normal leading-[1.5] tabular-nums-idr"
+                      className="flex flex-wrap justify-between items-center gap-x-2 text-sm font-normal leading-[1.5] tabular-nums-idr"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <AccountInlineBadge bankName={g.bankName} label={g.bankName} />
-                      <span className="truncate">
+                      <span className="whitespace-nowrap">
                         {formatIDR(g.currentAmount, privacyMode)} / {formatIDR(g.targetAmount, privacyMode)}
                       </span>
                     </div>

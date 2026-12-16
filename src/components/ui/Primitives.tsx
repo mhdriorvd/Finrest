@@ -107,7 +107,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors"
+                className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors"
                 style={{
                   backgroundColor: "var(--bg-subtle)",
                   border: "1px solid var(--border-subtle)",
@@ -177,7 +177,7 @@ export function CopyAccountNumber({
         whileTap={{ scale: 0.95 }}
         onClick={handleCopy}
         aria-label={`Copy account number ${bankName ?? ""}`.trim()}
-        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold leading-[1.5] transition-colors"
+        className="tap-target inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold leading-[1.5] transition-colors"
         style={{
           backgroundColor: copied ? "var(--status-success-bg)" : "var(--bg-surface-strong)",
           color: copied ? "var(--status-success)" : "var(--text-primary)",
@@ -208,7 +208,7 @@ export function StatusChip({
 
   return (
     <span
-      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-bold leading-[1.5]"
+      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-bold leading-[1.5]"
       style={{ backgroundColor: styles.bg, color: styles.fg }}
     >
       {children}

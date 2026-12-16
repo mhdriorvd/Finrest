@@ -242,15 +242,15 @@ export default function DebtsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Debt Payoff</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Debt Payoff</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Compare Avalanche, Snowball, and Custom Priority to minimize interest.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primary min-h-[40px] px-4 text-sm"
+          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Debt</span>
@@ -264,7 +264,7 @@ export default function DebtsPage() {
             <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Remaining Debt
             </p>
-            <p className="mt-1 text-[28px] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]">
+            <p className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]">
               <AnimatedIDR value={totalRemaining} privacyMode={privacyMode} />
             </p>
           </div>
@@ -496,7 +496,7 @@ export default function DebtsPage() {
               <button
                 type="button"
                 onClick={() => setShowSchedule((v) => !v)}
-                className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
               >
                 {showSchedule ? "Hide Monthly Schedule" : "View Monthly Schedule"}
               </button>
@@ -568,8 +568,8 @@ export default function DebtsPage() {
                         <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
                       )}
                       <div className="min-w-0">
-                        <h3 className="text-base font-bold leading-[1.2] truncate">{debt.name}</h3>
-                        <p className="text-sm font-normal leading-[1.5] mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
+                        <h3 className="text-base font-bold leading-[1.2] line-clamp-2">{debt.name}</h3>
+                        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                           {debt.creditor} · {DEBT_TYPE_LABELS[debt.debtType]} · Due day {debt.dueDay}
                         </p>
                       </div>
@@ -582,7 +582,7 @@ export default function DebtsPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-sm tabular-nums-idr">
-                    <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <div>
                       <span className="text-sm font-normal leading-[1.5] block" style={{ color: "var(--text-secondary)" }}>
                         Remaining principal
                       </span>
@@ -590,7 +590,7 @@ export default function DebtsPage() {
                         {formatIDR(debt.remainingAmount, privacyMode)}
                       </p>
                     </div>
-                    <div className="rounded-[12px] p-3" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                    <div>
                       <span className="text-sm font-normal leading-[1.5] block" style={{ color: "var(--text-secondary)" }}>
                         Minimum payment
                       </span>
@@ -609,10 +609,7 @@ export default function DebtsPage() {
                   </div>
 
                   {debt.paymentAccountNumber && (
-                    <div
-                      className="rounded-[12px] px-3.5 py-2.5"
-                      style={{ backgroundColor: "var(--bg-subtle)" }}
-                    >
+                    <div>
                       <p className="text-sm mb-1 font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         Payment VA / Account
                       </p>

@@ -152,6 +152,27 @@ html:not(.lenis) {
   --shadow-dock: 0 14px 36px -8px rgba(0, 0, 0, 0.62);
 }
 
+/* Phones use a smaller scale. Tailwind's text utilities read the same steps. */
+@media (max-width: 639px) {
+  :root {
+    --type-caption: 0.8125rem;
+    --type-body: 0.9375rem;
+    --type-subtitle: 1.0625rem;
+    --type-title: 1.5rem;
+    --text-sm: var(--type-caption);
+    --text-base: var(--type-body);
+    --text-xl: var(--type-subtitle);
+  }
+
+  /* Below 16px, iOS zooms the page when a field gets focus. */
+  input.text-base,
+  textarea.text-base,
+  input.control-input,
+  textarea.control-input {
+    font-size: 1rem;
+  }
+}
+
 @layer base {
   html {
     background-color: var(--bg-canvas);
@@ -385,6 +406,21 @@ html:not(.lenis) {
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
     transition: border-color 160ms ease, box-shadow 180ms ease;
+  }
+
+  /* A small control with a finger-sized touch area around it. */
+  .tap-target {
+    position: relative;
+  }
+
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 
   .bento-card-interactive:hover {

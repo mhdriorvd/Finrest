@@ -248,7 +248,7 @@ export function AtmBankCard({
   accountNumber = "",
   holderName,
   balance,
-  balanceLabel = "Available balance",
+  balanceLabel = "Balance",
   badge,
   secondaryPill,
   isMaster = false,
@@ -263,6 +263,8 @@ export function AtmBankCard({
   const [copied, setCopied] = useState(false);
   const cardTheme = resolveAtmCardTheme(bankName, isMaster);
   const isHero = variant === "hero";
+  // A balance in the billions needs the room the chip drawing takes on a phone.
+  const isLongBalance = Math.abs(balance) >= 1_000_000_000;
 
   async function handleCopy() {
     if (!accountNumber.trim()) return;
@@ -276,7 +278,7 @@ export function AtmBankCard({
   }
 
   const sizeClasses = isMaster
-    ? "min-h-[268px] sm:min-h-[284px] p-6 sm:p-7"
+    ? "min-h-[268px] sm:min-h-[284px] p-5 sm:p-7"
     : isHero
       ? "h-[216px] sm:h-[224px] p-5 sm:p-6"
       : "h-[216px] sm:h-[224px] p-5";
@@ -331,8 +333,8 @@ export function AtmBankCard({
                 <p className="text-base font-bold leading-[1.2] truncate text-white">
                   {title}
                 </p>
-                {badge && (
-                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-xs font-bold leading-[1.2] text-white/95">
+                {badge && isHero && (
+                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-xs font-bold leading-[1.2] text-white/95 max-[359px]:hidden">
                     {badge}
                   </span>
                 )}
@@ -354,7 +356,7 @@ export function AtmBankCard({
                 type="button"
                 onClick={onTogglePrivacy}
                 aria-label={privacyMode ? "Show balance" : "Hide balance"}
-                className="hero-glass-btn inline-flex h-9 w-9 items-center justify-center rounded-full"
+                className="hero-glass-btn tap-target inline-flex h-9 w-9 items-center justify-center rounded-full"
               >
                 {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
               </button>
@@ -371,16 +373,32 @@ export function AtmBankCard({
               {balanceLabel}
             </p>
             <div
-              className={`mt-1 font-bold tabular-nums-idr tracking-tight leading-[1.2] text-white ${
-                isHero ? "text-[28px]" : "text-xl"
+              className={`mt-1 whitespace-nowrap font-bold tabular-nums-idr tracking-tight leading-[1.2] text-white ${
+                isHero
+                  ? isLongBalance
+                    ? "text-[1.375rem] sm:text-[length:var(--type-title)]"
+                    : "text-[length:var(--type-title)]"
+                  : "text-xl"
               }`}
             >
               <AnimatedIDR value={balance} privacyMode={privacyMode} />
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <EmvChipSvg compact={!isHero} />
-            {isHero && <ContactlessSvg />}
+          <div
+            className={`shrink-0 flex-col items-end gap-1.5 ${
+              isLongBalance ? "hidden sm:flex" : "hidden min-[360px]:flex"
+            }`}
+          >
+            {/* The badge sits here, so the account name keeps the full row. */}
+            {badge && !isHero && (
+              <span className="whitespace-nowrap rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-xs font-bold leading-[1.2] text-white/95">
+                {badge}
+              </span>
+            )}
+            <span className="flex items-center gap-2">
+              <EmvChipSvg compact={!isHero} />
+              {isHero && <ContactlessSvg />}
+            </span>
           </div>
         </div>
 
@@ -399,7 +417,7 @@ export function AtmBankCard({
                 type="button"
                 onClick={handleCopy}
                 aria-label={`Copy account number for ${title}`}
-                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white transition-colors"
+                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white transition-colors"
               >
                 {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                 <span>{copied ? "Copied" : "Copy"}</span>

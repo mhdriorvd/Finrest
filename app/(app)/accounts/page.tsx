@@ -311,17 +311,17 @@ export default function AccountsPage() {
       {/* Compact Neo-Bank Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Cards &amp; Accounts</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Cards &amp; Accounts</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
             Copy account numbers directly from any card or move funds between accounts.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:[&>*]:flex-auto max-sm:[&>*]:whitespace-nowrap">
           {activeAccounts.length >= 2 && (
             <button
               type="button"
               onClick={() => openTransfer()}
-              className="btn-secondary min-h-[40px] px-3.5 text-sm"
+              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
             >
               <TransferIcon size={16} />
               <span>Transfer</span>
@@ -330,7 +330,7 @@ export default function AccountsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="btn-primary min-h-[40px] px-4 text-sm"
+            className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
           >
             <PlusIcon size={16} />
             <span>Add Debit Card</span>
@@ -345,27 +345,21 @@ export default function AccountsPage() {
             <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Active Account Balance
             </p>
-            <p className="mt-1 text-[28px] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
+            <p className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
               <AnimatedIDR value={totalBalance} privacyMode={privacyMode} />
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-secondary)",
-              }}
+              className="text-sm font-normal leading-[1.5]"
+              style={{ color: "var(--text-secondary)" }}
             >
               {activeAccounts.length} active {activeAccounts.length === 1 ? "account" : "accounts"}
             </span>
             <div
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-primary)",
-              }}
+              className="inline-flex items-center gap-2 text-sm font-bold leading-[1.5]"
+              style={{ color: "var(--text-primary)" }}
             >
               <label htmlFor="show-archived-accounts" className="cursor-pointer select-none">
                 Show archived
@@ -457,7 +451,7 @@ export default function AccountsPage() {
                     }
                     bankName={acc.bankName}
                     accountNumber={acc.accountNumber}
-                    holderName={acc.accountHolder || acc.bankName}
+                    holderName={acc.accountHolder}
                     balance={acc.currentBalance}
                     badge={acc.isArchived ? "Archived" : ROLE_LABELS[acc.role]}
                     isArchived={acc.isArchived}
@@ -470,7 +464,7 @@ export default function AccountsPage() {
                         aria-expanded={menuOpen}
                         aria-label={`Account actions for ${acc.name}`}
                         title="Account actions"
-                        className="hero-glass-btn inline-flex h-8 w-8 items-center justify-center rounded-full"
+                        className="hero-glass-btn tap-target inline-flex h-8 w-8 items-center justify-center rounded-full"
                       >
                         <MoreHorizontalIcon size={16} />
                       </button>

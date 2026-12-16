@@ -208,7 +208,7 @@ export function AppShell({
         >
           <div className="space-y-5">
             <div className="flex items-center justify-between px-2 pt-0.5">
-              <Link href="/dashboard" aria-label="Finrest home" className="inline-flex items-center">
+              <Link href="/dashboard" aria-label="Finrest home" className="tap-target inline-flex items-center">
                 <FinrestLogo />
               </Link>
             </div>
@@ -330,7 +330,7 @@ export function AppShell({
                   onClick={() => setDrawerOpen(true)}
                   aria-expanded={drawerOpen}
                   aria-label="Open navigation menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
+                  className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     border: "1px solid var(--border-subtle)",
@@ -339,7 +339,7 @@ export function AppShell({
                 >
                   <MenuIcon size={18} />
                 </button>
-                <Link href="/dashboard" aria-label="Finrest home" className="inline-flex items-center">
+                <Link href="/dashboard" aria-label="Finrest home" className="tap-target inline-flex items-center">
                   <FinrestLogo compact />
                 </Link>
               </div>
@@ -359,7 +359,7 @@ export function AppShell({
                   aria-pressed={privacyMode}
                   title="Privacy mode (Shift + P)"
                   aria-label={privacyMode ? "Show balances" : "Hide balances"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
+                  className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors"
                   style={{
                     backgroundColor: privacyMode ? "var(--brand-tint)" : "var(--bg-surface)",
                     border: privacyMode
@@ -628,7 +628,7 @@ export function AppShell({
                                   href={item.href}
                                   aria-current={active ? "page" : undefined}
                                   data-active={active ? "true" : undefined}
-                                  className="nav-item-link relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm leading-[1.5]"
+                                  className="nav-item-link relative flex items-center gap-3 min-h-[44px] bg-transparent px-3 text-sm leading-[1.5]"
                                   style={{
                                     fontWeight: active ? 700 : 400,
                                   }}

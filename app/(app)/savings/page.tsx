@@ -216,15 +216,15 @@ export default function SavingsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Each goal links 1-to-1 to its own bank account so savings stay separate.
           </p>
         </div>
         <button
           type="button"
           onClick={() => openCreateGoal()}
-          className="btn-primary min-h-[40px] px-4 text-sm"
+          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Create Goal</span>
@@ -239,7 +239,7 @@ export default function SavingsPage() {
               Total Saved
             </p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
-              <p className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2]">
+              <p className="text-[length:var(--type-title)] font-bold tracking-[-0.025em] leading-[1.2]">
                 <AnimatedIDR value={totalSaved} privacyMode={privacyMode} />
               </p>
               <span className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
@@ -251,11 +251,8 @@ export default function SavingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone="success">{overallSavedPct}% reached</StatusChip>
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-secondary)",
-              }}
+              className="text-sm font-normal leading-[1.5]"
+              style={{ color: "var(--text-secondary)" }}
             >
               {data?.goals.length ?? 0} dedicated {(data?.goals.length ?? 0) === 1 ? "account" : "accounts"}
             </span>
@@ -273,7 +270,7 @@ export default function SavingsPage() {
 
       {/* Clean View Switcher: Dedicated Goals vs Planning Calculators */}
       <div
-        className="inline-flex rounded-full p-1"
+        className="flex rounded-full p-1 sm:inline-flex"
         style={{
           backgroundColor: "var(--bg-surface)",
           border: "1px solid var(--border-subtle)",
@@ -295,7 +292,7 @@ export default function SavingsPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.value)}
-              className="relative min-h-[38px] rounded-full px-4 text-sm font-bold leading-[1.5]"
+              className="relative min-h-[44px] flex-auto whitespace-nowrap rounded-full px-3 text-sm sm:min-h-[38px] sm:px-4 font-bold leading-[1.5]"
               style={{
                 color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
               }}
@@ -340,29 +337,21 @@ export default function SavingsPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <BankLogoMark bankName={goal.bankName} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-base font-bold leading-[1.2] truncate">{goal.name}</h2>
-                        <p className="text-sm font-normal leading-[1.5] mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>
-                          {goal.accountName} ({goal.bankName})
+                        <h2 className="text-base font-bold leading-[1.2] line-clamp-2">{goal.name}</h2>
+                        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                          {goal.goalType === "emergency"
+                            ? "Emergency fund"
+                            : `${goal.priority === "high" ? "High" : goal.priority === "low" ? "Low" : "Medium"} priority`}
                         </p>
                       </div>
                     </div>
-                    <StatusChip
-                      tone={
-                        goal.goalType === "emergency" || goal.progress.progressPercent >= 100
-                          ? "success"
-                          : "neutral"
-                      }
-                    >
-                      {goal.progress.progressPercent >= 100
-                        ? "Goal Reached"
-                        : goal.goalType === "emergency"
-                          ? "Emergency Fund"
-                          : `${goal.priority === "high" ? "High" : goal.priority === "low" ? "Low" : "Medium"} priority`}
-                    </StatusChip>
+                    {goal.progress.progressPercent >= 100 && (
+                      <StatusChip tone="success">Goal reached</StatusChip>
+                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex items-baseline justify-between gap-2 tabular-nums-idr">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 tabular-nums-idr">
                       <span className="text-xl font-bold leading-[1.2]">
                         {formatIDR(goal.currentAmount, privacyMode)}
                       </span>
@@ -373,12 +362,9 @@ export default function SavingsPage() {
                     <GsapProgressBar percent={goal.progress.progressPercent} heightClass="h-2" />
                   </div>
 
-                  <div
-                    className="rounded-[12px] px-3.5 py-2.5"
-                    style={{ backgroundColor: "var(--bg-subtle)" }}
-                  >
+                  <div>
                     <p className="text-sm mb-1 font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                      Dedicated 1-to-1 Account
+                      {goal.accountName}
                     </p>
                     <CopyAccountNumber
                       accountNumber={goal.accountNumber}
@@ -403,7 +389,7 @@ export default function SavingsPage() {
                       type="button"
                       onClick={() => openContribute(goal)}
                       disabled={data.accounts.length < 2}
-                      className="btn-primary min-h-[38px] px-4 text-sm"
+                      className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm max-sm:flex-auto"
                     >
                       Transfer to Goal
                     </button>

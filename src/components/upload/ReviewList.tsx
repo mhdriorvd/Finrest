@@ -326,10 +326,10 @@ const ReviewItem = memo(function ReviewItem({
           aria-expanded={isOpen}
           aria-label={`Edit ${title}`}
           onClick={() => onToggleOpen(row.id)}
-          className="flex min-h-[64px] min-w-0 flex-1 items-center gap-2 rounded-[14px] px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)]"
+          className="@container flex min-h-[64px] min-w-0 flex-1 items-center gap-2 rounded-[14px] px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-focus)]"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-bold leading-[1.5]">{title}</span>
+            <span className="block max-w-[55cqw] truncate text-base font-bold leading-[1.5]">{title}</span>
             <span
               className="block truncate text-sm leading-[1.5]"
               style={{ color: "var(--text-secondary)" }}

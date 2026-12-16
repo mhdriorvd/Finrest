@@ -192,8 +192,8 @@ export default function PlannerPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Payday Split</h1>
-        <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Payday Split</h1>
+        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           Allocate your paycheck across essentials, debt payoff, and dedicated 1-to-1 savings accounts.
         </p>
       </div>

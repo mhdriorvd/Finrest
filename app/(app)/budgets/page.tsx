@@ -179,30 +179,30 @@ export default function BudgetsPage() {
       {/* Compact Neo-Bank Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Monthly Budgets</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Monthly Budgets</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Category spending caps with alerts at 80% and 100%.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:flex-auto">
           <FintechMonthPicker
             id="budget-month"
             ariaLabel="Select budget month"
             value={month}
             onChange={setMonth}
-            className="w-[196px]"
+            className="sm:w-[196px]"
           />
           <button
             type="button"
             onClick={handleCopyPrev}
-            className="btn-secondary min-h-[40px] px-3.5 text-sm"
+            className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
           >
             Copy Last Month
           </button>
           <button
             type="button"
             onClick={() => openAdd()}
-            className="btn-primary min-h-[40px] px-4 text-sm"
+            className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
           >
             <PlusIcon size={16} />
             <span>Set Limit</span>
@@ -230,7 +230,7 @@ export default function BudgetsPage() {
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums-idr">
                 <p
-                  className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2]"
+                  className="text-[length:var(--type-title)] font-bold tracking-[-0.025em] leading-[1.2]"
                   style={{
                     color:
                       totalRemaining < 0 ? "var(--status-danger)" : "var(--text-primary)",
@@ -397,13 +397,13 @@ export default function BudgetsPage() {
               return (
                 <article
                   key={item.id}
-                  className="bento-card bento-card-interactive p-5 space-y-3.5"
+                  className="@container bento-card bento-card-interactive p-5 space-y-3.5"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryAvatar name={item.categoryName} icon={item.categoryIcon} size="sm" />
                       <div className="min-w-0">
-                        <h2 className="text-base font-bold leading-[1.2] truncate">{itemLabel}</h2>
+                        <h2 className="text-base font-bold leading-[1.2] max-w-[55cqw] truncate">{itemLabel}</h2>
                         <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                           {item.isEssential ? "Essential" : "Discretionary"}
                         </p>
@@ -429,7 +429,7 @@ export default function BudgetsPage() {
                   </div>
 
                   <div
-                    className="pt-3 flex items-center justify-between gap-2"
+                    className="pt-2 sm:pt-3 flex items-center justify-between gap-2"
                     style={{ borderTop: "1px solid var(--border-subtle)" }}
                   >
                     <span
@@ -448,13 +448,13 @@ export default function BudgetsPage() {
                           : `${formatIDR(item.remainingAmount, privacyMode)} left`}
                     </span>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center sm:gap-1">
                       <button
                         type="button"
                         onClick={() => openAdd(item)}
                         aria-label={`Edit budget limit for ${itemLabel}`}
                         title="Edit budget limit"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         <EditIcon size={15} />
@@ -464,7 +464,7 @@ export default function BudgetsPage() {
                         onClick={() => handleDelete(item.id)}
                         aria-label={`Delete budget for ${itemLabel}`}
                         title="Delete budget"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
+                        className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
                         style={{ color: "var(--status-danger)" }}
                       >
                         <TrashIcon size={15} />

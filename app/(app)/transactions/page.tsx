@@ -288,8 +288,8 @@ function TransactionsContent() {
     <div className="space-y-5">
       {/* Compact Neo-Bank Page Header */}
       <div>
-        <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Cashflow</h1>
-        <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
+        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Cashflow</h1>
+        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
           Account balances update right away on every entry.
         </p>
       </div>
@@ -308,7 +308,7 @@ function TransactionsContent() {
                 </StatusChip>
               </div>
               <p
-                className="mt-1 text-[28px] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
+                className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
                 style={{
                   color:
                     txResult.summary.netCashflow > 0
@@ -417,7 +417,7 @@ function TransactionsContent() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTypeFilter(chip.value)}
-                className={`shrink-0 rounded-full px-3.5 py-1 text-sm leading-[1.5] transition-colors ${
+                className={`shrink-0 rounded-full px-3.5 py-1 max-sm:min-h-[40px] text-sm leading-[1.5] transition-colors ${
                   active ? "font-bold" : "font-normal"
                 }`}
                 style={{
@@ -469,7 +469,7 @@ function TransactionsContent() {
                   <div className="flex items-baseline justify-between gap-3 pr-3.5 sm:pr-5">
                     <div className="flex items-baseline gap-2 min-w-0">
                       <h2
-                        className="text-base font-bold leading-[1.2] tracking-[-0.01em] truncate"
+                        className="text-base font-bold leading-[1.2] tracking-[-0.01em]"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {formatLedgerDayHeading(dateKey, todayIso, yesterdayIso)}
@@ -513,7 +513,7 @@ function TransactionsContent() {
                         const txTitle = parsedNote.cleanNote || shortCat;
 
                         return (
-                          <li key={tx.id} className="relative">
+                          <li key={tx.id} className="@container relative">
                             {rowIdx > 0 && (
                               <div
                                 aria-hidden="true"
@@ -538,7 +538,7 @@ function TransactionsContent() {
                               <div className="flex-1 min-w-0 space-y-0.5">
                                 <div className="flex items-baseline justify-between gap-3">
                                   <p
-                                    className="text-sm font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0"
+                                    className="text-sm font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0 max-w-[55cqw]"
                                     style={{ color: "var(--text-primary)" }}
                                   >
                                     {txTitle}
@@ -556,7 +556,7 @@ function TransactionsContent() {
                                     className="flex items-center min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
                                     style={{ color: "var(--text-secondary)" }}
                                   >
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 max-w-[55cqw] truncate">
                                       {tx.accountName}
                                       {tx.destinationAccountName
                                         ? ` → ${tx.destinationAccountName}`

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   buildCategoryGroups,
@@ -88,6 +88,7 @@ export function CategoryManager({
   const [customOtherOpen, setCustomOtherOpen] = useState(false);
   const [customOtherName, setCustomOtherName] = useState("");
   const [customOtherSaving, setCustomOtherSaving] = useState(false);
+  const editFormRef = useRef<HTMLFormElement | null>(null);
   const customOtherInputRef = useRef<HTMLInputElement | null>(null);
 
   const isManage = mode === "manage";
@@ -175,6 +176,18 @@ export function CategoryManager({
     setEditEssential(cat.isEssential);
     setError(null);
   }
+
+  // The form opens above the list, out of view when the row is far down.
+  const editingId = editingCat?.id;
+  useEffect(() => {
+    if (!editingId) return;
+    // Waits for the form to finish opening, so its full height is known.
+    const timer = window.setTimeout(
+      () => editFormRef.current?.scrollIntoView({ block: "start", behavior: "instant" }),
+      200
+    );
+    return () => window.clearTimeout(timer);
+  }, [editingId]);
 
   async function handleToggleFavorite(cat: CategoryRecord) {
     const nextFav = !cat.isFavorite;
@@ -364,7 +377,7 @@ export function CategoryManager({
               type="button"
               onClick={onBack}
               aria-label="Go back"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)]"
+              className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)]"
               style={{ color: "var(--text-primary)" }}
             >
               <ChevronLeftIcon size={20} />
@@ -374,7 +387,7 @@ export function CategoryManager({
             className={`${
               compactHeader
                 ? "text-xl font-bold leading-[1.2] tracking-[-0.015em]"
-                : "text-[28px] font-bold leading-[1.2] tracking-[-0.025em]"
+                : "text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]"
             } truncate`}
           >
             {headerTitle}
@@ -388,7 +401,7 @@ export function CategoryManager({
               setMode((m) => (m === "picker" ? "manage" : "picker"));
               setEditingCat(null);
             }}
-            className="btn-secondary min-h-[38px] px-3.5 text-sm shrink-0"
+            className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
           >
             {isManage ? "Done" : "Manage"}
           </button>
@@ -409,8 +422,8 @@ export function CategoryManager({
             setAddIcon(next === "income" ? "💰" : "🍜");
           }}
           options={[
-            { value: "expense", label: "Expense Categories", tone: "expense" },
-            { value: "income", label: "Income Categories", tone: "income" },
+            { value: "expense", label: "Expense", tone: "expense" },
+            { value: "income", label: "Income", tone: "income" },
           ]}
         />
       )}
@@ -430,7 +443,7 @@ export function CategoryManager({
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search category"
           placeholder="Search category"
-          className="w-full bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
+          className="w-full self-stretch bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
           style={{ color: "var(--text-primary)" }}
         />
         {search && (
@@ -438,7 +451,7 @@ export function CategoryManager({
             type="button"
             onClick={() => setSearch("")}
             aria-label="Clear search"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+            className="tap-target inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
             style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-secondary)" }}
           >
             <CloseIcon size={12} />
@@ -571,7 +584,7 @@ export function CategoryManager({
 
               <div>
                 <span className="field-label">Choose icon</span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 max-sm:max-h-[204px] max-sm:overflow-y-auto max-sm:overscroll-contain thin-scroll">
                   {CURATED_CATEGORY_ICONS.map((emoji, idx) => {
                     const active = addIcon === emoji;
                     return (
@@ -579,7 +592,7 @@ export function CategoryManager({
                         key={`${emoji}-${idx}`}
                         type="button"
                         onClick={() => setAddIcon(emoji)}
-                        className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
+                        className="h-11 w-11 sm:h-9 sm:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
                         style={{
                           backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
                           border: active
@@ -624,14 +637,14 @@ export function CategoryManager({
                   <button
                     type="button"
                     onClick={() => setAddOpen(false)}
-                    className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={addSaving}
-                    className="btn-primary min-h-[38px] px-4 text-sm"
+                    className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
                   >
                     {addSaving ? "Saving..." : "Save Category"}
                   </button>
@@ -647,12 +660,13 @@ export function CategoryManager({
         {editingCat && (
           <motion.form
             key="edit-cat-form"
+            ref={editFormRef}
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             onSubmit={handleEditSubmit}
-            className="overflow-hidden"
+            className="scroll-mt-[calc(74px+env(safe-area-inset-top,0px))] overflow-hidden"
           >
             <div
               className="rounded-[18px] p-4 space-y-3.5"
@@ -732,7 +746,7 @@ export function CategoryManager({
 
               <div>
                 <span className="field-label">Choose icon</span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 max-sm:max-h-[204px] max-sm:overflow-y-auto max-sm:overscroll-contain thin-scroll">
                   {CURATED_CATEGORY_ICONS.map((emoji, idx) => {
                     const active = editIcon === emoji;
                     return (
@@ -740,7 +754,7 @@ export function CategoryManager({
                         key={`edit-${emoji}-${idx}`}
                         type="button"
                         onClick={() => setEditIcon(emoji)}
-                        className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
+                        className="h-11 w-11 sm:h-9 sm:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
                         style={{
                           backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
                           border: active
@@ -771,18 +785,28 @@ export function CategoryManager({
                   <span />
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-auto">
+                  <button
+                    type="button"
+                    disabled={busyId === editingCat.id}
+                    onClick={() => void handleDelete(editingCat)}
+                    className="btn-ghost min-h-[44px] sm:min-h-[38px] px-3 text-sm"
+                    style={{ color: "var(--status-danger)" }}
+                  >
+                    <TrashIcon size={15} />
+                    <span>Delete</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setEditingCat(null)}
-                    className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={editSaving}
-                    className="btn-primary min-h-[38px] px-4 text-sm"
+                    className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
                   >
                     {editSaving ? "Saving..." : "Save Changes"}
                   </button>
@@ -809,7 +833,7 @@ export function CategoryManager({
               return (
                 <div
                   key={`fav-row-${fav.id}`}
-                  className="flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
+                  className="flex items-center justify-between gap-2 rounded-[14px] px-1 py-1 sm:px-2.5 sm:py-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
                   style={
                     selected
                       ? {
@@ -822,11 +846,11 @@ export function CategoryManager({
                   <button
                     type="button"
                     onClick={() => onSelectCategory?.(fav)}
-                    className="flex flex-1 min-w-0 items-center gap-3 text-left"
+                    className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                   >
                     <CategoryEmojiIcon name={fav.name} type={fav.type} icon={fav.icon} />
                     <span
-                      className={`text-base leading-[1.5] truncate ${
+                      className={`text-base leading-[1.35] line-clamp-2 break-words ${
                         selected ? "font-bold" : "font-normal"
                       }`}
                     >
@@ -846,7 +870,7 @@ export function CategoryManager({
                     onClick={() => void handleToggleFavorite(fav)}
                     aria-label={`Remove ${favLabel} from favorites`}
                     aria-pressed
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
+                    className="tap-target inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
                     style={{ color: "#EAB308" }}
                   >
                     <StarIcon size={18} filled />
@@ -874,7 +898,7 @@ export function CategoryManager({
                 type="button"
                 disabled={customOtherSaving}
                 onClick={() => void handleCustomOtherSubmit(search.trim())}
-                className="btn-primary min-h-[40px] px-4 text-sm"
+                className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
               >
                 <PlusIcon size={15} />
                 <span>
@@ -911,7 +935,7 @@ export function CategoryManager({
                     <div key={parent.id} className="rounded-[14px]">
                       {/* Parent Row */}
                       <div
-                        className="flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="flex items-center justify-between gap-2 rounded-[14px] px-1 py-1 sm:px-2.5 sm:py-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
                         style={
                           parentSelected || (isOthersCustomRow && customOtherOpen)
                             ? {
@@ -941,7 +965,7 @@ export function CategoryManager({
                               openEditForm(parent);
                             }
                           }}
-                          className="flex flex-1 min-w-0 items-center gap-3 text-left"
+                          className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                         >
                           <CategoryEmojiIcon
                             name={parent.name}
@@ -949,7 +973,7 @@ export function CategoryManager({
                             icon={parent.icon}
                           />
                           <span
-                            className={`text-base leading-[1.5] truncate ${
+                            className={`text-base leading-[1.35] line-clamp-2 break-words ${
                               parentSelected ? "font-bold" : "font-normal"
                             }`}
                           >
@@ -964,7 +988,7 @@ export function CategoryManager({
                           )}
                         </button>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center sm:gap-1 shrink-0">
                           {isManage && (
                             <>
                               <button
@@ -972,21 +996,10 @@ export function CategoryManager({
                                 onClick={() => openEditForm(parent)}
                                 aria-label={`Edit ${parentLabel}`}
                                 title="Edit category"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                                className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                                 style={{ color: "var(--text-secondary)" }}
                               >
                                 <EditIcon size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === parent.id}
-                                onClick={() => void handleDelete(parent)}
-                                aria-label={`Delete ${parentLabel}`}
-                                title="Delete category"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--status-danger-bg)]"
-                                style={{ color: "var(--status-danger)" }}
-                              >
-                                <TrashIcon size={15} />
                               </button>
                             </>
                           )}
@@ -1000,7 +1013,7 @@ export function CategoryManager({
                                 : `Add ${parentLabel} to favorites`
                             }
                             aria-pressed={parent.isFavorite}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform active:scale-90"
+                            className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
                             style={{
                               color: parent.isFavorite
                                 ? "#EAB308"
@@ -1020,7 +1033,7 @@ export function CategoryManager({
                                   ? `Collapse ${parentLabel} subcategories`
                                   : `Expand ${parentLabel} subcategories`
                               }
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                              className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               <ChevronDownIcon
@@ -1045,7 +1058,7 @@ export function CategoryManager({
                               }}
                               aria-expanded={customOtherOpen}
                               aria-label="Enter custom category"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                              className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               <ChevronDownIcon
@@ -1056,7 +1069,7 @@ export function CategoryManager({
                               />
                             </button>
                           ) : (
-                            <span className="inline-block w-8" aria-hidden="true" />
+                            <span className="inline-block w-10 sm:w-8" aria-hidden="true" />
                           )}
                         </div>
                       </div>
@@ -1105,7 +1118,7 @@ export function CategoryManager({
                                     setCustomOtherOpen(false);
                                     onSelectCategory?.(parent);
                                   }}
-                                  className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
                                 >
                                   Use &quot;Others&quot;
                                 </button>
@@ -1113,7 +1126,7 @@ export function CategoryManager({
                                   type="button"
                                   disabled={customOtherSaving || customOtherName.trim().length < 2}
                                   onClick={() => void handleCustomOtherSubmit()}
-                                  className="btn-primary min-h-[38px] px-4 text-sm"
+                                  className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
                                 >
                                   {customOtherSaving ? "Saving..." : "Save & Select"}
                                 </button>
@@ -1143,7 +1156,7 @@ export function CategoryManager({
                                 return (
                                   <div
                                     key={child.id}
-                                    className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-[var(--bg-subtle)]"
+                                    className="flex items-center justify-between gap-2 rounded-[12px] px-1 py-1 sm:px-2.5 sm:py-2 transition-colors hover:bg-[var(--bg-subtle)]"
                                     style={
                                       childSelected
                                         ? {
@@ -1162,7 +1175,7 @@ export function CategoryManager({
                                           openEditForm(child);
                                         }
                                       }}
-                                      className="flex flex-1 min-w-0 items-center gap-3 text-left"
+                                      className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                                     >
                                       <CategoryEmojiIcon
                                         name={child.name}
@@ -1170,7 +1183,7 @@ export function CategoryManager({
                                         icon={child.icon}
                                       />
                                       <span
-                                        className={`text-base leading-[1.5] truncate ${
+                                        className={`text-base leading-[1.35] line-clamp-2 break-words ${
                                           childSelected ? "font-bold" : "font-normal"
                                         }`}
                                       >
@@ -1185,7 +1198,7 @@ export function CategoryManager({
                                       )}
                                     </button>
 
-                                    <div className="flex items-center gap-1 shrink-0">
+                                    <div className="flex items-center sm:gap-1 shrink-0">
                                       {isManage && (
                                         <>
                                           <button
@@ -1193,21 +1206,10 @@ export function CategoryManager({
                                             onClick={() => openEditForm(child)}
                                             aria-label={`Edit ${childLabel}`}
                                             title="Edit subcategory"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                                            className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                                             style={{ color: "var(--text-secondary)" }}
                                           >
                                             <EditIcon size={15} />
-                                          </button>
-                                          <button
-                                            type="button"
-                                            disabled={busyId === child.id}
-                                            onClick={() => void handleDelete(child)}
-                                            aria-label={`Delete ${childLabel}`}
-                                            title="Delete subcategory"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--status-danger-bg)]"
-                                            style={{ color: "var(--status-danger)" }}
-                                          >
-                                            <TrashIcon size={15} />
                                           </button>
                                         </>
                                       )}
@@ -1221,7 +1223,7 @@ export function CategoryManager({
                                             : `Add ${childLabel} to favorites`
                                         }
                                         aria-pressed={child.isFavorite}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform active:scale-90"
+                                        className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
                                         style={{
                                           color: child.isFavorite
                                             ? "#EAB308"

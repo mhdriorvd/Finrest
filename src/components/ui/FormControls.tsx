@@ -564,10 +564,10 @@ export function IDRInput({
           value={displayValue}
           onChange={(e) => handleChange(e.target.value)}
           placeholder={placeholder}
-          className={`w-full bg-transparent outline-none tabular-nums-idr placeholder:text-[var(--text-placeholder)] ${
+          className={`w-full self-stretch bg-transparent outline-none tabular-nums-idr placeholder:text-[var(--text-placeholder)] ${
             variant === "hero"
-              ? "text-[28px] font-bold tracking-[-0.03em] leading-[1.2]"
-              : "text-base font-bold leading-[1.5]"
+              ? "text-[length:var(--type-title)] font-bold tracking-[-0.03em] leading-[1.2]"
+              : "min-h-[40px] text-base font-bold leading-[1.5]"
           }`}
           style={{ color: displayValue ? textColor : "var(--text-primary)" }}
         />
@@ -576,7 +576,7 @@ export function IDRInput({
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear amount"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80"
+            className="tap-target inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80"
             style={{
               backgroundColor: "var(--bg-subtle)",
               color: "var(--text-secondary)",
@@ -615,7 +615,7 @@ export function SearchInput({
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
+        className="w-full self-stretch bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
         style={{ color: "var(--text-primary)" }}
       />
       {value && (
@@ -623,7 +623,7 @@ export function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+          className="tap-target inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
           style={{
             backgroundColor: "var(--bg-subtle)",
             color: "var(--text-secondary)",
@@ -668,14 +668,14 @@ export function PasswordInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
+        className="w-full self-stretch bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
         style={{ color: "var(--text-primary)" }}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className="tap-target inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
         {visible ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
@@ -829,7 +829,7 @@ export function FintechDatePicker({
                     type="button"
                     onClick={() => stepMonth(-1)}
                     aria-label="Previous month"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
                       color: "var(--text-primary)",
@@ -844,7 +844,7 @@ export function FintechDatePicker({
                     type="button"
                     onClick={() => stepMonth(1)}
                     aria-label="Next month"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
                       color: "var(--text-primary)",
@@ -957,7 +957,7 @@ export function FintechDatePicker({
           disabled={disabled}
           onClick={() => onChange(shiftIsoDate(value, -1))}
           aria-label="Previous day"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
+          className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
           style={{ color: "var(--text-secondary)" }}
         >
           <ChevronLeftIcon size={17} />
@@ -988,7 +988,7 @@ export function FintechDatePicker({
           disabled={disabled}
           onClick={() => onChange(shiftIsoDate(value, 1))}
           aria-label="Next day"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
+          className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-40"
           style={{ color: "var(--text-secondary)" }}
         >
           <ChevronRightIcon size={17} />
@@ -1145,7 +1145,7 @@ export function FintechMonthPicker({
                     type="button"
                     onClick={() => setPickerYear((y) => y - 1)}
                     aria-label="Previous year"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
+                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg"
                     style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
                   >
                     <ChevronLeftIcon size={15} />
@@ -1155,7 +1155,7 @@ export function FintechMonthPicker({
                     type="button"
                     onClick={() => setPickerYear((y) => y + 1)}
                     aria-label="Next year"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
+                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg"
                     style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
                   >
                     <ChevronRightIcon size={15} />
@@ -1219,7 +1219,7 @@ export function FintechMonthPicker({
         type="button"
         onClick={() => stepMonth(-1)}
         aria-label="Previous month"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronLeftIcon size={15} />
@@ -1232,17 +1232,23 @@ export function FintechMonthPicker({
         aria-haspopup="dialog"
         aria-label={ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex flex-1 items-center justify-center gap-2 min-w-0 px-1.5 py-1 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className="@container tap-target flex min-h-[36px] flex-1 items-center justify-center gap-2 min-w-0 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
       >
         <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
-        <span className="truncate text-sm font-bold leading-[1.5] tabular-nums-idr">{label}</span>
+        <span className="whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr">
+          {/* A narrow picker shows the short month instead of a cut-off one. */}
+          <span className="hidden @min-[154px]:inline">{label}</span>
+          <span className="@min-[154px]:hidden">
+            {MONTHS_SHORT_ID[parsed.month - 1]} {parsed.year}
+          </span>
+        </span>
       </button>
 
       <button
         type="button"
         onClick={() => stepMonth(1)}
         aria-label="Next month"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronRightIcon size={15} />

@@ -94,21 +94,21 @@ export default function AnalyticsPage() {
       {/* Compact Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Analytics &amp; Score</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Analytics &amp; Score</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
             Cashflow trends, category breakdown, burn rate, and 4-pillar financial health.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <FintechMonthPicker
             id="an-month"
             ariaLabel="Select analytics month"
             value={month}
             onChange={setMonth}
-            className="w-[196px]"
+            className="min-w-0 flex-1 sm:w-[196px] sm:flex-none"
           />
           <div
-            className="inline-flex rounded-full p-1"
+            className="inline-flex shrink-0 rounded-full p-1"
             style={{
               backgroundColor: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
                 role="tab"
                 aria-selected={range === r}
                 onClick={() => setRange(r)}
-                className="relative min-h-[34px] rounded-full px-3.5 text-sm font-bold leading-[1.5]"
+                className="tap-target relative min-h-[34px] rounded-full px-3.5 text-sm font-bold leading-[1.5]"
                 style={{
                   color: range === r ? "var(--brand-btn-text)" : "var(--text-secondary)",
                 }}
@@ -159,7 +159,7 @@ export default function AnalyticsPage() {
                     Financial Score · {formatMonthLabelID(data.month)}
                   </p>
                   <div className="mt-1 flex items-baseline gap-2.5">
-                    <p className="text-[28px] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
+                    <p className="text-[length:var(--type-title)] font-bold tracking-[-0.03em] tabular-nums-idr leading-[1.2]">
                       {data.healthScore.totalScore}
                       <span className="text-base font-bold" style={{ color: "var(--text-secondary)" }}>
                         /100
@@ -181,8 +181,8 @@ export default function AnalyticsPage() {
                 <GsapHealthRing score={data.healthScore.totalScore} size={66} />
               </div>
 
-              {/* 4 Pillar Mini Tiles */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* 4 Pillars */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4">
                 {data.healthScore.pillars.map((p) => {
                   const pct =
                     p.status === "not_configured" ? 0 : Math.round((p.score / p.maxScore) * 100);
@@ -195,19 +195,15 @@ export default function AnalyticsPage() {
                   return (
                     <div
                       key={p.key}
-                      className="rounded-[14px] p-3 space-y-1.5"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        border: "1px solid var(--border-subtle)",
-                      }}
+                      className="space-y-1.5"
                     >
-                      <p className="text-sm font-normal leading-[1.5] truncate" style={{ color: "var(--text-secondary)" }}>
+                      <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                         {p.label}
                       </p>
                       <p className="text-base font-bold tabular-nums-idr leading-[1.2]">
                         {p.status === "not_configured" ? "-" : `${p.score}/${p.maxScore}`}
                       </p>
-                      <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-surface)" }}>
+                      <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-subtle)" }}>
                         <div
                           className="h-full rounded-full"
                           style={{ width: `${pct}%`, backgroundColor: barColor }}
@@ -263,7 +259,7 @@ export default function AnalyticsPage() {
                     <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
                       Cash runway
                     </p>
-                    <p className="mt-1 text-[28px] font-bold tracking-[-0.025em] leading-[1.2]">
+                    <p className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] leading-[1.2]">
                       {data.burnRate.runwayMonths}{" "}
                       <span className="text-sm font-bold" style={{ color: "var(--text-secondary)" }}>
                         mo

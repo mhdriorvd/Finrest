@@ -150,8 +150,8 @@ export default function RecurringPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-[-0.025em]">Recurring Bills</h1>
-          <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Recurring Bills</h1>
+          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
             Track upcoming bills and fixed monthly schedules due in the next 7 days.
           </p>
         </div>
@@ -159,7 +159,7 @@ export default function RecurringPage() {
           type="button"
           onClick={openCreate}
           disabled={accounts.length === 0}
-          className="btn-primary min-h-[40px] px-4 text-sm"
+          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Schedule</span>
@@ -190,12 +190,12 @@ export default function RecurringPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {reminders.map((rem) => {
-                  const tone =
+                  const urgencyColor =
                     rem.urgency === "overdue" || rem.urgency === "today"
-                      ? "danger"
+                      ? "var(--status-danger)"
                       : rem.urgency === "h1" || rem.urgency === "h3"
-                        ? "warning"
-                        : "neutral";
+                        ? "var(--status-warning)"
+                        : "var(--text-secondary)";
                   return (
                     <article key={rem.id} className="bento-card bento-card-interactive p-5 space-y-3.5">
                       <div className="flex items-start justify-between gap-2.5">
@@ -206,7 +206,7 @@ export default function RecurringPage() {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <h3 className="font-bold text-base leading-[1.2] truncate">{rem.title}</h3>
+                            <h3 className="font-bold text-base leading-[1.2] line-clamp-2">{rem.title}</h3>
                             <div
                               className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
                               style={{ color: "var(--text-secondary)" }}
@@ -221,10 +221,12 @@ export default function RecurringPage() {
                                 {rem.paymentBankName ? "· " : ""}
                                 Due {formatDateID(rem.dueDate)}
                               </span>
+                              <span className="whitespace-nowrap font-bold" style={{ color: urgencyColor }}>
+                                · {rem.urgencyLabel}
+                              </span>
                             </div>
                           </div>
                         </div>
-                        <StatusChip tone={tone}>{rem.urgencyLabel}</StatusChip>
                       </div>
 
                       <div className="flex items-center justify-between gap-3">
@@ -238,22 +240,19 @@ export default function RecurringPage() {
                           <button
                             type="button"
                             onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
-                            className="btn-primary min-h-[38px] px-4 text-sm"
+                            className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
                           >
                             Record Now
                           </button>
                         ) : (
-                          <Link href="/debts" className="btn-primary min-h-[38px] px-4 text-sm">
+                          <Link href="/debts" className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm">
                             Pay on Debts
                           </Link>
                         )}
                       </div>
 
                       {rem.paymentAccountNumber && (
-                        <div
-                          className="rounded-[12px] px-3.5 py-2.5"
-                          style={{ backgroundColor: "var(--bg-subtle)" }}
-                        >
+                        <div>
                           <CopyAccountNumber
                             accountNumber={rem.paymentAccountNumber}
                             bankName={rem.paymentBankName}
@@ -292,7 +291,7 @@ export default function RecurringPage() {
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-base leading-[1.2] truncate">{r.title}</span>
+                            <span className="font-bold text-base leading-[1.2]">{r.title}</span>
                             <StatusChip tone={r.type === "income" ? "success" : "neutral"}>
                               {FREQ_LABELS[r.frequency]}
                             </StatusChip>
@@ -325,7 +324,7 @@ export default function RecurringPage() {
                         <button
                           type="button"
                           onClick={() => handleExecuteRule(r.id, r.title)}
-                          className="btn-secondary min-h-[38px] px-3.5 text-sm"
+                          className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
                         >
                           Record
                         </button>
@@ -334,7 +333,7 @@ export default function RecurringPage() {
                           onClick={() => handleDeleteRule(r.id)}
                           aria-label={`Delete recurring schedule ${r.title}`}
                           title="Delete schedule"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
+                          className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
                         >
                           <TrashIcon size={15} />
                         </button>
