@@ -9,16 +9,18 @@ export { EXPENSE_GROUP_ORDER, INCOME_GROUP_ORDER };
 
 const SHORT_CATEGORY_LABELS: Record<string, string> = {
   gaji: "Salary",
-  "bisnis / freelance": "Freelance",
+  "bisnis / freelance": "Additional Income",
   "bonus & thr": "Bonus",
-  "hasil investasi": "Investments",
+  "hasil investasi": "Investment",
+  investments: "Investment",
   "sewa & properti": "Rental",
   "refund & cashback": "Refunds",
   "komisi & afiliasi": "Commission",
-  "uang saku": "Allowance",
-  "hadiah & pemberian": "Gifts",
-  trading: "Trading",
-  "pemasukan lainnya": "Trading",
+  "uang saku": "Pocket Money",
+  allowance: "Pocket Money",
+  "hadiah & pemberian": "Gift",
+  gifts: "Gift",
+  "pemasukan lainnya": "Additional Income",
   "tempat tinggal / kos / kpr": "Rent",
   "makanan pokok & belanja dapur": "Monthly Groceries",
   transportasi: "Transportation",
@@ -67,29 +69,31 @@ export const CURATED_CATEGORY_ICONS: readonly string[] = [
   "🏀", "✂️", "🤲", "🎁", "✈️", "🛏️",
   "🍿", "🎮", "📚", "🏦", "💳", "🌱",
   "🪙", "📈", "💼", "📦", "💸", "⚙️",
-  "🔖", "🏷️", "💰", "📊", "🤝", "🎀",
+  "🔖", "🏷️", "💰", "🧑‍💻", "⭐", "🎒",
+  "➕", "⬇️", "📊", "🤝", "🎀",
 ];
 
 const INCOME_CATEGORY_ORDER: readonly string[] = [
+  "income",
   "salary",
   "gaji",
-  "freelance",
-  "bisnis / freelance",
   "bonus",
   "bonus & thr",
-  "investments",
-  "hasil investasi",
-  "trading",
-  "rental",
-  "sewa & properti",
-  "refunds",
-  "refund & cashback",
-  "commission",
-  "komisi & afiliasi",
+  "pocket money",
   "allowance",
   "uang saku",
+  "additional income",
+  "freelance",
+  "bisnis / freelance",
+  "business",
+  "investment",
+  "investments",
+  "hasil investasi",
+  "gift",
   "gifts",
   "hadiah & pemberian",
+  "loans",
+  "incoming transfer",
   "pemasukan lainnya",
 ];
 
@@ -128,10 +132,16 @@ export function getCategoryIcon(
   if (key.includes("travel") || key.includes("flight") || key.includes("hotel")) return "✈️";
   if (key.includes("entertain") || key.includes("hibur") || key.includes("movie") || key.includes("game")) return "🍿";
   if (key.includes("edu") || key.includes("book") || key.includes("course")) return "📚";
+  if (key.includes("incoming transfer") || key.includes("transfer masuk")) return "⬇️";
+  if (key.includes("pocket money") || key.includes("uang saku")) return "🎒";
+  if (key.includes("additional income")) return "➕";
+  if (key.includes("bonus")) return "⭐";
+  if (key.includes("salary") || key.includes("gaji")) return "🧑‍💻";
   if (key.includes("loan") || key.includes("debt") || key.includes("hutang") || key.includes("credit")) return "🏦";
   if (key.includes("invest") || key.includes("stock") || key.includes("gold") || key.includes("crypto")) return "🌱";
   if (key.includes("business") || key.includes("bisnis")) return "💼";
-  if (key.includes("donat") || key.includes("gift") || key.includes("amal")) return "🤲";
+  if (key.includes("gift") || key.includes("hadiah")) return "🎁";
+  if (key.includes("donat") || key.includes("amal")) return "🤲";
   if (type === "income") return "💰";
   return "🏷️";
 }
@@ -188,7 +198,7 @@ export function buildCategoryGroups(
 
   const grouped = new Map<string, CategoryParentNode[]>();
   for (const parent of topLevel) {
-    const gName = (parent.groupName || (type === "income" ? "OTHER INCOME" : "OTHERS")).toUpperCase();
+    const gName = (parent.groupName || (type === "income" ? "INCOME CATEGORIES" : "OTHERS")).toUpperCase();
     const arr = grouped.get(gName) ?? [];
     arr.push({
       category: parent,

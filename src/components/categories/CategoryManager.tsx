@@ -68,7 +68,7 @@ export function CategoryManager({
   const [addName, setAddName] = useState("");
   const [addParentId, setAddParentId] = useState<string>("");
   const [addGroupName, setAddGroupName] = useState<string>(
-    type === "income" ? "PRIMARY INCOME" : "DAILY NEEDS"
+    type === "income" ? "INCOME CATEGORIES" : "DAILY NEEDS"
   );
   const [addIcon, setAddIcon] = useState<string>(type === "income" ? "💰" : "🍜");
   const [addEssential, setAddEssential] = useState(false);
@@ -141,8 +141,11 @@ export function CategoryManager({
     [categories, type]
   );
 
-  function toggleExpand(parentId: string) {
-    setExpandedIds((prev) => ({ ...prev, [parentId]: !prev[parentId] }));
+  function toggleExpand(parentId: string, defaultExpanded = false) {
+    setExpandedIds((prev) => ({
+      ...prev,
+      [parentId]: !(prev[parentId] ?? defaultExpanded),
+    }));
   }
 
   function openAddForm(presetParentId = "") {
@@ -153,7 +156,7 @@ export function CategoryManager({
     setAddName("");
     setAddParentId(presetParentId);
     setAddGroupName(
-      parent?.groupName || (type === "income" ? "PRIMARY INCOME" : "DAILY NEEDS")
+      parent?.groupName || (type === "income" ? "INCOME CATEGORIES" : "DAILY NEEDS")
     );
     setAddIcon(parent?.icon || (type === "income" ? "💰" : "🏷️"));
     setAddEssential(parent?.isEssential ?? false);
@@ -167,7 +170,7 @@ export function CategoryManager({
     setEditingCat(cat);
     setEditName(formatShortCategory(cat.name));
     setEditIcon(getCategoryIcon(cat.name, cat.icon, cat.type));
-    setEditGroupName(cat.groupName || (cat.type === "income" ? "OTHER INCOME" : "OTHERS"));
+    setEditGroupName(cat.groupName || (cat.type === "income" ? "INCOME CATEGORIES" : "OTHERS"));
     setEditParentId(cat.parentId ?? "");
     setEditEssential(cat.isEssential);
     setError(null);
@@ -327,7 +330,7 @@ export function CategoryManager({
           name: trimmed,
           type,
           parentId: null,
-          groupName: type === "income" ? "OTHER INCOME" : "OTHERS",
+          groupName: type === "income" ? "INCOME CATEGORIES" : "OTHERS",
           icon: type === "income" ? "💰" : "🏷️",
           isEssential: false,
           isFavorite: false,
@@ -402,7 +405,7 @@ export function CategoryManager({
             setSearch("");
             setAddOpen(false);
             setEditingCat(null);
-            setAddGroupName(next === "income" ? "PRIMARY INCOME" : "DAILY NEEDS");
+            setAddGroupName(next === "income" ? "INCOME CATEGORIES" : "DAILY NEEDS");
             setAddIcon(next === "income" ? "💰" : "🍜");
           }}
           options={[
@@ -899,7 +902,9 @@ export function CategoryManager({
                     !hasChildren &&
                     (parentLabel.toLowerCase() === "others" ||
                       parentLabel.toLowerCase() === "other");
-                  const isExpanded = Boolean(query) || Boolean(expandedIds[parent.id]);
+                  const defaultExpanded = type === "income" && hasChildren;
+                  const isExpanded =
+                    Boolean(query) || (expandedIds[parent.id] ?? defaultExpanded);
                   const parentSelected = !isManage && selectedCategoryId === parent.id;
 
                   return (
@@ -931,7 +936,7 @@ export function CategoryManager({
                             } else if (!isManage && onSelectCategory) {
                               onSelectCategory(parent);
                             } else if (hasChildren) {
-                              toggleExpand(parent.id);
+                              toggleExpand(parent.id, defaultExpanded);
                             } else {
                               openEditForm(parent);
                             }
@@ -1008,7 +1013,7 @@ export function CategoryManager({
                           {hasChildren ? (
                             <button
                               type="button"
-                              onClick={() => toggleExpand(parent.id)}
+                              onClick={() => toggleExpand(parent.id, defaultExpanded)}
                               aria-expanded={isExpanded}
                               aria-label={
                                 isExpanded

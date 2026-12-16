@@ -230,10 +230,7 @@ export function AppShell({
             <nav aria-label="Main navigation" className="space-y-4">
               {NAV_GROUPS.map((section) => (
                 <div key={section.group}>
-                  <p
-                    className="px-2.5 mb-1.5 text-sm font-normal leading-[1.5]"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
+                  <p className="nav-group-label px-2.5 mb-1.5 text-sm font-normal leading-[1.5]">
                     {section.group}
                   </p>
                   <ul className="space-y-0.5">
@@ -245,9 +242,9 @@ export function AppShell({
                           <Link
                             href={item.href}
                             aria-current={active ? "page" : undefined}
-                            className="relative flex items-center gap-2.5 min-h-[38px] bg-transparent px-2.5 text-sm leading-[1.5] transition-colors"
+                            data-active={active ? "true" : undefined}
+                            className="nav-item-link relative flex items-center gap-2.5 min-h-[38px] bg-transparent px-2.5 text-sm leading-[1.5]"
                             style={{
-                              color: active ? "var(--brand-accent)" : "var(--text-secondary)",
                               fontWeight: active ? 700 : 400,
                             }}
                           >
@@ -255,8 +252,7 @@ export function AppShell({
                               <motion.span
                                 layoutId="desktop-nav-active-bar"
                                 transition={SPRING_NAV_INDICATOR}
-                                className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
-                                style={{ backgroundColor: "var(--brand-accent)" }}
+                                className="nav-active-indicator absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
                                 aria-hidden="true"
                               />
                             )}
@@ -619,10 +615,7 @@ export function AppShell({
                 <nav className="flex-1 space-y-5">
                   {NAV_GROUPS.map((section) => (
                     <div key={section.group}>
-                      <p
-                        className="px-3 mb-1.5 text-sm font-normal leading-[1.5]"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
+                      <p className="nav-group-label px-3 mb-1.5 text-sm font-normal leading-[1.5]">
                         {section.group}
                       </p>
                       <ul className="space-y-1">
@@ -634,16 +627,15 @@ export function AppShell({
                                 <Link
                                   href={item.href}
                                   aria-current={active ? "page" : undefined}
-                                  className="relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm leading-[1.5] transition-colors"
+                                  data-active={active ? "true" : undefined}
+                                  className="nav-item-link relative flex items-center gap-3 min-h-[40px] bg-transparent px-3 text-sm leading-[1.5]"
                                   style={{
-                                    color: active ? "var(--brand-accent)" : "var(--text-secondary)",
                                     fontWeight: active ? 700 : 400,
                                   }}
                                 >
                                   {active && (
                                     <span
-                                      className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
-                                      style={{ backgroundColor: "var(--brand-accent)" }}
+                                      className="nav-active-indicator absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full"
                                       aria-hidden="true"
                                     />
                                   )}

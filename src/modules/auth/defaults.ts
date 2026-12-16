@@ -26,11 +26,7 @@ export const EXPENSE_GROUP_ORDER = [
   "OTHERS",
 ] as const;
 
-export const INCOME_GROUP_ORDER = [
-  "PRIMARY INCOME",
-  "INVESTMENT & TRADING",
-  "OTHER INCOME",
-] as const;
+export const INCOME_GROUP_ORDER = ["INCOME CATEGORIES"] as const;
 
 export const DEFAULT_USER_CATEGORIES: readonly DefaultCategorySeed[] = [
   // =========================================================================
@@ -311,99 +307,66 @@ export const DEFAULT_USER_CATEGORIES: readonly DefaultCategorySeed[] = [
   },
 
   // =========================================================================
-  // INCOME CATEGORIES (3 clean groups matching the same system)
+  // INCOME CATEGORIES (Exact grouped hierarchy matching reference)
   // =========================================================================
   {
-    name: "Salary",
+    name: "Income",
     type: "income",
-    groupName: "PRIMARY INCOME",
-    icon: "💼",
-    isEssential: 0,
-    color: "#023E8A",
-    isFavorite: 1,
-    legacyNames: ["Gaji"],
-  },
-  {
-    name: "Freelance",
-    type: "income",
-    groupName: "PRIMARY INCOME",
-    icon: "💻",
-    isEssential: 0,
-    color: "#0077B6",
-    isFavorite: 1,
-    legacyNames: ["Bisnis / Freelance"],
-  },
-  {
-    name: "Bonus",
-    type: "income",
-    groupName: "PRIMARY INCOME",
-    icon: "🎁",
-    isEssential: 0,
-    color: "#0096C7",
-    isFavorite: 1,
-    legacyNames: ["Bonus & THR"],
-  },
-  {
-    name: "Investments",
-    type: "income",
-    groupName: "INVESTMENT & TRADING",
-    icon: "📈",
-    isEssential: 0,
-    color: "#0077B6",
-    legacyNames: ["Hasil Investasi"],
-  },
-  {
-    name: "Trading",
-    type: "income",
-    groupName: "INVESTMENT & TRADING",
-    icon: "📊",
-    isEssential: 0,
-    color: "#0284C7",
-    legacyNames: ["Trading", "Pemasukan Lainnya"],
-  },
-  {
-    name: "Rental",
-    type: "income",
-    groupName: "INVESTMENT & TRADING",
-    icon: "🏠",
-    isEssential: 0,
-    color: "#4338CA",
-    legacyNames: ["Sewa & Properti"],
-  },
-  {
-    name: "Refunds",
-    type: "income",
-    groupName: "OTHER INCOME",
-    icon: "💸",
-    isEssential: 0,
-    color: "#0E7490",
-    legacyNames: ["Refund & Cashback"],
-  },
-  {
-    name: "Commission",
-    type: "income",
-    groupName: "OTHER INCOME",
-    icon: "🤝",
-    isEssential: 0,
-    color: "#4338CA",
-    legacyNames: ["Komisi & Afiliasi"],
-  },
-  {
-    name: "Allowance",
-    type: "income",
-    groupName: "OTHER INCOME",
+    groupName: "INCOME CATEGORIES",
     icon: "💰",
     isEssential: 0,
-    color: "#0077B6",
-    legacyNames: ["Uang Saku"],
+    color: "#023E8A",
+    children: [
+      { name: "Salary", icon: "🧑‍💻", isFavorite: 1, legacyNames: ["Gaji"] },
+      { name: "Bonus", icon: "⭐", isFavorite: 1, legacyNames: ["Bonus & THR"] },
+      { name: "Pocket Money", icon: "🎒", legacyNames: ["Allowance", "Uang Saku"] },
+      {
+        name: "Additional Income",
+        icon: "➕",
+        legacyNames: ["Freelance", "Bisnis / Freelance", "Pemasukan Lainnya"],
+      },
+    ],
   },
   {
-    name: "Gifts",
+    name: "Business",
     type: "income",
-    groupName: "OTHER INCOME",
-    icon: "🎀",
+    groupName: "INCOME CATEGORIES",
+    icon: "💼",
+    isEssential: 0,
+    color: "#0077B6",
+  },
+  {
+    name: "Investment",
+    type: "income",
+    groupName: "INCOME CATEGORIES",
+    icon: "🌱",
+    isEssential: 0,
+    color: "#059669",
+    legacyNames: ["Investments", "Hasil Investasi"],
+  },
+  {
+    name: "Gift",
+    type: "income",
+    groupName: "INCOME CATEGORIES",
+    icon: "🎁",
     isEssential: 0,
     color: "#E11D48",
-    legacyNames: ["Hadiah & Pemberian"],
+    legacyNames: ["Gifts", "Hadiah & Pemberian"],
+  },
+  {
+    name: "Loans",
+    type: "income",
+    groupName: "INCOME CATEGORIES",
+    icon: "🏦",
+    isEssential: 0,
+    color: "#4338CA",
+  },
+  {
+    name: "Incoming Transfer",
+    type: "income",
+    groupName: "INCOME CATEGORIES",
+    icon: "⬇️",
+    isEssential: 0,
+    color: "#0284C7",
   },
 ];

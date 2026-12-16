@@ -43,17 +43,14 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className="relative flex flex-col items-center justify-center gap-1 min-h-[46px] bg-transparent px-1.5 py-1 transition-colors"
-        style={{
-          color: active ? "var(--brand-accent)" : "var(--text-secondary)",
-        }}
+        data-active={active ? "true" : undefined}
+        className="nav-item-link relative flex flex-col items-center justify-center gap-1 min-h-[46px] bg-transparent px-1.5 py-1"
       >
         {active && (
           <motion.span
             layoutId="mobile-nav-active-pill"
             transition={SPRING_NAV_INDICATOR}
-            className="absolute top-0.5 h-[2.5px] w-5 rounded-full"
-            style={{ backgroundColor: "var(--brand-accent)" }}
+            className="nav-active-indicator absolute top-0.5 h-[2.5px] w-5 rounded-full"
             aria-hidden="true"
           />
         )}

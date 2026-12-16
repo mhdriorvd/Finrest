@@ -224,7 +224,7 @@ function mapCategoryRow(r: RawCategoryRow): CategoryRecord {
     color: r.color,
     isDefault: Boolean(r.is_default),
     parentId: r.parent_id ?? null,
-    groupName: r.group_name || (r.type === "income" ? "OTHER INCOME" : "OTHERS"),
+    groupName: r.group_name || (r.type === "income" ? "INCOME CATEGORIES" : "OTHERS"),
     icon: r.icon || "",
     isFavorite: Boolean(r.is_favorite),
     sortOrder: Number(r.sort_order ?? 0),
@@ -242,15 +242,26 @@ async function upgradeUserCategoriesIfNeeded(
   rows: RawCategoryRow[]
 ): Promise<boolean> {
   if (rows.length === 0) return false;
-  const alreadyUpgraded = rows.some(
-    (r) => r.parent_id !== null || r.group_name === "DAILY NEEDS" || r.group_name === "PRIMARY INCOME"
+  const hasUpgradedExpense = rows.some(
+    (r) => r.type === "expense" && (r.parent_id !== null || r.group_name === "DAILY NEEDS")
   );
-  if (alreadyUpgraded) return false;
+  const incomeRows = rows.filter((r) => r.type === "income");
+  const hasUpgradedIncome = incomeRows.some((r) => r.group_name === "INCOME CATEGORIES");
+
+  if (hasUpgradedExpense && (incomeRows.length === 0 || hasUpgradedIncome)) {
+    return false;
+  }
+
+  const targetTypes = new Set<"income" | "expense">();
+  if (!hasUpgradedExpense) targetTypes.add("expense");
+  if (!hasUpgradedIncome) targetTypes.add("income");
 
   const nowIso = new Date().toISOString();
   const byTypeAndLower = new Map<string, RawCategoryRow>();
   for (const r of rows) {
-    byTypeAndLower.set(`${r.type}:${r.name.trim().toLowerCase()}`, r);
+    if (targetTypes.has(r.type as "income" | "expense")) {
+      byTypeAndLower.set(`${r.type}:${r.name.trim().toLowerCase()}`, r);
+    }
   }
 
   const findExisting = (
@@ -276,6 +287,7 @@ async function upgradeUserCategoriesIfNeeded(
 
   for (const seed of DEFAULT_USER_CATEGORIES) {
     sortIdx += 10;
+    if (!targetTypes.has(seed.type)) continue;
     const existingParent = findExisting(seed.type, seed.name, seed.legacyNames);
     let parentId: string;
 
@@ -385,10 +397,37 @@ async function upgradeUserCategoriesIfNeeded(
     }
   }
 
-  // Ensure any remaining custom legacy categories have valid group_name
-  for (const r of rows) {
-    if (!usedIds.has(r.id)) {
-      const fallbackGroup = r.type === "income" ? "OTHER INCOME" : "OTHERS";
+  // Handle leftover categories in upgraded types:
+  // - Unused legacy default income categories (e.g. old Trading/Rental/Refunds/Commission) are removed cleanly.
+  // - Any category referenced by transactions/recurring rules or custom user categories stays intact.
+  const leftoverRows = rows.filter(
+    (r) => targetTypes.has(r.type as "income" | "expense") && !usedIds.has(r.id)
+  );
+  const referencedIds = new Set<string>();
+  if (leftoverRows.some((r) => r.type === "income" && r.is_default === 1)) {
+    const [txRefs, recRefs] = await Promise.all([
+      d1
+        .prepare("SELECT DISTINCT category_id AS cid FROM transactions WHERE user_id = ? AND category_id IS NOT NULL")
+        .bind(userId)
+        .all<{ cid: string }>(),
+      d1
+        .prepare("SELECT DISTINCT category_id AS cid FROM recurring_rules WHERE user_id = ? AND category_id IS NOT NULL")
+        .bind(userId)
+        .all<{ cid: string }>(),
+    ]);
+    for (const ref of txRefs.results ?? []) referencedIds.add(ref.cid);
+    for (const ref of recRefs.results ?? []) referencedIds.add(ref.cid);
+  }
+
+  for (const r of leftoverRows) {
+    if (r.type === "income" && r.is_default === 1 && !referencedIds.has(r.id)) {
+      childStatements.push(
+        d1
+          .prepare("DELETE FROM categories WHERE id = ? AND user_id = ?")
+          .bind(r.id, userId)
+      );
+    } else {
+      const fallbackGroup = r.type === "income" ? "INCOME CATEGORIES" : "OTHERS";
       parentStatements.push(
         d1
           .prepare(
@@ -439,7 +478,7 @@ export async function createCategory(
   let type = input.type;
   let groupName =
     input.groupName?.trim().toUpperCase() ||
-    (input.type === "income" ? "OTHER INCOME" : "OTHERS");
+    (input.type === "income" ? "INCOME CATEGORIES" : "OTHERS");
   let isEssential = input.isEssential;
   let color = input.color;
 

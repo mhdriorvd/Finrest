@@ -53,12 +53,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
             ? "dark"
             : "light";
       setTheme(initialTheme);
-      const path = window.location.pathname;
-      const isAuthRoute =
-        path === "/login" || path === "/register" || path === "/reset-password";
-      if (!isAuthRoute) {
-        document.documentElement.setAttribute("data-theme", initialTheme);
-      }
+      document.documentElement.setAttribute("data-theme", initialTheme);
 
       const savedPrivacy = localStorage.getItem("finrest_privacy_mode");
       if (savedPrivacy === "1") {

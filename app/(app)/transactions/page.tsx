@@ -146,12 +146,10 @@ function TransactionsContent() {
 
   function pickDefaultCategoryId(type: "income" | "expense"): string {
     const matching = categories.filter((c) => c.type === type);
-    const preferred = matching.find(
-      (c) =>
-        !c.parentId &&
-        (type === "expense"
-          ? c.name.toLowerCase() === "food & beverage"
-          : c.name.toLowerCase() === "salary")
+    const preferred = matching.find((c) =>
+      type === "expense"
+        ? !c.parentId && c.name.toLowerCase() === "food & beverage"
+        : c.name.toLowerCase() === "salary"
     );
     if (preferred) return preferred.id;
     const firstFav = matching.find((c) => c.isFavorite);
@@ -555,15 +553,9 @@ function TransactionsContent() {
 
                                 <div className="flex items-center justify-between gap-2 min-h-[21px]">
                                   <div
-                                    className="flex items-center gap-1.5 min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
+                                    className="flex items-center min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
                                     style={{ color: "var(--text-secondary)" }}
                                   >
-                                    <span className="shrink-0 truncate max-w-[120px] sm:max-w-none">
-                                      {shortCat}
-                                    </span>
-                                    <span className="opacity-45 shrink-0" aria-hidden="true">
-                                      ·
-                                    </span>
                                     <span className="min-w-0 truncate">
                                       {tx.accountName}
                                       {tx.destinationAccountName

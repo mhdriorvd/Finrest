@@ -284,6 +284,47 @@ html:not(.lenis) {
     -webkit-transform: translate3d(0, 0, 0);
   }
 
+  .nav-group-label {
+    color: var(--text-secondary);
+  }
+
+  .nav-item-link {
+    color: var(--text-secondary);
+    transition: color 160ms ease;
+  }
+
+  .nav-item-link:hover {
+    color: var(--text-primary);
+  }
+
+  .nav-item-link[data-active="true"] {
+    color: var(--brand-accent);
+  }
+
+  .nav-active-indicator {
+    background-color: var(--brand-accent);
+  }
+
+  [data-theme="dark"] .nav-group-label {
+    color: rgba(235, 245, 255, 0.64);
+  }
+
+  [data-theme="dark"] .nav-item-link {
+    color: rgba(246, 250, 255, 0.9);
+  }
+
+  [data-theme="dark"] .nav-item-link:hover {
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .nav-item-link[data-active="true"] {
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .nav-active-indicator {
+    background-color: #ffffff;
+  }
+
   /* Midnight Navy Fintech Hero & ATM Card Surface */
   .hero-emerald-card,
   .hero-navy-card {
@@ -465,6 +506,40 @@ html:not(.lenis) {
     background-color: var(--bg-input);
     box-shadow: var(--ring-focus);
     outline: none;
+  }
+
+  .auth-underline-input {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 1.375rem 0 0.625rem 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.4;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .auth-underline-input:focus,
+  .auth-underline-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .auth-underline-input:-webkit-autofill,
+  .auth-underline-input:-webkit-autofill:hover,
+  .auth-underline-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-primary);
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  [data-theme="dark"] .auth-underline-input:-webkit-autofill,
+  [data-theme="dark"] .auth-underline-input:-webkit-autofill:hover,
+  [data-theme="dark"] .auth-underline-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-canvas) inset;
   }
 
   .control-shell {

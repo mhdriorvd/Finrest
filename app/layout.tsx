@@ -39,18 +39,10 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function() {
   try {
-    var path = window.location.pathname || '';
-    var isAuth = path === '/login' || path === '/register' || path === '/reset-password';
-    var theme;
-    if (isAuth) {
-      var hour = new Date().getHours();
-      theme = (hour >= 6 && hour < 18) ? 'light' : 'dark';
-    } else {
-      var saved = localStorage.getItem('finrest_theme');
-      theme = saved === 'dark' || saved === 'light'
-        ? saved
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    }
+    var saved = localStorage.getItem('finrest_theme');
+    var theme = saved === 'dark' || saved === 'light'
+      ? saved
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
 })();

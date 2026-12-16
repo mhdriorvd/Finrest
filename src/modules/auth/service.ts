@@ -84,62 +84,11 @@ function mapUserRow(row: UserRow): AuthUser {
   };
 }
 
-export async function registerUser(
+async function seedDefaultCategories(
   d1: D1Database,
-  input: { email: string; password: string; displayName: string },
-  userAgent = ""
-): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string }> {
-  await ensureCategoryColumns(d1);
-  const email = input.email.trim().toLowerCase();
-  const existing = await d1
-    .prepare("SELECT id FROM users WHERE email = ?")
-    .bind(email)
-    .first<{ id: string }>();
-
-  if (existing) {
-    throw new AuthError("Email sudah terdaftar. Langsung masuk ke akun kamu saja.", 409);
-  }
-
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
-  const userId = crypto.randomUUID();
-  const sessionId = crypto.randomUUID();
-  const sessionToken = generateRandomToken(32);
-  const [passwordDigest, tokenHash] = await Promise.all([
-    hashPassword(input.password),
-    sha256Hex(sessionToken),
-  ]);
-
-  const statements: D1PreparedStatement[] = [
-    d1
-      .prepare(
-        `INSERT INTO users (
-          id, email, password_hash, password_salt, display_name,
-          payday_date, dependent_status, emergency_months_target, privacy_mode_default,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, 25, 'single_no_dependents', 6, 0, ?, ?)`
-      )
-      .bind(
-        userId,
-        email,
-        passwordDigest.hash,
-        passwordDigest.salt,
-        input.displayName.trim(),
-        nowIso,
-        nowIso
-      ),
-    d1
-      .prepare(
-        `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .bind(sessionId, userId, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
-  ];
-
-  // Seed user + session first, then seed 2-level category hierarchy in safe chunks
-  await d1.batch(statements);
-
+  userId: string,
+  nowIso: string
+): Promise<void> {
   const catStatements: D1PreparedStatement[] = [];
   let sortIdx = 0;
   for (const cat of DEFAULT_USER_CATEGORIES) {
@@ -203,6 +152,64 @@ export async function registerUser(
   for (let i = 0; i < catStatements.length; i += CHUNK_SIZE) {
     await d1.batch(catStatements.slice(i, i + CHUNK_SIZE));
   }
+}
+
+export async function registerUser(
+  d1: D1Database,
+  input: { email: string; password: string; displayName: string },
+  userAgent = ""
+): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string }> {
+  await ensureCategoryColumns(d1);
+  const email = input.email.trim().toLowerCase();
+  const existing = await d1
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+
+  if (existing) {
+    throw new AuthError("Email sudah terdaftar. Langsung masuk ke akun kamu saja.", 409);
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  const userId = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  const sessionToken = generateRandomToken(32);
+  const [passwordDigest, tokenHash] = await Promise.all([
+    hashPassword(input.password),
+    sha256Hex(sessionToken),
+  ]);
+
+  const statements: D1PreparedStatement[] = [
+    d1
+      .prepare(
+        `INSERT INTO users (
+          id, email, password_hash, password_salt, display_name,
+          payday_date, dependent_status, emergency_months_target, privacy_mode_default,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, 25, 'single_no_dependents', 6, 0, ?, ?)`
+      )
+      .bind(
+        userId,
+        email,
+        passwordDigest.hash,
+        passwordDigest.salt,
+        input.displayName.trim(),
+        nowIso,
+        nowIso
+      ),
+    d1
+      .prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(sessionId, userId, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
+  ];
+
+  // Seed user + session first, then seed 2-level category hierarchy in safe chunks
+  await d1.batch(statements);
+  await seedDefaultCategories(d1, userId, nowIso);
 
   return {
     user: {
@@ -218,6 +225,110 @@ export async function registerUser(
     },
     sessionToken,
     expiresAt,
+  };
+}
+
+export async function loginOrRegisterWithGoogle(
+  d1: D1Database,
+  input: { email: string; displayName: string; avatarUrl?: string | null },
+  userAgent = ""
+): Promise<{ user: AuthUser; sessionToken: string; expiresAt: string; isNewUser: boolean }> {
+  await Promise.all([ensureAvatarColumn(d1), ensureCategoryColumns(d1)]);
+  const email = input.email.trim().toLowerCase();
+  const cleanName = input.displayName.trim() || email.split("@")[0] || "Finrest User";
+  const cleanAvatar = input.avatarUrl?.trim() ? input.avatarUrl.trim() : null;
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  const sessionId = crypto.randomUUID();
+  const sessionToken = generateRandomToken(32);
+  const tokenHash = await sha256Hex(sessionToken);
+
+  const existing = await d1
+    .prepare("SELECT * FROM users WHERE email = ?")
+    .bind(email)
+    .first<UserRow>();
+
+  if (existing) {
+    const batchStatements: D1PreparedStatement[] = [
+      d1.prepare("DELETE FROM login_attempts WHERE key = ?").bind(email),
+      d1
+        .prepare(
+          `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .bind(sessionId, existing.id, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
+    ];
+
+    let nextAvatar = existing.avatar_url ?? null;
+    if (!nextAvatar && cleanAvatar) {
+      nextAvatar = cleanAvatar;
+      batchStatements.push(
+        d1
+          .prepare("UPDATE users SET avatar_url = ?, updated_at = ? WHERE id = ?")
+          .bind(cleanAvatar, nowIso, existing.id)
+      );
+    }
+
+    await d1.batch(batchStatements);
+
+    return {
+      user: mapUserRow({ ...existing, avatar_url: nextAvatar }),
+      sessionToken,
+      expiresAt,
+      isNewUser: false,
+    };
+  }
+
+  const userId = crypto.randomUUID();
+  const randomPassword = generateRandomToken(32);
+  const passwordDigest = await hashPassword(randomPassword);
+
+  await d1.batch([
+    d1
+      .prepare(
+        `INSERT INTO users (
+          id, email, password_hash, password_salt, display_name, avatar_url,
+          payday_date, dependent_status, emergency_months_target, privacy_mode_default,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 25, 'single_no_dependents', 6, 0, ?, ?)`
+      )
+      .bind(
+        userId,
+        email,
+        passwordDigest.hash,
+        passwordDigest.salt,
+        cleanName,
+        cleanAvatar,
+        nowIso,
+        nowIso
+      ),
+    d1
+      .prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(sessionId, userId, tokenHash, expiresAt, userAgent.slice(0, 240), nowIso),
+  ]);
+
+  await seedDefaultCategories(d1, userId, nowIso);
+
+  return {
+    user: {
+      id: userId,
+      email,
+      displayName: cleanName,
+      avatarUrl: cleanAvatar,
+      paydayDate: 25,
+      dependentStatus: "single_no_dependents",
+      emergencyMonthsTarget: 6,
+      privacyModeDefault: false,
+      createdAt: nowIso,
+    },
+    sessionToken,
+    expiresAt,
+    isNewUser: true,
   };
 }
 

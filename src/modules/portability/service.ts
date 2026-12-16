@@ -479,7 +479,7 @@ export async function restoreUserBackupJson(
           c.color,
           c.is_default,
           c.parent_id ? (catIdMap.get(c.parent_id) ?? null) : null,
-          c.group_name ?? (c.type === "income" ? "OTHER INCOME" : "OTHERS"),
+          c.group_name ?? (c.type === "income" ? "INCOME CATEGORIES" : "OTHERS"),
           c.icon ?? "",
           c.is_favorite ?? 0,
           c.sort_order ?? 0,
