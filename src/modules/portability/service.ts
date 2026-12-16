@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
+import { saveTransactionsBatch } from "@/src/modules/transactions/batch";
 import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 
 export const importRowSchema = z.object({
@@ -86,50 +87,15 @@ export async function importTransactionsBatch(
     };
   }
 
-  const nowIso = new Date().toISOString();
-  const balanceDeltas = new Map<string, number>();
-
-  // Chunk writes into batches of 80 statements to stay well within D1 batch limits.
-  const CHUNK_SIZE = 80;
-  for (let i = 0; i < toInsert.length; i += CHUNK_SIZE) {
-    const chunk = toInsert.slice(i, i + CHUNK_SIZE);
-    const statements = chunk.map((row) => {
-      const delta = row.type === "income" ? row.amount : -row.amount;
-      balanceDeltas.set(row.accountId, (balanceDeltas.get(row.accountId) ?? 0) + delta);
-      return d1
-        .prepare(
-          `INSERT INTO transactions (
-             id, user_id, type, amount, admin_fee, interest_amount, date,
-             account_id, destination_account_id, category_id, debt_id, savings_goal_id,
-             recurring_id, note, tags_json, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, 0, 0, ?, ?, NULL, ?, NULL, NULL, NULL, ?, '[]', ?, ?)`
-        )
-        .bind(
-          crypto.randomUUID(),
-          userId,
-          row.type,
-          row.amount,
-          row.date,
-          row.accountId,
-          row.categoryId ?? null,
-          row.note,
-          nowIso,
-          nowIso
-        );
-    });
-    await d1.batch(statements);
-  }
-
-  const balanceStatements = Array.from(balanceDeltas.entries()).map(([accId, delta]) =>
-    d1
-      .prepare(
-        "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ? AND user_id = ?"
-      )
-      .bind(delta, nowIso, accId, userId)
+  await saveTransactionsBatch(
+    d1,
+    userId,
+    toInsert.map((row) => ({
+      ...row,
+      id: crypto.randomUUID(),
+      categoryId: row.categoryId ?? null,
+    }))
   );
-  if (balanceStatements.length > 0) {
-    await d1.batch(balanceStatements);
-  }
 
   return {
     totalRows: input.rows.length,

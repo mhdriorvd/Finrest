@@ -17,6 +17,7 @@
       "!/*/_next/static/*",
       "!/icons/*",
       "!/images/*",
+      "!/ocr/*",
       "!/icon.svg",
       "!/manifest.webmanifest",
       "!/offline.html",

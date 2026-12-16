@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Only for `npm run scan:eval`. The app itself has no AI binding while AI scanning is switched off.
+  "name": "finrest-scan-eval",
+  "compatibility_date": "2026-12-14",
+  "ai": { "binding": "AI", "remote": true }
+}

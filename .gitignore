@@ -11,3 +11,10 @@ coverage/
 *.log
 *.tsbuildinfo
 ICON1/
+
+# Private references and receipt samples
+Rio/
+tests/eval/private/
+
+# Copied from node_modules by scripts/copy-ocr-assets.mjs
+public/ocr/

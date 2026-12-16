@@ -615,6 +615,13 @@ function TransactionsContent() {
         onSave={handleSaveTx}
         onDelete={handleDeleteTx}
         onResetEdit={handleResetEdit}
+        onUploaded={({ latestDate }) => {
+          setTxModalOpen(false);
+          const month = latestDate.slice(0, 7);
+          // Changing the month reloads the ledger by itself.
+          if (month !== monthFilter) setMonthFilter(month);
+          else void loadData();
+        }}
       />
     </div>
   );

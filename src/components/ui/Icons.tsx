@@ -386,3 +386,57 @@ export function StarIcon({
     </BaseIcon>
   );
 }
+
+export function CameraIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4.5 7.5h3l1.6-2.4h5.8l1.6 2.4h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5Z" />
+      <circle cx="12" cy="13" r="3.4" />
+    </BaseIcon>
+  );
+}
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="9.8" r="1.5" />
+      <path d="m4.2 17.5 4.8-4.3 3.2 2.8 3.6-3.8 4.5 4.6" />
+    </BaseIcon>
+  );
+}
+
+export function FileIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5Z" />
+      <path d="M13.5 3.5v5h5M9 13h6M9 16.5h4" />
+    </BaseIcon>
+  );
+}
+
+export function UploadIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 15.5V4.5M7.8 8.5 12 4.3l4.2 4.2" />
+      <path d="M4.5 15v3A1.5 1.5 0 0 0 6 19.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" />
+    </BaseIcon>
+  );
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+      <path d="M19.8 3.8v4h-4" />
+    </BaseIcon>
+  );
+}
+
+export function FlashIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M13 3.5 6 13.5h5l-1 7 7-10h-5Z" />
+    </BaseIcon>
+  );
+}
