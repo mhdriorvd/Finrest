@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import {
   buildAccountOptions,
@@ -9,14 +9,14 @@ import {
   FintechSelect,
   IDRInput,
 } from "@/src/components/ui/FormControls";
-import { apiRequest } from "@/src/lib/api/client";
 import { combineMerchantAndDetail } from "@/src/lib/format/category";
 import { formatIDR } from "@/src/lib/format/currency";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { ScanDraft, ScanFlag } from "@/src/modules/scan/types";
-import type { BatchRow } from "@/src/modules/transactions/batch";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { pickAccountId, type SavedSummary } from "./uploadState";
+import { useBatchSave } from "./useBatchSave";
+import { useDuplicateIds } from "./useDuplicateIds";
 
 const WARNINGS: Partial<Record<ScanFlag, string>> = {
   check_amount: "Check the amount. The total was hard to read.",
@@ -48,10 +48,7 @@ export function ReceiptConfirm({
   const [categoryId, setCategoryId] = useState(draft.categoryId ?? "");
   const [note, setNote] = useState(() => combineMerchantAndDetail(draft.merchant, draft.note));
   const [warnings, setWarnings] = useState(() => draft.flags.filter((flag) => WARNINGS[flag]));
-  const [isDuplicate, setIsDuplicate] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const savingRef = useRef(false);
+  const { save, saving, error } = useBatchSave(onSaved);
 
   const total = Number(amount) || 0;
   const typeCategories = useMemo(
@@ -60,35 +57,18 @@ export function ReceiptConfirm({
   );
   const canSave = total > 0 && date !== "" && accountId !== "" && !saving;
 
-  useEffect(() => {
-    setIsDuplicate(false);
-    if (total <= 0 || !date || !accountId) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      apiRequest<{ duplicateIds: string[] }>("/api/transactions/duplicates", {
-        method: "POST",
-        signal: controller.signal,
-        body: JSON.stringify({ accountId, rows: [{ id: draft.id, type, date, amount: total }] }),
-      })
-        .then((res) => setIsDuplicate(res.duplicateIds.length > 0))
-        // Only a hint: saving still works when the check fails.
-        .catch(() => {});
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [accountId, date, draft.id, total, type]);
+  const candidates = useMemo(
+    () => (total > 0 && date ? [{ id: draft.id, type, date, amount: total }] : []),
+    [date, draft.id, total, type]
+  );
+  const isDuplicate = (useDuplicateIds(accountId, candidates)?.length ?? 0) > 0;
 
   const dismiss = (...flags: ScanFlag[]) =>
     setWarnings((current) => current.filter((flag) => !flags.includes(flag)));
 
-  async function handleSave() {
-    if (!canSave || savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    setError(null);
-    const rows: BatchRow[] = [
+  function handleSave() {
+    if (!canSave) return;
+    void save([
       {
         id: draft.id,
         type,
@@ -98,18 +78,7 @@ export function ReceiptConfirm({
         categoryId: categoryId || null,
         note: note.trim().slice(0, 240),
       },
-    ];
-    try {
-      await apiRequest("/api/transactions/batch", {
-        method: "POST",
-        body: JSON.stringify({ transactions: rows }),
-      });
-      onSaved({ count: rows.length, latestDate: date });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
-      setSaving(false);
-      savingRef.current = false;
-    }
+    ]);
   }
 
   return (

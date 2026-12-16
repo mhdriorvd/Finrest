@@ -14,7 +14,26 @@ import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import type { TransactionRecord } from "@/src/modules/transactions/repository";
 
+/** Excel writes semicolons in locales where the comma is the decimal mark, such as Indonesia. */
+function detectDelimiter(csvText: string): "," | ";" {
+  for (const line of csvText.split("\n")) {
+    const unquoted = line.replace(/"[^"]*"/g, "");
+    const semicolons = unquoted.split(";").length;
+    const commas = unquoted.split(",").length;
+    if (semicolons > 1 || commas > 1) return semicolons > commas ? ";" : ",";
+  }
+  return ",";
+}
+
+/** Numbers become whole rupiah, so "3333.333" is never mistaken for 3,333,333. */
+export function spreadsheetCellToText(cell: unknown): string {
+  if (cell instanceof Date) return cell.toISOString().slice(0, 10);
+  if (typeof cell === "number") return String(Math.round(cell));
+  return cell === null || cell === undefined ? "" : String(cell).trim();
+}
+
 export function parseCsvText(csvText: string): string[][] {
+  const delimiter = detectDelimiter(csvText);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -34,7 +53,7 @@ export function parseCsvText(csvText: string): string[][] {
       }
     } else if (ch === '"') {
       inQuotes = true;
-    } else if (ch === ",") {
+    } else if (ch === delimiter) {
       row.push(cell.trim());
       cell = "";
     } else if (ch === "\n") {
@@ -61,14 +80,7 @@ export async function parseSpreadsheetFile(file: File): Promise<string[][]> {
     return parseCsvText(text);
   }
   const rawRows = await readSheet(file);
-  return rawRows.map((r) =>
-    r.map((cell) => {
-      if (cell instanceof Date) {
-        return cell.toISOString().slice(0, 10);
-      }
-      return cell === null || cell === undefined ? "" : String(cell).trim();
-    })
-  );
+  return rawRows.map((row) => row.map(spreadsheetCellToText));
 }
 
 function escapeCsvCell(value: string | number): string {

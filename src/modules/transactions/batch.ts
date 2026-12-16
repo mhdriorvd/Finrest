@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { runAtomicBatch } from "@/src/db";
 import { AppError } from "@/src/lib/api/http";
+import { MAX_BATCH_ROWS } from "./limits";
 
-export const MAX_BATCH_ROWS = 500;
 const MAX_AMOUNT = 999_999_999_999;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format YYYY-MM-DD.");
 

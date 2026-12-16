@@ -16,10 +16,14 @@ import { OcrUnavailableError, scanImageFile, stopOcr, warmUpOcr } from "@/src/li
 import type { OcrLine } from "@/src/lib/scan/pipeline";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import { buildReceiptDraft, type DraftContext } from "@/src/modules/scan/drafts";
+import { detectColumns, tableToDrafts, type ColumnMap } from "@/src/modules/scan/table";
 import type { ScanResult } from "@/src/modules/scan/types";
+import { MAX_BATCH_ROWS } from "@/src/modules/transactions/limits";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { CameraCapture } from "./CameraCapture";
+import { ColumnPicker } from "./ColumnPicker";
 import { ReceiptConfirm } from "./ReceiptConfirm";
+import { ReviewList } from "./ReviewList";
 import { ScanStage } from "./ScanStage";
 import { UploadPicker } from "./UploadPicker";
 import { uploadReducer, type SavedSummary, type UploadState } from "./uploadState";
@@ -32,14 +36,23 @@ const HIGHLIGHT_MS = 700;
 /** Its message is written for the person using the app. */
 class UploadError extends Error {}
 
+function assertFits(result: ScanResult): ScanResult {
+  if (result.drafts.length > MAX_BATCH_ROWS) {
+    throw new UploadError(
+      `This file has ${result.drafts.length} transactions. Split it into files of ${MAX_BATCH_ROWS} or fewer.`
+    );
+  }
+  return result;
+}
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const TITLES: Partial<Record<UploadState["step"], string>> = {
   reading: "Scan",
+  columns: "Choose columns",
   confirm: "Confirm transaction",
-  review: "Review transactions",
   error: "Upload",
   saved: "Saved",
 };
@@ -114,10 +127,24 @@ export function UploadFlow({
       });
       try {
         if (file.size > MAX_FILE_BYTES) throw new UploadError("This file is larger than 10 MB.");
-        if (!isImage) throw new UploadError(UNSUPPORTED);
-        const result = await readImageFile(file, (found) => {
-          if (requestIdRef.current === requestId) setLines(found);
-        });
+        let result: ScanResult;
+        if (isImage) {
+          result = await readImageFile(file, (found) => {
+            if (requestIdRef.current === requestId) setLines(found);
+          });
+        } else if (file instanceof File && /\.(csv|xlsx)$/i.test(file.name)) {
+          const { parseSpreadsheetFile } = await import("@/src/lib/portability/client-export");
+          const rows = await parseSpreadsheetFile(file);
+          const map = detectColumns(rows);
+          if (!map && rows.length > 0) {
+            dispatch({ type: "columns", requestId, rows });
+            return;
+          }
+          result = map ? tableToDrafts(rows, map, context) : { drafts: [], balanceMismatch: false };
+        } else {
+          throw new UploadError(UNSUPPORTED);
+        }
+        assertFits(result);
         dispatch({ type: "result", requestId, result });
       } catch (error) {
         let message = UNREADABLE;
@@ -128,8 +155,19 @@ export function UploadFlow({
         dispatch({ type: "fail", requestId, message });
       }
     },
-    [readImageFile]
+    [context, readImageFile]
   );
+
+  function handleColumns(rows: string[][], map: ColumnMap) {
+    const requestId = ++requestIdRef.current;
+    dispatch({ type: "start", requestId, previewUrl: null });
+    try {
+      dispatch({ type: "result", requestId, result: assertFits(tableToDrafts(rows, map, context)) });
+    } catch (error) {
+      const message = error instanceof UploadError ? error.message : UNREADABLE;
+      dispatch({ type: "fail", requestId, message });
+    }
+  }
 
   useEffect(() => {
     if (initialFile) void handleFile(initialFile);
@@ -159,7 +197,10 @@ export function UploadFlow({
     dispatch({ type: fromCameraRef.current ? "open_camera" : "reset" });
   }
 
-  const title = TITLES[state.step];
+  const title =
+    state.step === "review"
+      ? `Review ${state.result.drafts.length} transactions`
+      : TITLES[state.step];
   return (
     <div className="flex flex-1 min-h-0 flex-col">
       {title && (
@@ -216,6 +257,20 @@ export function UploadFlow({
         <div className="overflow-y-auto thin-scroll px-4 pb-5 sm:px-5">
           <ScanStage previewUrl={state.previewUrl} lines={lines} />
         </div>
+      )}
+
+      {state.step === "columns" && (
+        <ColumnPicker rows={state.rows} onPick={(map) => handleColumns(state.rows, map)} />
+      )}
+
+      {state.step === "review" && (
+        <ReviewList
+          result={state.result}
+          accounts={accounts}
+          categories={categories}
+          defaultAccountId={defaultAccountId}
+          onSaved={(saved) => dispatch({ type: "saved", saved })}
+        />
       )}
 
       {state.step === "confirm" && (
