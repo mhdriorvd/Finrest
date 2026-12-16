@@ -4,7 +4,7 @@ import type { ScanDraft } from "@/src/modules/scan/types";
 
 const draft = (id: string, overrides: Partial<ScanDraft> = {}): ScanDraft => ({
   id, type: "expense", amount: 1000, date: "2026-12-13", merchant: "", note: id, categoryId: "food",
-  accountDigits: null, items: [], flags: [], ...overrides,
+  accountDigits: null, items: [], adjustment: 0, flags: [], ...overrides,
 });
 
 describe("review rows", () => {

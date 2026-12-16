@@ -29,7 +29,7 @@ export interface DraftContext {
 const TRANSFER_WORDS = /\b(trsf|transfer|trf|bi-?fast)\b/i;
 const RUPIAH = /^(idr|rp\.?|rupiah)$/i;
 /** Decimals printed on a receipt can leave the item sum one rupiah away from the total. */
-const ROUNDING_TOLERANCE = 1;
+export const ROUNDING_TOLERANCE = 1;
 
 export function isOwnTransfer(text: string, accounts: OwnAccount[]): boolean {
   if (!TRANSFER_WORDS.test(text)) return false;
@@ -95,15 +95,17 @@ function buildDraft(
     name: item.name,
     quantity: item.quantity,
     amount: signedAmount(item.amountText),
-    categoryId: validCategoryId(item.categoryId, raw.type, ctx.categories),
+    categoryId:
+      validCategoryId(item.categoryId, raw.type, ctx.categories) ??
+      guessCategoryId(item.name, raw.type, ctx.categories),
   }));
+  const adjustment = raw.charges.reduce((sum, charge) => {
+    const value = signedAmount(charge.amountText);
+    return sum + (charge.isDiscount ? -Math.abs(value) : value);
+  }, 0);
   if (amount !== null && items.length > 0) {
     const itemSum = items.reduce((sum, item) => sum + item.amount, 0);
-    const chargeSum = raw.charges.reduce((sum, charge) => {
-      const value = signedAmount(charge.amountText);
-      return sum + (charge.isDiscount ? -Math.abs(value) : value);
-    }, 0);
-    if (unreadable || Math.abs(itemSum + chargeSum - amount) > ROUNDING_TOLERANCE) {
+    if (unreadable || Math.abs(itemSum + adjustment - amount) > ROUNDING_TOLERANCE) {
       flags.push("total_mismatch");
     }
   }
@@ -122,6 +124,7 @@ function buildDraft(
       guessCategoryId(`${raw.merchant} ${raw.note}`, raw.type, ctx.categories),
     accountDigits: raw.accountDigits?.replace(/\D/g, "") || null,
     items,
+    adjustment,
     flags,
   };
 }

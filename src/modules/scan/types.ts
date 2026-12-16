@@ -97,6 +97,8 @@ export interface ScanDraft {
   categoryId: string | null;
   accountDigits: string | null;
   items: ScanItem[];
+  /** Printed tax, service, and discounts together, negative when discounts weigh more. */
+  adjustment: number;
   flags: ScanFlag[];
 }
 
