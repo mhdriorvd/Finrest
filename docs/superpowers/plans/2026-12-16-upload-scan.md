@@ -10,6 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-16-upload-scan-design.md`
 
+## Revisi 2026-12-16: OCR di perangkat
+
+Pengguna menyetujui OCR gratis sebagai dasar dan AI sebagai fitur berbayar nanti. Yang berubah dari tugas di bawah:
+
+- **Task 2:** kode Gemma disimpan tetapi tidak dipakai aplikasi. Uji AI memakai `wrangler.eval.jsonc`. Gerbang 95% berlaku sebelum AI diaktifkan, bukan untuk Task 3 sampai 9.
+- **Tidak dibuat:** `src/modules/scan/http.ts` dan semua `/api/scan/*`. Semua pembacaan terjadi di browser.
+- **Task 4:** `src/modules/scan/receipt-text.ts` mengubah baris OCR menjadi `RawScan`; `categorize.ts` menebak kategori dari kata kunci; `src/lib/scan/ocr.ts` menjalankan Tesseract.js dengan aset dari `/ocr/`. Teks privasi: `Read on this device. Never uploaded.`
+- **Task 4, uji akurasi:** `npm run ocr:eval` pada gambar privat. Lolos jika tidak ada total salah tanpa flag `check_amount`.
+- **Task 6:** kolom dikenali dari nama header dan isi kolom oleh kode. Jika gagal, pengguna memilih kolom sendiri.
+- **Task 7:** `statement-text.ts` menyusun baris mutasi dari teks PDF. Semua baris dari PDF hasil scan mendapat `needs_check`.
+
 ## Global Constraints
 
 - Gambar hanya dikirim ke server untuk dibaca, langsung dibuang setelahnya, dan tidak pernah disimpan, termasuk di log.

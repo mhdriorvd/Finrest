@@ -1,10 +1,12 @@
 # Desain: Upload & Scan Transaksi
 
 - **Tanggal:** 2026-12-16
-- **Status:** menunggu persetujuan
+- **Status:** disetujui; direvisi 2026-12-16 menjadi OCR di perangkat
 - **Cakupan:** aplikasi web Finrest (HP dan desktop)
 
 Keputusan pemilik produk ditandai **[Diputuskan]**. Usulan penulis desain yang masih bisa dikoreksi ditandai **[Usulan]**.
+
+> **Revisi 2026-12-16 [Diputuskan].** Versi gratis membaca gambar dengan OCR di perangkat, bukan AI di server. Pembacaan dengan AI (Gemma 4 di Workers AI) menjadi fitur berbayar di masa depan; kodenya disimpan tetapi nonaktif untuk semua orang. Paket langganan dan pembayaran adalah proyek terpisah. Jika bagian lain dokumen ini berbeda dengan revisi ini, revisi ini yang berlaku.
 
 ## 1. Tujuan
 
@@ -39,10 +41,12 @@ Alasan di balik fitur ini belum disebutkan langsung oleh pemilik produk. Asumsi 
 
 | Sumber | Pembaca angka | Tugas AI | Pemeriksaan oleh kode |
 |---|---|---|---|
-| Foto, galeri, screenshot | AI vision | Membaca seluruh isi | Jumlah item, pajak, dan diskon dibandingkan dengan total |
-| Excel/CSV | Kode | Mengenali kolom, menebak kategori | Tanggal dan nominal tiap baris harus valid |
-| PDF berisi teks | Kode mengambil teks | Menyusun teks menjadi baris | Tiap nominal harus ada di teks PDF |
-| PDF hasil scan | AI vision per halaman | Membaca seluruh isi | Semua baris ditandai "perlu dicek" |
+| Foto, galeri, screenshot | OCR di perangkat | Tidak dipakai | Total tanpa bukti pendukung kedua ditandai "Check amount" |
+| Excel/CSV | Kode | Tidak dipakai | Tanggal dan nominal tiap baris harus valid |
+| PDF berisi teks | Kode mengambil teks dan menyusun baris | Tidak dipakai | Saldo awal + masuk − keluar dibandingkan dengan saldo akhir |
+| PDF hasil scan | OCR di perangkat per halaman | Tidak dipakai | Semua baris ditandai "perlu dicek" |
+
+Kategori ditebak dari kata kunci pada nama toko dan catatan. Bukti pendukung total: angka yang sama muncul lagi sebagai pembayaran, uang tunai dikurangi kembalian, jumlah item, atau dua kali pembacaan OCR yang sama.
 
 ## 4. Tampilan
 
@@ -64,8 +68,8 @@ HP                                   Desktop
 │ │ Upload a document     ▤ │ │     │ [ Upload a document ]        │
 │ │ PDF, Excel, or CSV       │ │     │   PDF, Excel, or CSV         │
 │ └──────────────────────────┘ │     │                              │
-│ Images are read, then        │     │ Images are read, then        │
-│ deleted. Never stored.       │     │ deleted. Never stored.       │
+│ Read on this device.         │     │ Read on this device.         │
+│ Never uploaded.              │     │ Never uploaded.              │
 └──────────────────────────────┘     └──────────────────────────────┘
 ```
 
@@ -82,7 +86,7 @@ Layar penuh, mengikuti alur video referensi dengan gaya Finrest sendiri:
 5. **Hasil:** sheet konfirmasi naik dari bawah.
 
 - Gambar dari galeri, drag & drop, dan paste memakai langkah 3 sampai 5 yang sama.
-- **[Usulan]** Sorotan warna bersifat dekoratif, tidak menandai posisi teks yang sebenarnya dibaca AI.
+- Sorotan warna muncul tepat di teks yang dibaca OCR.
 - Animasi tidak boleh menambah waktu tunggu setelah hasil siap. Dengan *reduced motion*, cukup indikator statis.
 - Jika izin kamera ditolak atau kamera tidak ada, tawarkan pemilih foto bawaan perangkat.
 - Kamera harus mati begitu layar ditutup atau gambar sudah diambil.
@@ -157,6 +161,7 @@ Dipakai jika file atau gambar berisi lebih dari satu transaksi **[Diputuskan]**.
 
 Aturan produk **[Diputuskan]**: di semua versi, gambar hanya dikirim ke server untuk dibaca, langsung dibuang setelahnya, dan tidak pernah disimpan, termasuk di log. Aturan ini tercatat di `docs/PRD-MOBILE.md`.
 
+- **Versi gratis:** gambar dan dokumen dibaca di browser dan tidak pernah dikirim ke server. Aset OCR disajikan dari domain Finrest sendiri, bukan CDN pihak ketiga. Poin di bawah berlaku untuk pembacaan AI saat nanti diaktifkan.
 - Server memproses gambar hanya di memori selama permintaan berlangsung. Tidak ada D1, R2, KV, cache, atau antrean.
 - Log hanya boleh berisi status, durasi, jenis sumber, dan ukuran. Isi gambar, teks dokumen, prompt, jawaban AI, nama toko, dan nominal dilarang, termasuk di dalam pesan error.
 - Jika memakai AI Gateway, pencatatan isi permintaan harus mati.
@@ -180,7 +185,10 @@ Aturan produk **[Diputuskan]**: di semua versi, gambar hanya dikirim ke server u
 
 **Alur:** browser menyiapkan file → server membaca dengan AI → kode memeriksa → browser menampilkan draft → pengguna menyetujui → server menyimpan.
 
-- **AI:** Cloudflare Workers AI **[Diputuskan]** lewat binding baru di `wrangler.jsonc`.
+- **OCR:** Tesseract.js di browser, bahasa Indonesia dan Inggris. Target: tidak ada total salah yang lolos tanpa tanda peringatan pada gambar uji.
+- **AI (nonaktif):** Cloudflare Workers AI **[Diputuskan]**. Aplikasi tidak memiliki binding AI sampai fitur berbayar dibuat.
+- **Hasil uji AI 2026-12-16, 20 gambar:** Gemma 4 17/20 total benar, Qwen 3.8 17/20; semua kegagalan adalah batas waktu 45 detik, bukan salah baca. Mistral 3.1 tidak selesai diuji karena kuota habis. Gemma ±$0,0005 per struk. Syarat 95% belum terpenuhi dan berlaku sebelum AI diaktifkan.
+- **Kebijakan data:** [Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/) menyatakan tidak menyimpan isi permintaan dan tidak memakainya untuk melatih model. Belum diperiksa: apakah trace Workers merekam isi panggilan AI.
 - **Model [Usulan]:** kandidat awal `@cf/google/gemma-4-26b-a4b-it`, yang menurut Cloudflare mendukung OCR dan dokumen. Nama model ada di satu tempat agar mudah diganti.
 - **Uji model lebih dulu:** sebelum UI dibangun, bandingkan kandidat dengan minimal 20 struk dan screenshot Indonesia. Target: total benar pada 95% gambar yang terbaca jelas. Jika tidak ada model yang lolos, berhenti dan diskusikan lagi pilihan penyedia AI.
 - **Jawaban AI tidak dipercaya mentah-mentah:** selalu divalidasi dengan Zod, dengan satu kali percobaan ulang. Teks di dalam dokumen diperlakukan sebagai data, bukan perintah.
