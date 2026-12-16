@@ -18,6 +18,7 @@ import type { AccountRecord } from "@/src/modules/accounts/repository";
 import { buildReceiptDraft, type DraftContext } from "@/src/modules/scan/drafts";
 import type { ScanResult } from "@/src/modules/scan/types";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
+import { CameraCapture } from "./CameraCapture";
 import { ReceiptConfirm } from "./ReceiptConfirm";
 import { ScanStage } from "./ScanStage";
 import { UploadPicker } from "./UploadPicker";
@@ -68,6 +69,7 @@ export function UploadFlow({
   const [state, dispatch] = useReducer(uploadReducer, { step: "pick" });
   const [lines, setLines] = useState<OcrLine[]>([]);
   const requestIdRef = useRef(0);
+  const fromCameraRef = useRef(false);
 
   const context = useMemo<DraftContext>(() => {
     const names = new Map(categories.map((c) => [c.id, c.name]));
@@ -101,7 +103,7 @@ export function UploadFlow({
   );
 
   const handleFile = useCallback(
-    async (file: File) => {
+    async (file: Blob) => {
       const requestId = ++requestIdRef.current;
       const isImage = IMAGE_TYPES.includes(file.type);
       setLines([]);
@@ -154,7 +156,7 @@ export function UploadFlow({
   function restart() {
     requestIdRef.current += 1;
     if (state.step === "reading") stopOcr();
-    dispatch({ type: "reset" });
+    dispatch({ type: fromCameraRef.current ? "open_camera" : "reset" });
   }
 
   const title = TITLES[state.step];
@@ -191,10 +193,23 @@ export function UploadFlow({
           ) : (
             <UploadPicker
               onFile={handleFile}
-              onOpenCamera={() => dispatch({ type: "open_camera" })}
+              onOpenCamera={() => {
+                fromCameraRef.current = true;
+                dispatch({ type: "open_camera" });
+              }}
             />
           )}
         </div>
+      )}
+
+      {state.step === "camera" && (
+        <CameraCapture
+          onPhoto={handleFile}
+          onClose={() => {
+            fromCameraRef.current = false;
+            dispatch({ type: "reset" });
+          }}
+        />
       )}
 
       {state.step === "reading" && (
@@ -221,7 +236,10 @@ export function UploadFlow({
           <div className="space-y-2.5">
             <button
               type="button"
-              onClick={restart}
+              onClick={() => {
+                fromCameraRef.current = false;
+                restart();
+              }}
               className="btn-primary min-h-[48px] w-full text-base"
             >
               Try another file
