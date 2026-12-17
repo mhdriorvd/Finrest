@@ -4,6 +4,7 @@ import { registerUser } from "@/src/modules/auth/service";
 import {
   createAccount,
   getAccountById,
+  listAccounts,
   transferBetweenAccounts,
 } from "@/src/modules/accounts/repository";
 import {
@@ -22,7 +23,14 @@ import {
   upsertBudget,
 } from "@/src/modules/budgets/repository";
 import { createDebt, getDebtById, recordDebtPayment } from "@/src/modules/debts/repository";
-import { createSavingsGoal, listSavingsGoals } from "@/src/modules/savings/repository";
+import {
+  contributeToSavingsGoal,
+  createSavingsGoal,
+  deleteSavingsGoal,
+  getEmergencyFundSummary,
+  listSavingsGoals,
+  updateSavingsGoal,
+} from "@/src/modules/savings/repository";
 import {
   createRecurringRule,
   executeRecurringRule,
@@ -200,6 +208,99 @@ describe("Category suggestions and the category filter", () => {
     expect(await search("Transfer")).toEqual(["transfer"]);
     expect(await search("debt")).toEqual([]);
     expect(await search("coffee")).toHaveLength(3);
+  });
+});
+
+describe("Savings goals", () => {
+  async function setUp() {
+    const d1 = createTestD1();
+    const { user } = await registerUser(d1, {
+      email: "tabungan@finrest.test",
+      password: "PasswordTabungan123",
+      displayName: "Tabungan",
+    });
+    const salary = await createAccount(d1, user.id, {
+      name: "BCA Gaji",
+      bankName: "BCA",
+      accountNumber: "8820123456",
+      accountHolder: "",
+      role: "operational",
+      initialBalance: 5_000_000,
+      color: "#065F46",
+    });
+    const goal = await createSavingsGoal(d1, user.id, {
+      name: "Liburan",
+      goalType: "general",
+      newAccount: {
+        name: "Liburan",
+        bankName: "SeaBank",
+        accountNumber: "901234567",
+        accountHolder: "",
+        initialBalance: 1_000_000,
+        color: "#023E8A",
+      },
+      targetAmount: 10_000_000,
+      allocationMode: "fixed",
+      allocationValue: 0,
+      priority: "medium",
+    });
+    const balances = async () =>
+      Object.fromEntries(
+        (await listAccounts(d1, user.id)).map((a) => [a.name, a.currentBalance])
+      );
+    return { d1, user, salary, goal, balances };
+  }
+
+  it("keeps the account, its money and past deposits when a goal is deleted", async () => {
+    const { d1, user, salary, goal, balances } = await setUp();
+    const { transactionId } = await contributeToSavingsGoal(d1, user.id, goal.id, {
+      sourceAccountId: salary.id,
+      amount: 500_000,
+      adminFee: 0,
+      date: "2026-12-17",
+      note: "",
+    });
+
+    await deleteSavingsGoal(d1, user.id, goal.id);
+    expect(await listSavingsGoals(d1, user.id)).toEqual([]);
+    expect(await balances()).toEqual({ "BCA Gaji": 4_500_000, Liburan: 1_500_000 });
+    const account = (await listAccounts(d1, user.id)).find((a) => a.id === goal.accountId)!;
+    expect(account.linkedSavingsGoalId).toBeNull();
+
+    // The deposit can still be taken back, and the account can hold a new goal.
+    await deleteTransaction(d1, user.id, transactionId);
+    expect(await balances()).toEqual({ "BCA Gaji": 5_000_000, Liburan: 1_000_000 });
+    await createSavingsGoal(d1, user.id, {
+      name: "Motor",
+      goalType: "general",
+      accountId: goal.accountId,
+      targetAmount: 3_000_000,
+      allocationMode: "fixed",
+      allocationValue: 0,
+      priority: "medium",
+    });
+    await expect(deleteSavingsGoal(d1, user.id, goal.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("does not delete the goal of someone else", async () => {
+    const { d1, user, goal } = await setUp();
+    const { user: other } = await registerUser(d1, {
+      email: "orang-lain@finrest.test",
+      password: "PasswordOrangLain123",
+      displayName: "Orang Lain",
+    });
+    await expect(deleteSavingsGoal(d1, other.id, goal.id)).rejects.toMatchObject({ status: 404 });
+    expect(await listSavingsGoals(d1, user.id)).toHaveLength(1);
+  });
+
+  it("can make a goal the emergency fund", async () => {
+    const { d1, user, goal } = await setUp();
+    expect((await getEmergencyFundSummary(d1, user.id)).emergencyGoal).toBeNull();
+    const updated = await updateSavingsGoal(d1, user.id, goal.id, { goalType: "emergency" });
+    expect(updated).toMatchObject({ goalType: "emergency", targetAmount: 10_000_000 });
+    const summary = await getEmergencyFundSummary(d1, user.id);
+    expect(summary.emergencyGoal?.id).toBe(goal.id);
+    expect(summary.calculation.currentEmergencyBalance).toBe(1_000_000);
   });
 });
 

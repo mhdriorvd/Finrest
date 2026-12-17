@@ -11,7 +11,7 @@ Dibangun menggunakan **Next.js App Router via `vinext`**, **Cloudflare Workers**
 - **Arus Kas & Kategori:** Pencatatan cepat uang masuk/keluar, edit & hapus dengan rekalkulasi saldo atomik, kategori kustom dengan flag pengeluaran wajib (`is_essential`), pencarian & filter.
 - **Anggaran Bulanan:** Batas bulanan per kategori, salin bulan lalu, peringatan otomatis di 80% dan >= 100%.
 - **Strategi Pembayaran Hutang:** Simulasi berdampingan Debt Avalanche, Debt Snowball, Custom Priority, dan Minimum Only dengan rollover otomatis, jadwal bulanan, salin nomor VA/rekening bayar, dan pencatatan cicilan atomik.
-- **Tabungan Ketat 1-ke-1 & Dana Darurat:** Setiap pos tabungan aktif terikat ke tepat 1 nomor rekening terpisah (ditegakkan Partial Unique Index D1), pembuatan rekening baru seketika dalam 1 langkah, Kalkulator Dana Darurat otomatis, dan panduan 50/30/20.
+- **Tabungan Ketat 1-ke-1 & Dana Darurat:** Setiap pos tabungan aktif terikat ke tepat 1 nomor rekening terpisah (ditegakkan Partial Unique Index D1), pembuatan rekening baru seketika dalam 1 langkah, dan target Dana Darurat otomatis dari rata-rata pengeluaran wajib.
 - **Smart Split & Payday Transfer Checklist:** Optimasi surplus 3 fase (Dana Darurat Awal -> Hutang Bunga Tinggi -> Akselerasi Tabungan) yang menghasilkan daftar transfer per nomor rekening lengkap tombol salin & konfirmasi 1-klik atomik.
 - **Transaksi Berulang & Pengingat Jatuh Tempo:** Jadwal rutin gaji/tagihan digabung dengan jatuh tempo cicilan hutang (`Terlambat`, `Hari Ini`, `H-1`, `H-3`, `7 Hari`).
 - **Dashboard, Analitik 6-12 Bulan & Mode Privasi 1-Klik (`Shift + P`):** Net Worth, grafik Recharts 6/12 bulan, breakdown kategori, Burn Rate/Runway, Skor Kesehatan Finansial 4 pilar (0-100), serta toggle tema Terang/Gelap.

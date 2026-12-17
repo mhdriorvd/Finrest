@@ -66,8 +66,8 @@ export function ProgressRow({
   icon: ReactNode;
   name: string;
   amount: string;
-  /** What the amount is: `left`, `over`. */
-  unit: string;
+  /** What the amount is, where the page does not already say it: `left`, `over`. */
+  unit?: string;
   amountColor?: string;
   percent: number;
   barColor?: string;
@@ -91,7 +91,8 @@ export function ProgressRow({
             className="shrink-0 text-sm font-normal leading-[1.5] tabular-nums-idr"
             style={{ color: amountColor }}
           >
-            <span className="text-base font-bold">{amount}</span> {unit}
+            <span className="text-base font-bold">{amount}</span>
+            {unit && ` ${unit}`}
           </span>
         </span>
         <GsapProgressBar percent={percent} barColor={barColor} heightClass="h-1.5" />

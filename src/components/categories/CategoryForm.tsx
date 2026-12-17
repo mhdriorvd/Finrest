@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   CURATED_CATEGORY_ICONS,
@@ -12,7 +12,7 @@ import {
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { CategoryEmojiIcon } from "@/src/components/ui/CategoryAvatar";
 import { useFeedback } from "@/src/components/ui/Feedback";
-import { FintechSelect, FintechSwitch } from "@/src/components/ui/FormControls";
+import { FintechSelect, SwitchRow } from "@/src/components/ui/FormControls";
 import { ChevronDownIcon, PlusIcon, StarIcon } from "@/src/components/ui/Icons";
 
 /** An existing category, or a new one, under a parent or on its own. */
@@ -24,35 +24,6 @@ type ListChange = (change: (prev: CategoryRecord[]) => CategoryRecord[]) => void
 
 const CHIP_CLASS =
   "inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-[12px] px-3 text-sm leading-[1.5] transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] lg:min-h-[38px]";
-
-function SwitchRow({
-  id,
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  id: string;
-  label: ReactNode;
-  hint: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
-      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
-        <span className="block text-base font-bold leading-[1.5]">{label}</span>
-        <span
-          className="block text-sm font-normal leading-[1.5]"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          {hint}
-        </span>
-      </label>
-      <FintechSwitch id={id} checked={checked} onChange={onChange} />
-    </div>
-  );
-}
 
 /** Everything about one category, shown in a sheet that the Categories page opens. */
 export function CategoryForm({

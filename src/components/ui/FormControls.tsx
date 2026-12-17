@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import { formatIDR, getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
 import { formatShortCategory } from "@/src/lib/format/category";
 import { SquishSwitch } from "@/src/components/reactbits";
-import { BankLogoMark } from "./BankLogos";
+import { BANK_CATALOG, BANK_GROUP_LABELS, BankLogoMark } from "./BankLogos";
 import { CategoryAvatar } from "./CategoryAvatar";
 import {
   CalendarIcon,
@@ -1343,6 +1343,36 @@ export function FintechSwitch({
   );
 }
 
+/** A switch with what it does beside it. */
+export function SwitchRow({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: ReactNode;
+  hint: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
+        <span className="block text-base font-bold leading-[1.5]">{label}</span>
+        <span
+          className="block text-sm font-normal leading-[1.5]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {hint}
+        </span>
+      </label>
+      <FintechSwitch id={id} checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
 export interface SegmentedOption<T extends string = string> {
   value: T;
   label: string;
@@ -1356,14 +1386,12 @@ export function SegmentedControl<T extends string>({
   onChange,
   layoutId,
   className = "",
-  size = "md",
 }: {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (next: T) => void;
   layoutId: string;
   className?: string;
-  size?: "md" | "sm";
 }) {
   return (
     <div
@@ -1400,9 +1428,7 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[11px] text-sm font-bold leading-[1.5] transition-colors ${
-              size === "sm" ? "py-1.5 px-2.5" : "min-h-[44px] px-3 py-2.5 lg:min-h-0"
-            }`}
+            className="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[11px] px-3 py-2.5 text-sm font-bold leading-[1.5] transition-colors lg:min-h-0"
             style={{
               color: active ? activeFg : "var(--text-secondary)",
             }}
@@ -1467,6 +1493,28 @@ export function buildAccountOptions(
     });
   }
   return result;
+}
+
+export const CUSTOM_BANK_VALUE = "__custom__";
+
+/** Every bank and e-wallet with its logo, then one option for a name of your own. */
+export function buildBankOptions(): FintechSelectOption[] {
+  return [
+    ...BANK_CATALOG.map((entry) => ({
+      value: entry.id,
+      label: entry.name,
+      description: BANK_GROUP_LABELS[entry.group],
+      leading: <BankLogoMark bankName={entry.name} size="xs" />,
+      searchText: `${entry.shortLabel} ${entry.matchers.join(" ")} ${BANK_GROUP_LABELS[entry.group]}`,
+    })),
+    {
+      value: CUSTOM_BANK_VALUE,
+      label: "Other bank / institution...",
+      description: "Type a custom bank name",
+      leading: <BankLogoMark bankName="OTH" fallbackColor="#475569" size="xs" />,
+      searchText: "other custom lainnya manual",
+    },
+  ];
 }
 
 export function buildCategoryOptions(

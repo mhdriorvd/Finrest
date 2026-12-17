@@ -12,19 +12,11 @@ export async function GET(request: Request) {
   try {
     const auth = await requireApiSession(request);
     if ("response" in auth) return auth.response;
-    const url = new URL(request.url);
-    const overrideMonthly = url.searchParams.get("monthlyEssential");
-    const overrideMonths = url.searchParams.get("months");
     const d1 = await getD1();
     const [goals, accounts, emergency] = await Promise.all([
       listSavingsGoals(d1, auth.session.user.id),
       listAccounts(d1, auth.session.user.id, false),
-      getEmergencyFundSummary(
-        d1,
-        auth.session.user.id,
-        overrideMonthly ? Number(overrideMonthly) : undefined,
-        overrideMonths ? Number(overrideMonths) : undefined
-      ),
+      getEmergencyFundSummary(d1, auth.session.user.id),
     ]);
 
     const availableAccounts = accounts.filter(

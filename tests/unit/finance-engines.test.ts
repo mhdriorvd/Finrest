@@ -11,7 +11,6 @@ import { formatQrisNote, parseQrisNote } from "@/src/lib/format/qris";
 import { compareDebtStrategies, simulateDebtPayoff } from "@/src/lib/finance/debt-engine";
 import {
   calculateEmergencyFund,
-  calculateRule503020,
   calculateSavingsGoalProgress,
 } from "@/src/lib/finance/savings-planner";
 import { calculateSmartSplit } from "@/src/lib/finance/smart-split";
@@ -159,7 +158,7 @@ describe("Debt strategy engine (Avalanche, Snowball, Custom, Rollover)", () => {
 });
 
 describe("Emergency fund and savings planner", () => {
-  it("calculates target months by dependent profile and rule 50/30/20", () => {
+  it("calculates target months by dependent profile and the progress of a goal", () => {
     const ef = calculateEmergencyFund({
       monthlyEssentialExpense: 4_000_000,
       dependentStatus: "married_with_children",
@@ -169,10 +168,6 @@ describe("Emergency fund and savings planner", () => {
     expect(ef.recommendedTarget).toBe(48_000_000);
     expect(ef.coverageMonths).toBe(3);
     expect(ef.progressPercent).toBe(25);
-
-    const rule = calculateRule503020(10_000_000);
-    expect(rule.needs + rule.wants + rule.savingsAndDebt).toBe(10_000_000);
-    expect(rule.savingsAndDebt).toBe(2_000_000);
 
     const goalProgress = calculateSavingsGoalProgress({
       currentAmount: 5_000_000,

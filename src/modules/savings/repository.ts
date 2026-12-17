@@ -51,8 +51,9 @@ export const createSavingsGoalSchema = z
   });
 
 export const updateSavingsGoalSchema = z.object({
-  name: z.string().trim().min(2).max(80).optional(),
-  targetAmount: z.number().int().positive().optional(),
+  name: z.string().trim().min(2, "The goal name needs at least 2 characters.").max(80).optional(),
+  goalType: z.enum(["emergency", "general"]).optional(),
+  targetAmount: z.number().int().positive("The target must be above 0.").optional(),
   targetDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -305,12 +306,13 @@ export async function updateSavingsGoal(
   await d1
     .prepare(
       `UPDATE savings_goals
-       SET name = ?, target_amount = ?, target_date = ?,
+       SET name = ?, goal_type = ?, target_amount = ?, target_date = ?,
            allocation_mode = ?, allocation_value = ?, priority = ?, status = ?, updated_at = ?
        WHERE id = ? AND user_id = ?`
     )
     .bind(
       input.name ?? existing.name,
+      input.goalType ?? existing.goalType,
       input.targetAmount ?? existing.targetAmount,
       input.targetDate !== undefined ? input.targetDate : existing.targetDate,
       input.allocationMode ?? existing.allocationMode,
@@ -328,6 +330,22 @@ export async function updateSavingsGoal(
     throw new AppError("Savings goal not found.", 404);
   }
   return updated;
+}
+
+/** Removes the goal only: its account, the money in it and past deposits stay. */
+export async function deleteSavingsGoal(
+  d1: D1Database,
+  userId: string,
+  goalId: string
+): Promise<void> {
+  const res = await d1
+    .prepare("DELETE FROM savings_goals WHERE id = ? AND user_id = ?")
+    .bind(goalId, userId)
+    .run();
+
+  if (Number(res.meta.changes ?? 0) === 0) {
+    throw new AppError("Savings goal not found.", 404);
+  }
 }
 
 export async function contributeToSavingsGoal(
@@ -399,9 +417,7 @@ export async function contributeToSavingsGoal(
 
 export async function getEmergencyFundSummary(
   d1: D1Database,
-  userId: string,
-  overrideMonthlyEssential?: number,
-  overrideMonths?: number
+  userId: string
 ): Promise<{
   dependentStatus: DependentStatus;
   estimatedFromHistory: number;
@@ -442,12 +458,10 @@ export async function getEmergencyFundSummary(
   const goals = await listSavingsGoals(d1, userId);
   const emergencyGoal = goals.find((g) => g.goalType === "emergency" && g.status === "active") ?? null;
 
-  const monthlyEssential =
-    overrideMonthlyEssential !== undefined ? overrideMonthlyEssential : estimatedFromHistory;
   const calculation = calculateEmergencyFund({
-    monthlyEssentialExpense: monthlyEssential,
+    monthlyEssentialExpense: estimatedFromHistory,
     dependentStatus,
-    customMonths: overrideMonths ?? savedMonthsTarget,
+    customMonths: savedMonthsTarget,
     currentEmergencyBalance: emergencyGoal?.currentAmount ?? 0,
   });
 

@@ -10,18 +10,17 @@ import { AtmBankCard } from "@/src/components/ui/AtmBankCard";
 import { ArchiveIcon, EditIcon, PlusIcon, TransferIcon } from "@/src/components/ui/Icons";
 import {
   BANK_CATALOG,
-  BANK_GROUP_LABELS,
   BankLogoMark,
   matchBankBrand,
-  type BankCatalogEntry,
 } from "@/src/components/ui/BankLogos";
 import {
+  CUSTOM_BANK_VALUE,
   FintechDatePicker,
   FintechSelect,
   FintechSwitch,
   IDRInput,
   buildAccountOptions,
-  type FintechSelectOption,
+  buildBankOptions,
 } from "@/src/components/ui/FormControls";
 import { useFeedback } from "@/src/components/ui/Feedback";
 import {
@@ -41,8 +40,6 @@ const ROLE_LABELS: Record<AccountRole, string> = {
   investment: "Investment",
   cash: "Cash",
 };
-
-const CUSTOM_BANK_VALUE = "__custom__";
 
 const SEGMENT_PALETTE = [
   "var(--chart-1)",
@@ -156,23 +153,7 @@ export default function AccountsPage() {
     }));
   }, [activeAccounts]);
 
-  const bankDropdownOptions = useMemo<FintechSelectOption[]>(() => {
-    const items: FintechSelectOption[] = BANK_CATALOG.map((entry: BankCatalogEntry) => ({
-      value: entry.id,
-      label: entry.name,
-      description: BANK_GROUP_LABELS[entry.group],
-      leading: <BankLogoMark bankName={entry.name} size="xs" />,
-      searchText: `${entry.shortLabel} ${entry.matchers.join(" ")} ${BANK_GROUP_LABELS[entry.group]}`,
-    }));
-    items.push({
-      value: CUSTOM_BANK_VALUE,
-      label: "Other bank / institution...",
-      description: "Type a custom bank name",
-      leading: <BankLogoMark bankName="OTH" fallbackColor="#475569" size="xs" />,
-      searchText: "other custom lainnya manual",
-    });
-    return items;
-  }, []);
+  const bankDropdownOptions = useMemo(() => buildBankOptions(), []);
 
   function openCreate() {
     setEditing(null);

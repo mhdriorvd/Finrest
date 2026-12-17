@@ -158,15 +158,3 @@ export function calculateSavingsGoalProgress(input: {
     isOnTrack,
   };
 }
-
-export function calculateRule503020(monthlyIncome: number): {
-  needs: number;
-  wants: number;
-  savingsAndDebt: number;
-} {
-  const income = Math.max(0, Math.round(monthlyIncome));
-  const needs = Math.round(income * 0.5);
-  const wants = Math.round(income * 0.3);
-  const savingsAndDebt = Math.max(0, income - needs - wants);
-  return { needs, wants, savingsAndDebt };
-}
