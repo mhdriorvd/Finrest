@@ -45,6 +45,8 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--expense-solid` | `#E11D48` | Modern Rose 600: Expense charts, buttons, active Expense tab (4.70:1 with `#FFFFFF`) |
 | `--status-warning` | `#B45309` | Near limit / caution (4.84:1 on `#FFFBEB`) |
 | `--chart-income` / `--chart-expense` | `#0077B6` / `#E11D48` | BarChart & cashflow proportion bars (both >= 4.7:1 on `#FFFFFF`) |
+| `--series-1` … `--series-5` | `#1D4ED8` `#D97706` `#8B5CF6` `#0D9488` `#BE185D` | The five largest categories in a chart, checked for colour-blind readers; always next to the category name |
+| `--series-rest` | `#94A3B8` | All other categories together |
 
 ### Dark Mode — Deep Ocean Obsidian
 | Token | Value | Role & Contrast Note |
@@ -66,6 +68,8 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 | `--status-danger` | `#FB7185` | Modern Rose 400: expense KPIs, alerts, Dark Mode charts (6.72:1 on `#0C1628`) |
 | `--status-warning` | `#FBBF24` | Near limit / caution (10.75:1 on `#0C1628`) |
 | `--chart-income` / `--chart-expense` | `#38BDF8` / `#FB7185` | High-contrast Dark Mode charts (8.44:1 and 6.72:1 on `#0C1628`) |
+| `--series-1` … `--series-5` | `#0EA5E9` `#D97706` `#8B5CF6` `#10B981` `#C44E8E` | The five largest categories in a chart |
+| `--series-rest` | `#64748B` | All other categories together |
 
 ---
 
@@ -107,6 +111,17 @@ On phones (below `640px`) the steps shrink to `24px` / `17px` / `15px` / `13px`.
   - All dialogs, sheets, drawers, and dropdowns close via `Escape`.
   - Respect `@media (prefers-reduced-motion: reduce)`.
 
+### The same on every page
+- **Page header (`PageHeader`):** title, one line of description from `sm`, then the controls. The controls are `44px` high and stay together: they move below the title as one group. From `lg` the title is for screen readers only, because the topbar already shows it.
+- **One filled button per page:** the main action in the header. Every other button is `btn-secondary` or plain text.
+- **Space at the end:** below `lg` the page keeps enough room under its last row for the bottom bar and the `+` button.
+- **Messages (`useFeedback().notify`):** saved, failed and info messages appear at the top of the screen, never at the top of a page that is scrolled away. Errors stay longer and go at the next try.
+- **Deleting (`useFeedback().confirm`):** our own dialog names what will be deleted and what happens to the rest. It starts on Cancel. No `window.confirm`.
+- **Empty amounts:** an optional amount starts empty with a light `0`. Nothing that looks filled in may be an example.
+- **Due dates:** overdue, soon and later have one colour each, from `urgencyColor()`.
+- **Names:** `Savings Goals` and `Exports & Backup` in the menu, the title and links.
+- **Language and currency:** the app is in English and in rupiah, server messages included. The choices come back in Settings when a second one is complete (`AVAILABLE_LANGUAGES`, `AVAILABLE_CURRENCIES`).
+
 ---
 
 ## 5. Section Architecture Blueprint
@@ -138,7 +153,7 @@ On phones (below `640px`) the steps shrink to `24px` / `17px` / `15px` / `13px`.
 - **Monthly Budgets (`/budgets`):** Clean canvas summary header + **iOS-style segmented category allocation bar** + remaining daily allowance (*"Rp X / day left"*) + sleek category rows/cards.
 
 ### Phase 3 — Analytics Bento & Utility Pages
-- **Analytics (`/analytics`):** Asymmetric Bento analytics grid: Financial Score Bento card + smooth Bar/Area chart with horizontal-only hairline grid & custom tooltip + **Split Donut with Center Total KPI** alongside ranked horizontal breakdown bars + compact Burn Rate & Runway Bento tile.
+- **Analytics (`/analytics`):** Asymmetric Bento analytics grid: Financial Score Bento card + smooth Bar/Area chart with horizontal-only hairline grid & custom tooltip + **Split Donut with Center Total KPI** alongside ranked horizontal breakdown bars (the five largest categories in their own colour, then one `N more categories` row that opens; transfer fees count as `Transfer Fees`, so the total equals Cashflow) + compact Burn Rate & Runway Bento tile.
 - **Debt Payoff (`/debts`):** Clean canvas balance header + visual **Avalanche vs Snowball payoff timeline bar** + cleaner debt rows with copyable payment VA/account numbers.
 - **Dedicated Savings (`/savings`):** Clean canvas header + 1-to-1 goal cards with clear progress milestones + collapsible/tabbed 50/30/20 simulator so the main view stays uncluttered.
 - **Payday Split (`/planner`):** Live interactive **Payday Allocation Bar** above the split controls + side-by-side executable transfer checklist.
