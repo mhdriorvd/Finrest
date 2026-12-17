@@ -15,11 +15,11 @@ const TYPE_LABELS: Record<TransactionType, string> = {
 function amountColor(type: TransactionType): string {
   if (type === "income") return "var(--money-income)";
   if (type === "transfer" || type === "saving_contribution") return "var(--text-secondary)";
-  return "var(--text-primary)";
+  return "var(--money-expense)";
 }
 
 /**
- * One transaction in a list: only income has a colour, and the currency stays in
+ * One transaction in a list: the colour says in or out, and the currency stays in
  * the page summary. The parent row needs `@container` for the name limit.
  */
 export function LedgerRow({

@@ -283,7 +283,14 @@ function TransactionsContent() {
           </p>
           <p
             className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
-            style={{ color: net < 0 ? "var(--money-expense)" : "var(--text-primary)" }}
+            style={{
+              color:
+                net > 0
+                  ? "var(--money-income)"
+                  : net < 0
+                    ? "var(--money-expense)"
+                    : "var(--text-primary)",
+            }}
           >
             <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
           </p>
