@@ -102,6 +102,8 @@ export interface TransactionRecord {
 
 export interface TransactionListResult {
   transactions: TransactionRecord[];
+  /** How many match, which is more than `transactions` holds once the limit cuts it off. */
+  matchCount: number;
   summary: {
     totalIncome: number;
     totalExpense: number;
@@ -706,6 +708,8 @@ export async function listTransactions(
     categoryId?: string;
     search?: string;
     limit?: number;
+    /** For callers that show a few rows: the totals then cover those rows alone. */
+    rowsOnly?: boolean;
   } = {}
 ): Promise<TransactionListResult> {
   const where: string[] = ["t.user_id = ?"];
@@ -738,7 +742,6 @@ export async function listTransactions(
   }
 
   const limit = Math.min(500, Math.max(1, filters.limit ?? 200));
-  params.push(limit);
 
   await ensureCategoryColumns(d1);
 
@@ -761,10 +764,11 @@ export async function listTransactions(
        ORDER BY t.date DESC, t.created_at DESC
        LIMIT ?`
     )
-    .bind(...params)
+    .bind(...params, limit)
     .all<RawTxRow>();
 
   const transactions = results.map(mapTxRow);
+  let matchCount = transactions.length;
 
   let totalIncome = 0;
   let totalExpense = 0;
@@ -779,12 +783,39 @@ export async function listTransactions(
     }
   }
 
+  // Rows past the limit still count: totals of a cut-off list would look right and be wrong.
+  if (transactions.length === limit && !filters.rowsOnly) {
+    const all = await d1
+      .prepare(
+        `SELECT
+           COUNT(*) AS match_count,
+           SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END) AS total_income,
+           SUM(CASE
+             WHEN t.type IN ('expense', 'debt_payment') THEN t.amount + t.admin_fee
+             WHEN t.type IN ('transfer', 'saving_contribution') THEN t.admin_fee
+             ELSE 0
+           END) AS total_expense
+         FROM transactions t
+         INNER JOIN accounts a ON a.id = t.account_id
+         LEFT JOIN categories c ON c.id = t.category_id
+         WHERE ${where.join(" AND ")}`
+      )
+      .bind(...params)
+      .first<{ match_count: number; total_income: number; total_expense: number }>();
+    if (all) {
+      matchCount = Number(all.match_count);
+      totalIncome = Number(all.total_income);
+      totalExpense = Number(all.total_expense);
+    }
+  }
+
   const netCashflow = totalIncome - totalExpense;
   const savingsRatePercent =
     totalIncome > 0 ? Math.round((netCashflow / totalIncome) * 100) : 0;
 
   return {
     transactions,
+    matchCount,
     summary: {
       totalIncome,
       totalExpense,

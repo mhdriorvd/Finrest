@@ -160,6 +160,16 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
     expect(decList.summary.totalIncome).toBe(12_000_000);
     expect(decList.summary.totalExpense).toBe(2_002_500);
 
+    // A list cut off by its limit still reports the totals of everything that matches.
+    const cutOff = await listTransactions(d1, user.id, {
+      fromDate: "2026-12-01",
+      toDate: "2026-12-31",
+      limit: 1,
+    });
+    expect(cutOff.transactions).toHaveLength(1);
+    expect(cutOff.matchCount).toBe(decList.transactions.length);
+    expect(cutOff.summary).toEqual(decList.summary);
+
     // 3. Budgets: 80% / 100% status and copy previous month
     await upsertBudget(d1, user.id, {
       categoryId: foodCat.id,

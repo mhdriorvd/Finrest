@@ -107,7 +107,7 @@ export async function getAnalyticsOverview(
     listBudgetsForMonth(d1, userId, month),
     listDueReminders(d1, userId, getTodayISO()),
     getEmergencyFundSummary(d1, userId),
-    listTransactions(d1, userId, { limit: 8 }),
+    listTransactions(d1, userId, { limit: 8, rowsOnly: true }),
     d1
       .prepare(
         `SELECT
