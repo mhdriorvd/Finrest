@@ -469,6 +469,31 @@ export async function listCategories(d1: D1Database, userId: string): Promise<Ca
   return firstPass.results.map(mapCategoryRow);
 }
 
+/**
+ * The categories picked most often, for incomes and for expenses, most used first.
+ * Only the category itself counts: an entry under a subcategory is not one for its parent.
+ */
+export async function listTopCategoryIds(
+  d1: D1Database,
+  userId: string,
+  perType = 4
+): Promise<string[]> {
+  const { results } = await d1
+    .prepare(
+      `SELECT c.id, c.type
+       FROM transactions t
+       INNER JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+       WHERE t.user_id = ? AND t.type = c.type
+       GROUP BY c.id, c.type
+       ORDER BY COUNT(*) DESC, MAX(t.date) DESC, c.name ASC`
+    )
+    .bind(userId)
+    .all<{ id: string; type: "income" | "expense" }>();
+
+  const taken = { income: 0, expense: 0 };
+  return results.filter((row) => ++taken[row.type] <= perType).map((row) => row.id);
+}
+
 export async function createCategory(
   d1: D1Database,
   userId: string,
@@ -705,6 +730,7 @@ export async function listTransactions(
     toDate?: string;
     accountId?: string;
     type?: TransactionType;
+    /** A parent category brings its subcategories along, as in budgets and reports. */
     categoryId?: string;
     search?: string;
     limit?: number;
@@ -732,13 +758,23 @@ export async function listTransactions(
     params.push(filters.type);
   }
   if (filters.categoryId) {
-    where.push("t.category_id = ?");
-    params.push(filters.categoryId);
+    where.push("(t.category_id = ? OR c.parent_id = ?)");
+    params.push(filters.categoryId, filters.categoryId);
   }
   if (filters.search && filters.search.trim().length > 0) {
-    where.push("(LOWER(t.note) LIKE ? OR LOWER(COALESCE(c.name, '')) LIKE ?)");
+    // Rows without a note or category show the name of their type, so that is searched too.
+    where.push(
+      `(LOWER(t.note) LIKE ?
+        OR LOWER(COALESCE(c.name, '')) LIKE ?
+        OR CASE t.type
+             WHEN 'transfer' THEN 'transfers'
+             WHEN 'saving_contribution' THEN 'savings'
+             WHEN 'debt_payment' THEN 'debts'
+             ELSE ''
+           END LIKE ?)`
+    );
     const term = `%${filters.search.trim().toLowerCase()}%`;
-    params.push(term, term);
+    params.push(term, term, term);
   }
 
   const limit = Math.min(500, Math.max(1, filters.limit ?? 200));

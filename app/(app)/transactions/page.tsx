@@ -28,7 +28,7 @@ import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimitives";
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
-import { getIncomeCategoryRank } from "@/src/lib/format/category";
+import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
 import { isMonth, periodName, periodRange } from "@/src/lib/format/period";
 import { PeriodPicker } from "@/src/components/ui/PeriodPicker";
 import {
@@ -64,13 +64,7 @@ import {
   LoadingPanel,
 } from "@/src/components/ui/Primitives";
 
-/** The other types open together with the search field on small screens. */
-const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "", label: "All" },
-  { value: "transfer", label: "Transfers" },
-  { value: "saving_contribution", label: "Savings" },
-  { value: "debt_payment", label: "Debt" },
-];
+type TypeFilter = "" | "income" | "expense";
 
 /** A big arrow for the largest, a small one for the smallest, in boxes of one size. */
 function SortMark({ Icon, color, size }: { Icon: typeof SortIcon; color: string; size: number }) {
@@ -176,17 +170,19 @@ function TransactionsContent() {
   const { privacyMode } = useAppPreferences();
 
   const [period, setPeriod] = useState(getCurrentMonthISO());
-  const [typeFilter, setTypeFilter] = useState<string>("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [sort, setSort] = useState<LedgerSort>("");
   const [search, setSearch] = useState("");
-  // Small screens keep the search field and the rarer types behind one icon.
+  // Small screens keep the search field and its category suggestions behind one icon.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
   const [txResult, setTxResult] = useState<TransactionListResult | null>(null);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
+  const [topCategoryIds, setTopCategoryIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,6 +208,7 @@ function TransactionsContent() {
     try {
       const params = new URLSearchParams({ limit: "500", ...periodRange(period) });
       if (accountFilter) params.set("accountId", accountFilter);
+      if (categoryFilter) params.set("categoryId", categoryFilter);
       if (search.trim()) params.set("search", search.trim());
 
       const [txRes, accRes, catRes] = await Promise.all([
@@ -229,11 +226,25 @@ function TransactionsContent() {
     } finally {
       if (load === latestLoad.current) setLoading(false);
     }
-  }, [period, accountFilter, search]);
+  }, [period, accountFilter, categoryFilter, search]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Apart from the ledger: what is used most does not depend on the filters.
+  const loadTopCategories = useCallback(async () => {
+    try {
+      const { categoryIds } = await apiRequest<{ categoryIds: string[] }>("/api/categories/top");
+      setTopCategoryIds(categoryIds);
+    } catch {
+      // Searching works without suggestions.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadTopCategories();
+  }, [loadTopCategories]);
 
   useEffect(() => {
     if (searchParams.get("new") === "1" && accounts.length > 0) {
@@ -329,6 +340,7 @@ function TransactionsContent() {
       } else {
         setTxModalOpen(false);
       }
+      void loadTopCategories();
       await loadData();
       return true;
     } catch (err) {
@@ -345,6 +357,7 @@ function TransactionsContent() {
     try {
       await apiRequest(`/api/transactions/${txId}`, { method: "DELETE" });
       setTxModalOpen(false);
+      void loadTopCategories();
       await loadData();
       return true;
     } catch (err) {
@@ -361,6 +374,18 @@ function TransactionsContent() {
   );
 
   const chosenAccountName = accounts.find((a) => a.id === accountFilter)?.name ?? "";
+  const chosenCategory = categories.find((c) => c.id === categoryFilter);
+  const chosenCategoryName = chosenCategory ? formatShortCategory(chosenCategory.name) : "";
+  // A deleted category has no chip left to turn the filter off with.
+  if (categoryFilter && categories.length > 0 && !chosenCategory) setCategoryFilter("");
+
+  // Only those of the type that is on. The chosen one stays even when it is no longer a top one.
+  const suggestedCategories = useMemo(() => {
+    const byId = new Map(categories.map((c) => [c.id, c]));
+    const top = topCategoryIds.flatMap((id) => byId.get(id) ?? []);
+    if (chosenCategory && !top.includes(chosenCategory)) top.unshift(chosenCategory);
+    return top.filter((c) => !typeFilter || c.type === typeFilter);
+  }, [categories, topCategoryIds, chosenCategory, typeFilter]);
 
   function toggleSearch() {
     const next = !searchOpen;
@@ -378,22 +403,30 @@ function TransactionsContent() {
   }, [txResult, typeFilter, sort]);
 
   const net = txResult?.summary.netCashflow ?? 0;
-  // Some days, one account or a search is only part of a month, so its result is not what is "left".
-  const isPartial = Boolean(!isMonth(period) || accountFilter || search.trim());
+  // Some days, one account, one category or a search is only part of a month, so its result
+  // is not what is "left".
+  const isPartial = Boolean(
+    !isMonth(period) || accountFilter || categoryFilter || search.trim()
+  );
   const netLabel = isPartial
-    ? [`Net ${periodName(period)}`, chosenAccountName].filter(Boolean).join(" · ")
+    ? [`Net ${periodName(period)}`, chosenCategoryName, chosenAccountName]
+        .filter(Boolean)
+        .join(" · ")
     : `${net < 0 ? "Overspent" : "Left"} ${periodName(period)}`;
-  const otherTypeLabel = typeFilter
-    ? (OTHER_TYPES.find((t) => t.value === typeFilter)?.label ?? "")
-    : "";
-  const foldedFilters = [search.trim(), otherTypeLabel].filter(Boolean);
+  const foldedFilters = [search.trim(), chosenCategoryName].filter(Boolean);
 
-  function showType(type: string) {
+  function showType(type: TypeFilter) {
     setTypeFilter(type);
-    // Largest and smallest are offered for expenses and income only.
-    if (isAmountSort(sort) && type !== "expense" && type !== "income") setSort("");
+    // A category of the other type would leave the list empty.
+    if (type && chosenCategory && chosenCategory.type !== type) setCategoryFilter("");
   }
-  const toggleType = (type: string) => showType(typeFilter === type ? "" : type);
+
+  function toggleType(type: TypeFilter) {
+    const next = typeFilter === type ? "" : type;
+    showType(next);
+    // Largest and smallest are offered for expenses and income only.
+    if (!next && isAmountSort(sort)) setSort("");
+  }
 
   const sortValue = isAmountSort(sort) ? `${typeFilter}:${sort}` : sort;
   const sortLabel = SORT_OPTIONS.find((option) => option.value === sortValue)?.label;
@@ -401,7 +434,7 @@ function TransactionsContent() {
   function chooseSort(next: string) {
     const [type, order] = next.includes(":") ? next.split(":") : ["", next];
     // The type goes with an order by amount, and leaves with it.
-    if (type || isAmountSort(sort)) setTypeFilter(type);
+    if (type || isAmountSort(sort)) showType(type as TypeFilter);
     setSort(order as LedgerSort);
   }
 
@@ -476,7 +509,7 @@ function TransactionsContent() {
                 type="button"
                 onClick={toggleSearch}
                 aria-expanded={searchOpen}
-                aria-controls="filter-search-box filter-types"
+                aria-controls="filter-search-box filter-categories"
                 aria-label={["Search", ...foldedFilters].join(", ")}
                 data-active={foldedFilters.length > 0 ? "true" : undefined}
                 className="control-shell icon-control w-11! shrink-0 justify-center lg:hidden!"
@@ -507,36 +540,43 @@ function TransactionsContent() {
             />
           </div>
 
-          <div
-            id="filter-types"
-            className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${
-              searchOpen ? "" : "max-lg:hidden"
-            } ${otherTypeLabel ? "" : "lg:hidden"}`}
-            role="tablist"
-            aria-label="Filter by other transaction types"
-          >
-            {OTHER_TYPES.map((chip) => {
-              const active = typeFilter === chip.value;
-              return (
-                <button
-                  key={chip.value || "all"}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => showType(chip.value)}
-                  className={`shrink-0 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm leading-[1.5] transition-colors ${
-                    active ? "font-bold" : "font-normal"
-                  }`}
-                  style={{
-                    backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
-                    color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                  }}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
+          {suggestedCategories.length > 0 && (
+            <div
+              id="filter-categories"
+              role="group"
+              aria-label="Filter by a category you use often"
+              className={`flex items-center gap-2 overflow-x-auto no-scrollbar max-lg:-mx-3 max-lg:scroll-px-3 max-lg:px-3 ${
+                searchOpen ? "" : "max-lg:hidden"
+              } ${categoryFilter ? "" : "lg:hidden"}`}
+            >
+              {suggestedCategories.map((category) => {
+                const active = category.id === categoryFilter;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={(event) => {
+                      const chip = event.currentTarget;
+                      flushSync(() => setCategoryFilter(active ? "" : category.id));
+                      // The × makes it wider, which the edge of the row could cut off.
+                      chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+                    }}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm font-normal leading-[1.5] transition-colors"
+                    style={{
+                      backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
+                      color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <span className="max-w-[180px] truncate">
+                      {formatShortCategory(category.name)}
+                    </span>
+                    {active && <CloseIcon size={14} className="shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <div className="grid grid-cols-2 gap-3 lg:row-start-2 lg:grid-cols-[200px_200px] lg:gap-2.5">
@@ -575,7 +615,7 @@ function TransactionsContent() {
           title={isPartial || typeFilter ? "No transactions match this filter" : "No transactions yet"}
           description={
             isPartial || typeFilter
-              ? "Try another date, account, type or search word."
+              ? "Try another date, account, category or search word."
               : "Record your first income or expense for this month so cashflow, budgets, and analytics start filling in."
           }
           actionLabel={isPartial || typeFilter ? undefined : "Add first transaction"}
@@ -591,7 +631,7 @@ function TransactionsContent() {
             start="top bottom"
             y={16}
             stagger={0.04}
-            refreshKey={`${period}-${typeFilter}-${accountFilter}-${sort}-${groups.length}`}
+            refreshKey={`${period}-${typeFilter}-${accountFilter}-${categoryFilter}-${sort}-${groups.length}`}
           >
             {groups.map(({ date: day, items }) => {
               const dayNet = day ? dailyNet(items) : null;
@@ -690,6 +730,7 @@ function TransactionsContent() {
         onResetEdit={handleResetEdit}
         onUploaded={({ latestDate }) => {
           setTxModalOpen(false);
+          void loadTopCategories();
           const month = latestDate.slice(0, 7);
           // Changing the period reloads the ledger by itself.
           if (month !== period) setPeriod(month);

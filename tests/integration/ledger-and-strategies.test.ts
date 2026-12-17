@@ -11,6 +11,7 @@ import {
   createTransaction,
   deleteTransaction,
   listCategories,
+  listTopCategoryIds,
   listTransactions,
   updateCategory,
   updateTransaction,
@@ -38,6 +39,112 @@ import {
   importTransactionsBatch,
   restoreUserBackupJson,
 } from "@/src/modules/portability/service";
+
+describe("Category suggestions and the category filter", () => {
+  it("ranks the most used categories per type and counts subcategories in their parent's list", async () => {
+    const d1 = createTestD1();
+    const register = (email: string) =>
+      registerUser(d1, { email, password: "PasswordBudi123", displayName: "Budi Santoso" });
+    const { user } = await register("top@finrest.test");
+    const { user: other } = await register("other@finrest.test");
+
+    const openAccount = (userId: string) =>
+      createAccount(d1, userId, {
+        name: "BCA",
+        bankName: "BCA",
+        accountNumber: "8820123456",
+        accountHolder: "Budi Santoso",
+        role: "operational",
+        initialBalance: 5_000_000,
+        color: "#065F46",
+      });
+    const account = await openAccount(user.id);
+    const add = async (
+      userId: string,
+      accountId: string,
+      type: "income" | "expense",
+      categoryId: string,
+      times: number,
+      date = "2026-12-01"
+    ) => {
+      for (let i = 0; i < times; i++) {
+        await createTransaction(d1, userId, {
+          type,
+          amount: 10_000,
+          adminFee: 0,
+          interestAmount: 0,
+          date,
+          accountId,
+          categoryId,
+          note: "",
+          tags: [],
+        });
+      }
+    };
+
+    expect(await listTopCategoryIds(d1, user.id)).toEqual([]);
+
+    const categories = await listCategories(d1, user.id);
+    const food = categories.find((c) => c.name === "Food & Beverage" && !c.parentId)!;
+    const coffee = categories.find((c) => c.name === "Coffee Shop" && c.parentId === food.id)!;
+    const [rent, bills] = categories.filter(
+      (c) => c.type === "expense" && !c.parentId && c.id !== food.id
+    );
+    const [salary, bonus] = categories.filter((c) => c.type === "income");
+
+    await add(user.id, account.id, "expense", coffee.id, 3);
+    await add(user.id, account.id, "expense", food.id, 2);
+    await add(user.id, account.id, "expense", rent.id, 1, "2026-11-01");
+    await add(user.id, account.id, "expense", bills.id, 1, "2026-12-02");
+    await add(user.id, account.id, "income", salary.id, 1, "2026-10-01");
+
+    // Equally often used: the one used last comes first.
+    expect(await listTopCategoryIds(d1, user.id)).toEqual([
+      coffee.id,
+      food.id,
+      bills.id,
+      rent.id,
+      salary.id,
+    ]);
+
+    // The limit is per type, so frequent expenses never push every income out.
+    expect(await listTopCategoryIds(d1, user.id, 1)).toEqual([coffee.id, salary.id]);
+    await add(user.id, account.id, "income", bonus.id, 2);
+    expect(await listTopCategoryIds(d1, user.id, 1)).toEqual([coffee.id, bonus.id]);
+
+    // Another user's habits stay theirs.
+    expect(await listTopCategoryIds(d1, other.id)).toEqual([]);
+
+    const inFood = await listTransactions(d1, user.id, { categoryId: food.id });
+    expect(inFood.transactions).toHaveLength(5);
+    expect(inFood.summary.totalExpense).toBe(50_000);
+    const inCoffee = await listTransactions(d1, user.id, { categoryId: coffee.id });
+    expect(inCoffee.transactions).toHaveLength(3);
+    const cutOff = await listTransactions(d1, user.id, { categoryId: food.id, limit: 1 });
+    expect(cutOff.matchCount).toBe(5);
+    expect(cutOff.summary.totalExpense).toBe(50_000);
+
+    // A transfer without a note or category is still found by what its row is called.
+    const savings = await openAccount(user.id);
+    await createTransaction(d1, user.id, {
+      type: "transfer",
+      amount: 25_000,
+      adminFee: 0,
+      interestAmount: 0,
+      date: "2026-12-03",
+      accountId: account.id,
+      destinationAccountId: savings.id,
+      categoryId: null,
+      note: "",
+      tags: [],
+    });
+    const search = async (text: string) =>
+      (await listTransactions(d1, user.id, { search: text })).transactions.map((t) => t.type);
+    expect(await search("Transfer")).toEqual(["transfer"]);
+    expect(await search("debt")).toEqual([]);
+    expect(await search("coffee")).toHaveLength(3);
+  });
+});
 
 describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, and portability", () => {
   it("keeps balances 100% consistent across transfer, edit, delete, debt payoff, 1-to-1 savings, and Payday execution", async () => {
