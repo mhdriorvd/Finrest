@@ -73,6 +73,103 @@ function shortMonthLabel(ym: string): string {
   return new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(dt);
 }
 
+export interface MonthTotals {
+  month: string;
+  income: number;
+  /** With debt payments and every fee. Of a transfer or a savings deposit only the fee is spent. */
+  expense: number;
+  debtPayment: number;
+  entries: number;
+}
+
+/** What came in and went out in each month up to the given one, the oldest first. */
+export async function listMonthTotals(
+  d1: D1Database,
+  userId: string,
+  endMonth: string,
+  count: number
+): Promise<MonthTotals[]> {
+  const series = buildMonthSeries(endMonth, count);
+  const { results } = await d1
+    .prepare(
+      `SELECT
+         substr(date, 1, 7) AS ym,
+         type,
+         SUM(amount) AS total_amount,
+         SUM(admin_fee) AS total_fee,
+         COUNT(*) AS entries
+       FROM transactions
+       WHERE user_id = ? AND date >= ? AND date <= ?
+       GROUP BY substr(date, 1, 7), type`
+    )
+    .bind(userId, `${series[0]}-01`, `${endMonth}-31`)
+    .all<{ ym: string; type: string; total_amount: number; total_fee: number; entries: number }>();
+
+  return series.map((month) => {
+    const totals: MonthTotals = { month, income: 0, expense: 0, debtPayment: 0, entries: 0 };
+    for (const row of results) {
+      if (row.ym !== month) continue;
+      const amount = Number(row.total_amount);
+      totals.entries += Number(row.entries);
+      if (row.type === "income") {
+        totals.income += amount;
+        continue;
+      }
+      totals.expense += Number(row.total_fee);
+      if (row.type === "expense" || row.type === "debt_payment") totals.expense += amount;
+      if (row.type === "debt_payment") totals.debtPayment += amount;
+    }
+    return totals;
+  });
+}
+
+/**
+ * The full months before or up to the last one given, and those the score is based on. A
+ * month that is still running, or lies ahead, is not a full one. `months` has at least four.
+ */
+export function pickFullMonths(months: readonly MonthTotals[]): {
+  fullMonths: MonthTotals[];
+  scoreBasis: MonthTotals[];
+} {
+  const chosen = months[months.length - 1];
+  const fullMonths =
+    chosen.month < getCurrentMonthISO() ? months.slice(-3) : months.slice(-4, -1);
+  return { fullMonths, scoreBasis: pickScoreMonths(fullMonths, chosen) };
+}
+
+/** The score of the months given, with the debts, emergency fund and budgets that go with them. */
+export function scoreOf(
+  basis: readonly MonthTotals[],
+  state: {
+    minimumDebtPayments: number;
+    emergencyBalance: number;
+    emergencyTarget: number;
+    budgets: readonly BudgetItem[];
+  }
+): FinancialHealthScoreResult {
+  const average = (key: "income" | "expense" | "debtPayment") =>
+    basis.reduce((sum, m) => sum + m[key], 0) / basis.length;
+  return calculateFinancialHealthScore({
+    monthlyIncome: average("income"),
+    monthlyExpense: average("expense"),
+    monthlyDebtPayments: Math.max(average("debtPayment"), state.minimumDebtPayments),
+    currentEmergencyBalance: state.emergencyBalance,
+    emergencyTargetAmount: state.emergencyTarget,
+    totalBudgetCategories: state.budgets.length,
+    withinBudgetCategories: state.budgets.filter((b) => b.status !== "overbudget").length,
+  });
+}
+
+/** What an average month costs, and how long this money would last. */
+export function burnRateOf(
+  fullMonths: readonly MonthTotals[],
+  chosen: MonthTotals,
+  money: number
+): BurnRateResult {
+  const basis = fullMonths.some((m) => m.expense > 0) ? fullMonths : [chosen];
+  return calculateBurnRate({ monthlyExpenses: basis.map((m) => m.expense), liquidAssets: money });
+}
+
 export async function getAnalyticsOverview(
   d1: D1Database,
   userId: string,
@@ -81,8 +178,6 @@ export async function getAnalyticsOverview(
   await ensureCategoryColumns(d1);
   const month = options.month ?? getCurrentMonthISO();
   const monthsRange: 6 | 12 = options.monthsRange === 12 ? 12 : 6;
-  const seriesMonths = buildMonthSeries(month, monthsRange);
-  const oldestMonth = seriesMonths[0];
 
   const [
     accounts,
@@ -92,7 +187,7 @@ export async function getAnalyticsOverview(
     reminders,
     emergencySummary,
     recentTxRes,
-    monthlyRawRows,
+    months,
   ] = await Promise.all([
     listAccounts(d1, userId, false),
     listDebts(d1, userId),
@@ -101,44 +196,9 @@ export async function getAnalyticsOverview(
     listDueReminders(d1, userId, getTodayISO()),
     getEmergencyFundSummary(d1, userId),
     listTransactions(d1, userId, { limit: 8, rowsOnly: true }),
-    d1
-      .prepare(
-        `SELECT
-           substr(date, 1, 7) AS ym,
-           type,
-           SUM(amount) AS total_amount,
-           SUM(admin_fee) AS total_fee
-         FROM transactions
-         WHERE user_id = ? AND date >= ? AND date <= ?
-         GROUP BY substr(date, 1, 7), type`
-      )
-      .bind(userId, `${oldestMonth}-01`, `${month}-31`)
-      .all<{ ym: string; type: string; total_amount: number; total_fee: number }>(),
+    listMonthTotals(d1, userId, month, monthsRange),
   ]);
 
-  const monthMap = new Map<string, { income: number; expense: number; debtPayment: number }>();
-  for (const ym of seriesMonths) {
-    monthMap.set(ym, { income: 0, expense: 0, debtPayment: 0 });
-  }
-
-  for (const row of monthlyRawRows.results) {
-    const bucket = monthMap.get(row.ym);
-    if (!bucket) continue;
-    const amt = Number(row.total_amount);
-    const fee = Number(row.total_fee);
-    if (row.type === "income") {
-      bucket.income += amt;
-    } else if (row.type === "expense") {
-      bucket.expense += amt + fee;
-    } else if (row.type === "debt_payment") {
-      bucket.expense += amt + fee;
-      bucket.debtPayment += amt;
-    } else if (row.type === "transfer" || row.type === "saving_contribution") {
-      bucket.expense += fee;
-    }
-  }
-
-  const months = Array.from(monthMap, ([ym, totals]) => ({ month: ym, ...totals }));
   const trends: MonthlyTrendPoint[] = months.map(({ month: ym, income, expense }) => ({
     month: ym,
     label: shortMonthLabel(ym),
@@ -171,31 +231,17 @@ export async function getAnalyticsOverview(
         ? 100
         : 0;
 
-  // A month that is still running, or lies ahead, is not a full one.
-  const fullMonths = month < getCurrentMonthISO() ? months.slice(-3) : months.slice(-4, -1);
-  const scoreBasis = pickScoreMonths(fullMonths, chosenMonth);
-  const average = (key: "income" | "expense" | "debtPayment") =>
-    scoreBasis.reduce((sum, m) => sum + m[key], 0) / scoreBasis.length;
-
-  const withinBudgetCount = budgetData.items.filter((i) => i.status !== "overbudget").length;
-  const healthScore = calculateFinancialHealthScore({
-    monthlyIncome: average("income"),
-    monthlyExpense: average("expense"),
-    monthlyDebtPayments: Math.max(average("debtPayment"), scheduledMonthlyDebt),
-    currentEmergencyBalance: emergencySummary.emergencyGoal?.currentAmount ?? 0,
-    emergencyTargetAmount:
+  const { fullMonths, scoreBasis } = pickFullMonths(months);
+  const healthScore = scoreOf(scoreBasis, {
+    minimumDebtPayments: scheduledMonthlyDebt,
+    emergencyBalance: emergencySummary.emergencyGoal?.currentAmount ?? 0,
+    emergencyTarget:
       emergencySummary.emergencyGoal?.targetAmount ??
       emergencySummary.calculation.recommendedTarget,
-    totalBudgetCategories: budgetData.items.length,
-    withinBudgetCategories: withinBudgetCount,
+    budgets: budgetData.items,
   });
 
-  const burnRate = calculateBurnRate({
-    monthlyExpenses: (fullMonths.some((m) => m.expense > 0) ? fullMonths : [chosenMonth]).map(
-      (m) => m.expense
-    ),
-    liquidAssets: totalAssets,
-  });
+  const burnRate = burnRateOf(fullMonths, chosenMonth, totalAssets);
 
   const budgetAlerts = budgetData.items.filter(
     (b) => b.status === "warning" || b.status === "overbudget"

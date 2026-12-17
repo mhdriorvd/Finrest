@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCsvText } from "@/src/lib/portability/client-export";
+import { parseCsvText } from "@/src/lib/portability/read-spreadsheet";
 
 describe("CSV parser for transaction import", () => {
   it("parses quoted commas, escaped quotes, and trims empty lines cleanly", () => {

@@ -1,372 +1,446 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ChangeEvent } from "react";
-import { apiRequest } from "@/src/lib/api/client";
-import { getCurrentMonthISO } from "@/src/lib/format/currency";
 import {
-  downloadMonthlyPdfReport,
-  downloadTransactionsCsv,
-  downloadTransactionsXlsx,
-} from "@/src/lib/portability/client-export";
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
+import { ApiError, apiRequest } from "@/src/lib/api/client";
+import { formatShortDate, getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
+import { monthName } from "@/src/lib/format/period";
+import { downloadFile } from "@/src/lib/portability/download";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
-import type { AnalyticsOverview } from "@/src/modules/analytics/service";
-import type { BackupPayload } from "@/src/modules/portability/service";
-import type {
-  CategoryRecord,
-  TransactionListResult,
-} from "@/src/modules/transactions/repository";
-import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
-import { HoldButton } from "@/src/components/reactbits";
+import type { MonthlyReport } from "@/src/modules/analytics/report";
+import type { BackupPayload } from "@/src/modules/portability/backup-schema";
+import type { ExportedTransaction } from "@/src/modules/portability/transactions";
+import type { CategoryRecord } from "@/src/modules/transactions/repository";
+import { useAppUser } from "@/src/components/layout/AppShell";
+import {
+  hasData,
+  RestoreSheet,
+  type RestoreChoice,
+} from "@/src/components/portability/RestoreSheet";
 import { UploadFlow } from "@/src/components/upload/UploadFlow";
 import { useFeedback } from "@/src/components/ui/Feedback";
-import { ErrorPanel, LoadingPanel, Modal, PageHeader } from "@/src/components/ui/Primitives";
+import { FintechMonthPicker } from "@/src/components/ui/FormControls";
 import {
-  FintechMonthPicker,
-  FintechSwitch,
-} from "@/src/components/ui/FormControls";
+  ChevronRightIcon,
+  FileIcon,
+  ReportIcon,
+  RestoreIcon,
+  TableIcon,
+  UploadIcon,
+} from "@/src/components/ui/Icons";
+import { Modal, PageHeader } from "@/src/components/ui/Primitives";
+
+interface ImportJob {
+  id: string;
+  file: File;
+  accounts: AccountRecord[];
+  categories: CategoryRecord[];
+}
+
+const HEADING = "text-xl font-bold leading-[1.2] tracking-tight";
+const ROW = "flex min-h-[64px] items-center gap-3 py-2 text-left";
+
+function lastBackupKey(userId: string): string {
+  return `finrest_last_backup_${userId}`;
+}
+
+/** A message for the user. Anything but a refusal by the server means it was not reached. */
+function explain(error: unknown): string {
+  return error instanceof ApiError
+    ? error.message
+    : "That did not work. Check your connection and try again.";
+}
+
+function jsonFile(data: BackupPayload): Blob {
+  return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+}
+
+function RowText({
+  icon: Icon,
+  title,
+  detail,
+}: {
+  icon: typeof FileIcon;
+  title: string;
+  detail?: string;
+}) {
+  return (
+    <>
+      {/* On the narrowest phones the names need this space more. */}
+      <span
+        className="hidden h-10 w-10 shrink-0 place-items-center rounded-full @min-[270px]:grid"
+        style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-secondary)" }}
+        aria-hidden="true"
+      >
+        <Icon size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-bold leading-[1.5]">{title}</span>
+        {detail !== undefined && (
+          <span
+            className="block min-h-[21px] truncate text-sm font-normal leading-[1.5]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {detail}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+function ActionRow({
+  children,
+  ...text
+}: Parameters<typeof RowText>[0] & { children: ReactNode }) {
+  return (
+    <li className={ROW}>
+      <RowText {...text} />
+      <span className="flex shrink-0 items-center gap-2">{children}</span>
+    </li>
+  );
+}
+
+/** A row that asks for a file. */
+function FileRow({
+  accept,
+  disabled,
+  onFile,
+  ...text
+}: Parameters<typeof RowText>[0] & {
+  accept: string;
+  disabled: boolean;
+  onFile: (file: File) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Cleared, so choosing the same file again still does something.
+    e.target.value = "";
+    if (file) onFile(file);
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className={`-mx-2.5 w-[calc(100%+1.25rem)] rounded-[12px] px-2.5 transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] disabled:opacity-60 ${ROW}`}
+      >
+        <RowText {...text} />
+        <ChevronRightIcon
+          size={18}
+          className="shrink-0"
+          style={{ color: "var(--text-secondary)" }}
+        />
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        onChange={handleChange}
+        className="hidden"
+      />
+    </li>
+  );
+}
 
 export default function ReportsPage() {
-  const [month, setMonth] = useState(getCurrentMonthISO());
-  const [maskPdfAccounts, setMaskPdfAccounts] = useState(true);
-  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
-  const [categories, setCategories] = useState<CategoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const user = useAppUser();
+  const userId = user?.id;
   const { notify } = useFeedback();
-  const [busy, setBusy] = useState(false);
+  const [month, setMonth] = useState(getCurrentMonthISO());
+  const [lastBackup, setLastBackup] = useState<string | null>();
+  const [importing, setImporting] = useState<ImportJob | null>(null);
+  const [restoring, setRestoring] = useState<RestoreChoice | null>(null);
 
-  const [importing, setImporting] = useState<{ id: string; file: File } | null>(null);
-
-  const [restoreCandidate, setRestoreCandidate] = useState<BackupPayload | null>(null);
-
-  const loadBase = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // One thing at a time: a second tap would download the same file twice.
+  const [busy, setBusy] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  async function run(action: string, work: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(action);
     try {
-      const [accRes, catRes] = await Promise.all([
+      await work();
+    } catch (error) {
+      notify(explain(error), "error");
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      setLastBackup(localStorage.getItem(lastBackupKey(userId)));
+    } catch {
+      setLastBackup(null);
+    }
+  }, [userId]);
+
+  const downloadReport = () =>
+    run("pdf", async () => {
+      const report = await apiRequest<MonthlyReport>(`/api/analytics/report?month=${month}`);
+      if (report.entries === 0) {
+        notify(`No transactions in ${monthName(month)}.`, "info");
+        return;
+      }
+      const { monthlyReportToPdf } = await import("@/src/lib/portability/report-pdf");
+      downloadFile(
+        monthlyReportToPdf(report, user?.displayName ?? ""),
+        `Finrest-Report-${month}.pdf`
+      );
+      notify(`${monthName(month)} report downloaded.`);
+    });
+
+  /** Of the chosen month ("2026-12") or its whole year ("2026"). */
+  const downloadTransactions = (period: string, format: "xlsx" | "csv") =>
+    run(`${period}.${format}`, async () => {
+      const name = period === month ? monthName(month) : period;
+      const { transactions } = await apiRequest<{ transactions: ExportedTransaction[] }>(
+        `/api/portability/transactions?period=${period}`
+      );
+      const count = transactions.length;
+      if (count === 0) {
+        notify(`No transactions in ${name}.`, "info");
+        return;
+      }
+      const { transactionsToCsv, transactionsToExcel } = await import(
+        "@/src/lib/portability/transaction-file"
+      );
+      downloadFile(
+        format === "csv" ? transactionsToCsv(transactions) : await transactionsToExcel(transactions),
+        `Finrest-Transactions-${period}.${format}`
+      );
+      notify(`${count} ${count === 1 ? "transaction" : "transactions"} of ${name} downloaded.`);
+    });
+
+  const downloadBackup = () =>
+    run("backup", async () => {
+      const today = getTodayISO();
+      const backup = await apiRequest<BackupPayload>("/api/portability/backup");
+      downloadFile(jsonFile(backup), `Finrest-Backup-${today}.json`);
+      setLastBackup(today);
+      try {
+        if (userId) localStorage.setItem(lastBackupKey(userId), today);
+      } catch {}
+      notify("Backup downloaded. Keep it private, your account numbers are in it.");
+    });
+
+  const openRestore = (file: File) =>
+    run("restore", async () => {
+      const { backupPayloadSchema, DAMAGED_BACKUP } = await import(
+        "@/src/modules/portability/backup-schema"
+      );
+      let content: unknown = null;
+      try {
+        content = JSON.parse(await file.text());
+      } catch {}
+      if (!content || typeof content !== "object" || !("schema_version" in content)) {
+        notify("This is not a Finrest backup. Choose a file that Back Up made.", "error");
+        return;
+      }
+      const backup = backupPayloadSchema.safeParse(content);
+      if (!backup.success) {
+        notify(DAMAGED_BACKUP, "error");
+        return;
+      }
+      const current = await apiRequest<BackupPayload>("/api/portability/backup");
+      setRestoring({ backup: backup.data, current });
+    });
+
+  async function replaceData(data: BackupPayload) {
+    await apiRequest("/api/portability/backup", { method: "POST", body: JSON.stringify(data) });
+    // The name in the top bar is part of a backup too.
+    window.dispatchEvent(
+      new CustomEvent("finrest:user-updated", { detail: { ...user, ...data.profile } })
+    );
+  }
+
+  const restore = ({ backup, current }: RestoreChoice) =>
+    run("replace", async () => {
+      const canGoBack = hasData(current);
+      if (canGoBack) {
+        downloadFile(jsonFile(current), `Finrest-Before-Restore-${getTodayISO()}.json`);
+      }
+      await replaceData(backup);
+      setRestoring(null);
+      notify(
+        "Backup restored.",
+        "success",
+        canGoBack
+          ? {
+              label: "Undo",
+              onAction: () =>
+                void run("replace", async () => {
+                  await replaceData(current);
+                  notify("Everything is back as it was.");
+                }),
+            }
+          : undefined
+      );
+    });
+
+  const openImport = (file: File) =>
+    run("import", async () => {
+      const [{ accounts }, { categories }] = await Promise.all([
         apiRequest<{ accounts: AccountRecord[] }>("/api/accounts"),
         apiRequest<{ categories: CategoryRecord[] }>("/api/categories"),
       ]);
-      setAccounts(accRes.accounts);
-      setCategories(catRes.categories);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load export and backup tools.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadBase();
-  }, [loadBase]);
-
-  async function handleExportPdf() {
-    setBusy(true);
-    try {
-      const overview = await apiRequest<AnalyticsOverview>(`/api/analytics?month=${month}&range=6`);
-      downloadMonthlyPdfReport(overview, { maskAccountNumbers: maskPdfAccounts });
-      notify(`Downloaded monthly PDF report (${month}).`);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not generate the PDF report.", "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleExportSpreadsheet(format: "csv" | "xlsx") {
-    setBusy(true);
-    try {
-      const res = await apiRequest<TransactionListResult>(
-        `/api/transactions?fromDate=${month}-01&toDate=${month}-31&limit=500`
-      );
-      if (format === "csv") {
-        downloadTransactionsCsv(res.transactions, `Finrest-Transactions-${month}.csv`);
-      } else {
-        await downloadTransactionsXlsx(res.transactions, `Finrest-Transactions-${month}.xlsx`);
+      if (accounts.length === 0) {
+        notify("Add an account first, then import the statement.", "info");
+        return;
       }
-      notify(`Exported ${res.transactions.length} transactions to ${format.toUpperCase()}.`);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not export transactions.", "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function handleImportSelect(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    // Cleared so choosing the same file again still opens the review.
-    e.target.value = "";
-    if (!file) return;
-    setImporting({ id: crypto.randomUUID(), file });
-  }
+      setImporting({ id: crypto.randomUUID(), file, accounts, categories });
+    });
 
   const closeImport = useCallback(() => setImporting(null), []);
+  const closeRestore = useCallback(() => {
+    if (!busyRef.current) setRestoring(null);
+  }, []);
 
-  async function handleBackupDownload() {
-    setBusy(true);
-    try {
-      const backup = await apiRequest<BackupPayload>("/api/portability/backup");
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Finrest-Backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      notify("Your JSON backup has been downloaded.");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not download JSON backup.", "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSelectBackupJson(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as BackupPayload;
-      if (parsed.schema_version !== 1 || !Array.isArray(parsed.accounts)) {
-        throw new Error("This file is not a valid Finrest v1 JSON backup.");
-      }
-      setRestoreCandidate(parsed);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Invalid JSON backup file.", "error");
-    }
-  }
-
-  async function handleConfirmRestore() {
-    if (!restoreCandidate) return;
-    setBusy(true);
-    try {
-      const res = await apiRequest<{ restoredAccounts: number; restoredTransactions: number }>(
-        "/api/portability/backup",
-        {
-          method: "POST",
-          body: JSON.stringify(restoreCandidate),
-        }
+  const year = month.slice(0, 4);
+  const fileButtons = (period: string, name: string) =>
+    (["xlsx", "csv"] as const).map((format) => {
+      const label = format === "xlsx" ? "Excel" : "CSV";
+      return (
+        <button
+          key={format}
+          type="button"
+          disabled={busy === `${period}.${format}`}
+          onClick={() => void downloadTransactions(period, format)}
+          aria-label={`${label}, transactions of ${name}`}
+          className="btn-secondary px-3.5!"
+        >
+          {label}
+        </button>
       );
-      setRestoreCandidate(null);
-      notify(
-        `Restore complete: ${res.restoredAccounts} accounts and ${res.restoredTransactions} transactions restored.`
-      );
-      await loadBase();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not restore backup.", "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (loading) return <LoadingPanel label="Loading export and backup tools..." />;
+    });
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Exports & Backup"
-        description="Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON."
+        description="Take your data with you, or bring it back."
       />
 
-      {error && <ErrorPanel message={error} onRetry={loadBase} />}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="neo-list-group flex flex-col justify-between">
-          <div className="p-5 space-y-4">
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Monthly PDF &amp; Spreadsheets</h2>
-            <div>
-              <label htmlFor="rep-month" className="field-label">
-                Report month
-              </label>
-              <FintechMonthPicker
-                id="rep-month"
-                ariaLabel="Report month"
-                value={month}
-                onChange={setMonth}
-                className="w-full sm:w-56"
-              />
-            </div>
-          </div>
-
-          <div
-            className="px-5 py-3.5 flex items-center justify-between gap-3"
-            style={{ borderTop: "1px solid var(--border-subtle)" }}
-          >
-            <label htmlFor="rep-mask-switch" className="cursor-pointer">
-              <p className="text-sm font-bold leading-[1.5]">Mask account numbers in PDF</p>
-              <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Show numbers as •••• 1234 for document privacy
-              </p>
-            </label>
-            <FintechSwitch
-              id="rep-mask-switch"
-              size="sm"
-              checked={maskPdfAccounts}
-              onChange={setMaskPdfAccounts}
-              ariaLabel="Mask account numbers in PDF report"
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <section aria-labelledby="reports-download" className="bento-card @container px-5 pb-3 pt-3.5">
+          <div className="mb-1 flex min-h-[44px] items-center justify-between gap-1">
+            <h2 id="reports-download" className={HEADING}>
+              Download
+            </h2>
+            <FintechMonthPicker
+              id="reports-month"
+              ariaLabel={`Month: ${monthName(month)}`}
+              value={month}
+              onChange={setMonth}
+              hideIcon
+              className="w-[160px]! shrink-0"
             />
           </div>
-
-          <div
-            className="px-5 py-4 flex flex-wrap gap-2 max-sm:[&>*]:flex-auto max-sm:[&>*:first-child]:basis-full"
-            style={{
-              backgroundColor: "var(--bg-subtle)",
-              borderTop: "1px solid var(--border-subtle)",
-            }}
-          >
-            <button type="button" disabled={busy} onClick={handleExportPdf} className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm">
-              Download PDF
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleExportSpreadsheet("xlsx")}
-              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
-            >
-              Excel (.xlsx)
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleExportSpreadsheet("csv")}
-              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
-            >
-              CSV
-            </button>
-          </div>
+          <ul>
+            <ActionRow icon={FileIcon} title="Monthly report">
+              <button
+                type="button"
+                disabled={busy === "pdf"}
+                onClick={() => void downloadReport()}
+                aria-label={`PDF, report of ${monthName(month)}`}
+                className="btn-secondary px-3.5!"
+              >
+                PDF
+              </button>
+            </ActionRow>
+            <ActionRow icon={TableIcon} title="Transactions" detail={monthName(month)}>
+              {fileButtons(month, monthName(month))}
+            </ActionRow>
+            <ActionRow icon={TableIcon} title="Transactions" detail={`All of ${year}`}>
+              {fileButtons(year, year)}
+            </ActionRow>
+          </ul>
         </section>
 
-        <section className="neo-list-group flex flex-col justify-between">
-          <div className="p-5 space-y-2.5">
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">JSON Backup &amp; Restore</h2>
-            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-              Exports all accounts, transactions, budgets, debts, and savings goals into one portable JSON snapshot. Password hashes and session tokens are never included.
-            </p>
+        <section aria-labelledby="reports-backup" className="bento-card @container px-5 pb-3 pt-3.5">
+          <div className="mb-1 flex min-h-[44px] items-center">
+            <h2 id="reports-backup" className={HEADING}>
+              Backup &amp; import
+            </h2>
           </div>
-          <div
-            className="px-5 py-4 flex flex-wrap items-center gap-2.5 max-sm:[&>*]:flex-auto"
-            style={{
-              backgroundColor: "var(--bg-subtle)",
-              borderTop: "1px solid var(--border-subtle)",
-            }}
-          >
-            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm">
-              Download JSON Backup
-            </button>
-            <label className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm">
-              <span>Restore from JSON</span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={handleSelectBackupJson}
-                className="sr-only"
-              />
-            </label>
-          </div>
+          <ul>
+            <ActionRow
+              icon={ReportIcon}
+              title="Back up everything"
+              detail={
+                lastBackup === undefined
+                  ? ""
+                  : lastBackup
+                    ? `Last backup ${formatShortDate(lastBackup)}`
+                    : "No backup here yet"
+              }
+            >
+              <button
+                type="button"
+                disabled={busy === "backup"}
+                onClick={() => void downloadBackup()}
+                className="btn-primary px-3.5!"
+              >
+                Back Up
+              </button>
+            </ActionRow>
+            <FileRow
+              icon={RestoreIcon}
+              title="Restore a backup"
+              accept=".json,application/json"
+              disabled={busy === "restore"}
+              onFile={(file) => void openRestore(file)}
+            />
+            <FileRow
+              icon={UploadIcon}
+              title="Import a bank statement"
+              detail="PDF, Excel, or CSV"
+              accept=".csv,.xlsx,.pdf"
+              disabled={busy === "import"}
+              onFile={(file) => void openImport(file)}
+            />
+          </ul>
         </section>
       </div>
 
-      <GsapRevealSection>
-        <section className="bento-card p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Import Transactions</h2>
-            <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-              Choose a bank statement, then review every row before it is saved. The file is read on this device and never uploaded.
-            </p>
-          </div>
-
-          <div className="max-w-md">
-            <label htmlFor="imp-file" className="field-label">
-              Statement file (.csv, .xlsx, or .pdf)
-            </label>
-            <input
-              id="imp-file"
-              type="file"
-              accept=".csv,.xlsx,.pdf"
-              disabled={accounts.length === 0}
-              onChange={handleImportSelect}
-              className="control-input text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-tint)] file:px-3 file:py-1 file:text-sm file:font-bold file:text-[var(--brand-text-on-tint)]"
-            />
-            {accounts.length === 0 && (
-              <p className="pt-2 text-sm leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                Add an account first, then come back to import.
-              </p>
-            )}
-          </div>
-        </section>
-      </GsapRevealSection>
-
-      <Modal
-        open={importing !== null}
-        title="Import Transactions"
-        onClose={closeImport}
-        flush
-      >
+      <Modal open={importing !== null} title="Import Transactions" onClose={closeImport} flush>
         {importing && (
           <UploadFlow
             // The closing dialog may still be on screen when the next file is chosen.
             key={importing.id}
             hideHeader
             initialFile={importing.file}
-            accounts={accounts}
-            categories={categories}
-            defaultAccountId={accounts[0]?.id ?? ""}
+            accounts={importing.accounts}
+            categories={importing.categories}
+            defaultAccountId={importing.accounts[0].id}
             onSaved={({ count }) => {
               closeImport();
-              notify(`Import complete: ${count} ${count === 1 ? "transaction" : "transactions"} added.`);
+              notify(`${count} ${count === 1 ? "transaction" : "transactions"} added.`);
             }}
             onClose={closeImport}
           />
         )}
       </Modal>
 
-      <Modal
-        open={Boolean(restoreCandidate)}
-        title="Confirm JSON Backup Restore"
-        description="Restoring replaces your current accounts, transactions, debts, budgets, and savings goals with the contents of this backup file."
-        onClose={() => setRestoreCandidate(null)}
-      >
-        {restoreCandidate && (
-          <div className="space-y-4 text-sm font-normal leading-[1.5]">
-            <div className="rounded-xl p-3.5 space-y-1" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <p>Backup date: {restoreCandidate.exported_at.slice(0, 10)}</p>
-              <p>Accounts: {restoreCandidate.accounts.length}</p>
-              <p>Transactions: {restoreCandidate.transactions.length}</p>
-              <p>Savings goals: {restoreCandidate.savings_goals.length}</p>
-              <p>Debts: {restoreCandidate.debts.length}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRestoreCandidate(null)}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <HoldButton
-                size="md"
-                holdTime={1200}
-                disabled={busy}
-                backgroundColor="var(--status-danger-bg)"
-                fillColor="var(--expense-solid)"
-                textColor="var(--status-danger)"
-                fillTextColor="#ffffff"
-                doneLabel="Restoring..."
-                onHold={() => void handleConfirmRestore()}
-                onTap={() =>
-                  notify(
-                    "Hold the red button for 1.2 seconds to confirm restoring this backup.",
-                    "info"
-                  )
-                }
-                ariaLabel="Hold to restore account data from backup"
-              >
-                {busy ? "Restoring..." : "Hold: Restore Account Data"}
-              </HoldButton>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <RestoreSheet
+        choice={restoring}
+        busy={busy === "replace"}
+        onCancel={closeRestore}
+        onRestore={(choice) => void restore(choice)}
+      />
     </div>
   );
 }

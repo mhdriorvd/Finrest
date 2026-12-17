@@ -188,13 +188,13 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
   - Menyajikan label kondisi (`Perlu Perhatian` 0-49, `Cukup Sehat` 50-74, `Sehat` 75-89, `Sangat Sehat` 90-100) beserta satu hal yang paling perlu diperbaiki, diambil dari pilar terlemah.
 
 ### 3.10 Portabilitas Data & Laporan PDF (`data-portability`)
-- **Export CSV & Excel (`.xlsx`):** Ekspor riwayat transaksi milik pengguna (sesuai filter aktif atau rentang tanggal pilihan) lengkap dengan kolom Tanggal, Tipe, Rekening, Kategori, Nominal, dan Catatan.
+- **Export CSV & Excel (`.xlsx`):** Ekspor semua transaksi milik pengguna per bulan atau per tahun, tanpa batas jumlah, dengan kolom Tanggal, Tipe, Rekening, Tujuan (rekening lain atau hutang), Kategori, Nominal, Biaya, dan Catatan. Tanggal dan nominal di Excel berupa tanggal dan angka asli, sehingga bisa diurutkan dan dijumlahkan.
 - **Import CSV, Excel (`.xlsx`) & PDF:** memakai pembaca dan daftar review yang sama dengan tab Upload (3.11), maksimal 500 transaksi sekali simpan.
 - **Backup & Restore JSON:**
-  - Unduh 1 file `.json` berversi (`schema_version`) berisi seluruh entitas milik pengguna yang sedang login.
-  - Fitur Restore dengan validasi skema Zod ketat dan konfirmasi eksplisit sebelum memulihkan data milik pengguna tersebut (tidak pernah menyentuh data pengguna lain).
+  - Unduh 1 file `.json` berversi (`schema_version`) berisi seluruh entitas milik pengguna yang sedang login, termasuk checklist Payday Split dan tanda transfer yang sudah dikirim. File lama tanpa checklist tetap bisa dipulihkan.
+  - Fitur Restore dengan validasi skema Zod ketat dan konfirmasi eksplisit yang membandingkan isi sekarang dengan isi file sebelum memulihkan data milik pengguna tersebut (tidak pernah menyentuh data pengguna lain). Salinan data sekarang diunduh lebih dulu, dan pemulihan bisa dibatalkan lewat Undo.
 - **Laporan Bulanan PDF:**
-  - Generate & unduh dokumen PDF rapi untuk bulan yang dipilih berisi: Ringkasan Net Worth, Ringkasan Arus Kas, Burn Rate & Runway, Realisasi Budget, Progres Pelunasan Hutang, Progres Pos Tabungan (dengan pilihan nomor rekening tersensor atau penuh saat ekspor), dan Skor Kesehatan Finansial.
+  - Generate & unduh dokumen PDF rapi untuk bulan yang dipilih berisi: Ringkasan Arus Kas, Skor Kesehatan Finansial, Pengeluaran per Kategori, Realisasi Budget, Net Worth dengan Burn Rate & Runway, Progres Pos Tabungan, dan Sisa Hutang. Saldo dan sisa hutang adalah posisi pada akhir bulan tersebut (untuk bulan berjalan: posisi hari ini). Nomor rekening selalu tersensor.
 
 ### 3.11 Upload & Scan Transaksi
 - **Sumber:** kamera (HP), galeri, seret atau tempel screenshot (desktop), PDF (maksimal 20 halaman, termasuk yang ber-password), Excel (`.xlsx`), dan CSV.

@@ -211,7 +211,7 @@ export function UploadFlow({
         } else if (file.type === "application/pdf" || /\.pdf$/i.test(name)) {
           result = await readPdfFile(file, password, requestId);
         } else if (file instanceof File && /\.(csv|xlsx)$/i.test(name)) {
-          const { parseSpreadsheetFile } = await import("@/src/lib/portability/client-export");
+          const { parseSpreadsheetFile } = await import("@/src/lib/portability/read-spreadsheet");
           const rows = await parseSpreadsheetFile(file);
           const map = detectColumns(rows);
           if (!map && rows.length > 0) {

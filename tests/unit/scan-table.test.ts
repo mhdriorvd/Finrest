@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCsvText, spreadsheetCellToText } from "@/src/lib/portability/client-export";
+import { parseCsvText, spreadsheetCellToText } from "@/src/lib/portability/read-spreadsheet";
 import type { DraftContext } from "@/src/modules/scan/drafts";
 import { detectColumns, tableToDrafts } from "@/src/modules/scan/table";
 

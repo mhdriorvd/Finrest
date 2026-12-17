@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
 import { saveTransactionsBatch } from "@/src/modules/transactions/batch";
 import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
+import type { BackupPayload } from "./backup-schema";
 
 export const importRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
@@ -104,136 +105,6 @@ export async function importTransactionsBatch(
   };
 }
 
-export const backupPayloadSchema = z.object({
-  schema_version: z.literal(1),
-  exported_at: z.string(),
-  profile: z.object({
-    displayName: z.string().min(1),
-    paydayDate: z.number().int().min(1).max(31),
-    dependentStatus: z.string(),
-    emergencyMonthsTarget: z.number().int().min(1).max(24),
-    privacyModeDefault: z.boolean(),
-  }),
-  accounts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      bank_name: z.string(),
-      account_number: z.string(),
-      account_holder: z.string(),
-      role: z.string(),
-      initial_balance: z.number().int(),
-      current_balance: z.number().int(),
-      color: z.string(),
-      is_archived: z.number().int(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-  categories: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      type: z.enum(["income", "expense"]),
-      is_essential: z.number().int(),
-      color: z.string(),
-      is_default: z.number().int(),
-      parent_id: z.string().nullable().optional(),
-      group_name: z.string().optional(),
-      icon: z.string().optional(),
-      is_favorite: z.number().int().optional(),
-      sort_order: z.number().int().optional(),
-      created_at: z.string(),
-    })
-  ),
-  debts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      creditor: z.string(),
-      debt_type: z.string(),
-      principal_amount: z.number().int(),
-      remaining_amount: z.number().int(),
-      annual_interest_rate: z.number(),
-      interest_type: z.string(),
-      minimum_payment: z.number().int(),
-      due_day: z.number().int(),
-      default_source_account_id: z.string().nullable(),
-      payment_bank_name: z.string(),
-      payment_account_number: z.string(),
-      custom_priority: z.number().int(),
-      status: z.string(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-  savings_goals: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      goal_type: z.string(),
-      account_id: z.string(),
-      target_amount: z.number().int(),
-      target_date: z.string().nullable(),
-      allocation_mode: z.string(),
-      allocation_value: z.number().int(),
-      priority: z.string(),
-      status: z.string(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-  recurring_rules: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      type: z.string(),
-      amount: z.number().int(),
-      account_id: z.string(),
-      category_id: z.string().nullable(),
-      frequency: z.string(),
-      next_run_date: z.string(),
-      auto_post: z.number().int(),
-      is_active: z.number().int(),
-      note: z.string(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-  budgets: z.array(
-    z.object({
-      id: z.string(),
-      category_id: z.string(),
-      month: z.string(),
-      limit_amount: z.number().int(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-  transactions: z.array(
-    z.object({
-      id: z.string(),
-      type: z.string(),
-      amount: z.number().int(),
-      admin_fee: z.number().int(),
-      interest_amount: z.number().int(),
-      date: z.string(),
-      account_id: z.string(),
-      destination_account_id: z.string().nullable(),
-      category_id: z.string().nullable(),
-      debt_id: z.string().nullable(),
-      savings_goal_id: z.string().nullable(),
-      recurring_id: z.string().nullable(),
-      note: z.string(),
-      tags_json: z.string(),
-      created_at: z.string(),
-      updated_at: z.string(),
-    })
-  ),
-});
-
-export type BackupPayload = z.infer<typeof backupPayloadSchema>;
-
 export async function exportUserBackupJson(
   d1: D1Database,
   userId: string
@@ -248,6 +119,8 @@ export async function exportUserBackupJson(
     recurringRes,
     budgetsRes,
     txRes,
+    checklistsRes,
+    checklistItemsRes,
   ] = await Promise.all([
     d1
       .prepare(
@@ -320,6 +193,23 @@ export async function exportUserBackupJson(
       )
       .bind(userId)
       .all(),
+    d1
+      .prepare(
+        `SELECT id, month, source_account_id, income_amount, surplus_amount, phase,
+                strategy_snapshot_json, created_at, updated_at
+         FROM payday_checklists WHERE user_id = ?`
+      )
+      .bind(userId)
+      .all(),
+    d1
+      .prepare(
+        `SELECT id, checklist_id, item_type, title, bank_name, account_number, amount,
+                debt_id, savings_goal_id, destination_account_id, status, transaction_id,
+                completed_at, sort_order
+         FROM payday_checklist_items WHERE user_id = ?`
+      )
+      .bind(userId)
+      .all(),
   ]);
 
   if (!profileRow) {
@@ -343,6 +233,8 @@ export async function exportUserBackupJson(
     recurring_rules: recurringRes.results as BackupPayload["recurring_rules"],
     budgets: budgetsRes.results as BackupPayload["budgets"],
     transactions: txRes.results as BackupPayload["transactions"],
+    payday_checklists: checklistsRes.results as BackupPayload["payday_checklists"],
+    payday_checklist_items: checklistItemsRes.results as BackupPayload["payday_checklist_items"],
   };
 }
 
@@ -360,6 +252,8 @@ export async function restoreUserBackupJson(
   const debtIdMap = new Map<string, string>();
   const goalIdMap = new Map<string, string>();
   const recIdMap = new Map<string, string>();
+  const txIdMap = new Map<string, string>();
+  const checklistIdMap = new Map<string, string>();
 
   for (const a of payload.accounts) accIdMap.set(a.id, crypto.randomUUID());
   for (const c of payload.categories) catIdMap.set(c.id, crypto.randomUUID());
@@ -571,6 +465,8 @@ export async function restoreUserBackupJson(
   for (const t of payload.transactions) {
     const mappedAcc = accIdMap.get(t.account_id);
     if (!mappedAcc) continue;
+    const mappedTx = crypto.randomUUID();
+    txIdMap.set(t.id, mappedTx);
     statements.push(
       d1
         .prepare(
@@ -581,7 +477,7 @@ export async function restoreUserBackupJson(
            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(
-          crypto.randomUUID(),
+          mappedTx,
           userId,
           t.type,
           t.amount,
@@ -598,6 +494,69 @@ export async function restoreUserBackupJson(
           t.tags_json,
           t.created_at,
           t.updated_at
+        )
+    );
+  }
+
+  for (const list of payload.payday_checklists) {
+    const mappedAcc = accIdMap.get(list.source_account_id);
+    if (!mappedAcc) continue;
+    const mappedList = crypto.randomUUID();
+    checklistIdMap.set(list.id, mappedList);
+    statements.push(
+      d1
+        .prepare(
+          `INSERT INTO payday_checklists (
+             id, user_id, month, source_account_id, income_amount, surplus_amount, phase,
+             strategy_snapshot_json, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          mappedList,
+          userId,
+          list.month,
+          mappedAcc,
+          list.income_amount,
+          list.surplus_amount,
+          list.phase,
+          list.strategy_snapshot_json,
+          list.created_at,
+          list.updated_at
+        )
+    );
+  }
+
+  for (const item of payload.payday_checklist_items) {
+    const mappedList = checklistIdMap.get(item.checklist_id);
+    if (!mappedList) continue;
+    statements.push(
+      d1
+        .prepare(
+          `INSERT INTO payday_checklist_items (
+             id, checklist_id, user_id, item_type, title, bank_name, account_number, amount,
+             debt_id, savings_goal_id, destination_account_id, status, transaction_id,
+             completed_at, sort_order
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          crypto.randomUUID(),
+          mappedList,
+          userId,
+          item.item_type,
+          item.title,
+          item.bank_name,
+          item.account_number,
+          item.amount,
+          item.debt_id ? (debtIdMap.get(item.debt_id) ?? null) : null,
+          item.savings_goal_id ? (goalIdMap.get(item.savings_goal_id) ?? null) : null,
+          item.destination_account_id
+            ? (accIdMap.get(item.destination_account_id) ?? null)
+            : null,
+          item.status,
+          // Without its transaction the item counts as not sent.
+          item.transaction_id ? (txIdMap.get(item.transaction_id) ?? null) : null,
+          item.completed_at,
+          item.sort_order
         )
     );
   }

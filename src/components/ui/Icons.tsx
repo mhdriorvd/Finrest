@@ -468,6 +468,24 @@ export function FileIcon(props: IconProps) {
   );
 }
 
+export function TableIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="4" y="4.5" width="16" height="15" rx="2" />
+      <path d="M4 9.5h16M4 14.5h16M10 9.5v10" />
+    </BaseIcon>
+  );
+}
+
+export function RestoreIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4.2 3.8v4h4" />
+    </BaseIcon>
+  );
+}
+
 export function UploadIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>
