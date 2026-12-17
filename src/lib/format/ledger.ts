@@ -34,6 +34,34 @@ export function dailyNet(
   return entries >= 2 ? net : null;
 }
 
+/** How a list is ordered. Empty is the usual way, newest day first. */
+export type LedgerSort = "" | "highest" | "lowest" | "busiest";
+
+/**
+ * Splits a newest-first list into days, or into one group without a date when the order
+ * is by amount and runs across the days. Equal amounts and equally busy days stay
+ * newest first.
+ */
+export function groupLedger<T extends Pick<TransactionRecord, "date" | "amount">>(
+  transactions: readonly T[],
+  sort: LedgerSort = ""
+): { date: string | null; items: T[] }[] {
+  if (transactions.length === 0) return [];
+  if (sort === "highest" || sort === "lowest") {
+    const direction = sort === "highest" ? -1 : 1;
+    const items = [...transactions].sort((a, b) => direction * (a.amount - b.amount));
+    return [{ date: null, items }];
+  }
+  const days = new Map<string, T[]>();
+  for (const tx of transactions) {
+    const items = days.get(tx.date);
+    if (items) items.push(tx);
+    else days.set(tx.date, [tx]);
+  }
+  const groups = Array.from(days, ([date, items]) => ({ date, items }));
+  return sort === "busiest" ? groups.sort((a, b) => b.items.length - a.items.length) : groups;
+}
+
 /** Green for a surplus, red for a deficit. */
 export function netColor(net: number): string {
   if (net > 0) return "var(--money-income)";

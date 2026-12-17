@@ -330,6 +330,17 @@ export function FilterIcon(props: IconProps) {
   );
 }
 
+export function SortIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M7 4.5v15M3.5 16L7 19.5l3.5-3.5" />
+      <path d="M13.5 6h7" />
+      <path d="M13.5 12h5" />
+      <path d="M13.5 18h3" />
+    </BaseIcon>
+  );
+}
+
 export function SearchIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

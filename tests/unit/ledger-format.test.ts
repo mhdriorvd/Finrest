@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { formatAmount, formatShortDate, setActiveCurrency } from "@/src/lib/format/currency";
-import { dailyNet, ledgerDayHeading, otherAccountLabel } from "@/src/lib/format/ledger";
+import {
+  dailyNet,
+  groupLedger,
+  ledgerDayHeading,
+  otherAccountLabel,
+} from "@/src/lib/format/ledger";
 
 const now = new Date(2026, 11, 17);
 
@@ -72,5 +77,42 @@ describe("otherAccountLabel", () => {
     expect(otherAccountLabel(single, "a")).toBe("");
     expect(otherAccountLabel(transfer, "a")).toBe("To GoPay");
     expect(otherAccountLabel(transfer, "b")).toBe("From BCA");
+  });
+});
+
+describe("groupLedger", () => {
+  const list = [
+    { id: "a", date: "2026-12-17", amount: 50 },
+    { id: "b", date: "2026-12-16", amount: 900 },
+    { id: "c", date: "2026-12-16", amount: 10 },
+    { id: "d", date: "2026-12-14", amount: 50 },
+  ];
+  const shape = (sort?: Parameters<typeof groupLedger>[1]) =>
+    groupLedger(list, sort).map(({ date, items }) => [date, items.map((tx) => tx.id).join("")]);
+
+  it("keeps the newest day first by default", () => {
+    expect(shape()).toEqual([
+      ["2026-12-17", "a"],
+      ["2026-12-16", "bc"],
+      ["2026-12-14", "d"],
+    ]);
+  });
+
+  it("puts the amounts of all days in one order, the newest first where they are equal", () => {
+    expect(shape("highest")).toEqual([[null, "badc"]]);
+    expect(shape("lowest")).toEqual([[null, "cadb"]]);
+    expect(list.map((tx) => tx.id).join("")).toBe("abcd");
+  });
+
+  it("puts the day with the most entries first", () => {
+    expect(shape("busiest")).toEqual([
+      ["2026-12-16", "bc"],
+      ["2026-12-17", "a"],
+      ["2026-12-14", "d"],
+    ]);
+  });
+
+  it("has no groups without entries", () => {
+    expect(groupLedger([], "highest")).toEqual([]);
   });
 });

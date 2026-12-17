@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatAmount,
+  formatShortDate,
   getCurrentMonthISO,
   getTodayISO,
 } from "@/src/lib/format/currency";
@@ -28,9 +29,16 @@ import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimit
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import { getIncomeCategoryRank } from "@/src/lib/format/category";
-import { isDay, periodName, periodRange } from "@/src/lib/format/period";
+import { isMonth, periodName, periodRange } from "@/src/lib/format/period";
 import { PeriodPicker } from "@/src/components/ui/PeriodPicker";
-import { dailyNet, ledgerDayHeading, netColor, otherAccountLabel } from "@/src/lib/format/ledger";
+import {
+  dailyNet,
+  groupLedger,
+  ledgerDayHeading,
+  type LedgerSort,
+  netColor,
+  otherAccountLabel,
+} from "@/src/lib/format/ledger";
 import {
   FintechSelect,
   SearchInput,
@@ -42,6 +50,7 @@ import {
   CloseIcon,
   FilterIcon,
   SearchIcon,
+  SortIcon,
   WalletIcon,
 } from "@/src/components/ui/Icons";
 import { parseQrisNote } from "@/src/lib/format/qris";
@@ -57,6 +66,13 @@ const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "transfer", label: "Transfers" },
   { value: "saving_contribution", label: "Savings" },
   { value: "debt_payment", label: "Debt" },
+];
+
+const SORT_OPTIONS: ReadonlyArray<{ value: LedgerSort; label: string }> = [
+  { value: "", label: "Newest first" },
+  { value: "highest", label: "Highest amount" },
+  { value: "lowest", label: "Lowest amount" },
+  { value: "busiest", label: "Most entries per day" },
 ];
 
 /** Shown until the month is loaded: a zero would look like a real total. */
@@ -106,6 +122,20 @@ function TotalButton({
   );
 }
 
+/** The way back while the page shows other days. */
+function TodayButton({ onClick, className }: { onClick: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`tap-target h-8 shrink-0 items-center rounded-lg px-3 text-sm font-bold leading-[1.5] ${className}`}
+      style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
+    >
+      Today
+    </button>
+  );
+}
+
 function TransactionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -114,6 +144,7 @@ function TransactionsContent() {
   const [period, setPeriod] = useState(getCurrentMonthISO());
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
+  const [sort, setSort] = useState<LedgerSort>("");
   const [search, setSearch] = useState("");
   // Small screens keep the search field and the rarer types behind one icon.
   const [searchOpen, setSearchOpen] = useState(false);
@@ -137,7 +168,11 @@ function TransactionsContent() {
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Stepping through months quickly must not let a slow, older answer replace the newest.
+  const latestLoad = useRef(0);
+
   const loadData = useCallback(async () => {
+    const load = ++latestLoad.current;
     setLoading(true);
     setError(null);
     try {
@@ -150,13 +185,15 @@ function TransactionsContent() {
         apiRequest<{ accounts: AccountRecord[] }>("/api/accounts"),
         apiRequest<{ categories: CategoryRecord[] }>("/api/categories"),
       ]);
+      if (load !== latestLoad.current) return;
       setTxResult(txRes);
       setAccounts(accRes.accounts);
       setCategories(catRes.categories);
     } catch (err) {
+      if (load !== latestLoad.current) return;
       setError(err instanceof Error ? err.message : "Could not load transactions.");
     } finally {
-      setLoading(false);
+      if (load === latestLoad.current) setLoading(false);
     }
   }, [period, accountFilter, search]);
 
@@ -299,20 +336,18 @@ function TransactionsContent() {
   }
 
   // The type is filtered here, so the month's totals stay whole while the list narrows.
-  const groupedByDate = useMemo(() => {
-    const groups = new Map<string, TransactionRecord[]>();
-    for (const tx of txResult?.transactions ?? []) {
-      if (typeFilter && tx.type !== typeFilter) continue;
-      const list = groups.get(tx.date) ?? [];
-      list.push(tx);
-      groups.set(tx.date, list);
-    }
-    return Array.from(groups.entries());
-  }, [txResult, typeFilter]);
+  const groups = useMemo(() => {
+    const listed = (txResult?.transactions ?? []).filter(
+      (tx) => !typeFilter || tx.type === typeFilter
+    );
+    return groupLedger(listed, sort);
+  }, [txResult, typeFilter, sort]);
 
   const net = txResult?.summary.netCashflow ?? 0;
-  // A day, one account or a search is only part of a month, so its result is not what is "left".
-  const isPartial = Boolean(isDay(period) || accountFilter || search.trim());
+  // Some days, one account or a search is only part of a month, so its result is not what is "left".
+  const isPartial = Boolean(!isMonth(period) || accountFilter || search.trim());
+  const today = getTodayISO();
+  const showsOtherDays = !isMonth(period) && period !== today;
   const netLabel = isPartial
     ? [`Net ${periodName(period)}`, chosenAccountName].filter(Boolean).join(" · ")
     : `${net < 0 ? "Overspent" : "Left"} ${periodName(period)}`;
@@ -334,10 +369,12 @@ function TransactionsContent() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6 lg:gap-y-5">
         <section
           aria-label="Cashflow summary"
-          className="bento-card @container flex min-w-0 flex-col px-4 py-3.5 lg:row-start-2 lg:flex-col-reverse lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+          className="bento-card @container relative flex min-w-0 flex-col px-4 py-3.5 lg:row-start-2 lg:flex-col-reverse lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <p
-            className="truncate text-sm font-normal leading-[1.5] lg:first-letter:lowercase"
+            className={`truncate text-sm font-normal leading-[1.5] lg:first-letter:lowercase ${
+              showsOtherDays ? "max-lg:pr-16" : ""
+            }`}
             style={{ color: "var(--text-secondary)" }}
           >
             {netLabel}
@@ -352,6 +389,12 @@ function TransactionsContent() {
               NO_AMOUNT
             )}
           </p>
+          {showsOtherDays && (
+            <TodayButton
+              onClick={() => setPeriod(today)}
+              className="absolute! right-3 top-2.5 inline-flex lg:hidden"
+            />
+          )}
         </section>
 
         <section
@@ -365,7 +408,13 @@ function TransactionsContent() {
               value={period}
               onChange={setPeriod}
             />
-            <div className="flex items-center gap-2">
+            {showsOtherDays && (
+              <TodayButton
+                onClick={() => setPeriod(today)}
+                className="mr-auto hidden lg:inline-flex"
+              />
+            )}
+            <div className="flex items-center gap-2 lg:min-w-0">
               <FintechSelect
                 id="filter-acc"
                 ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
@@ -375,6 +424,17 @@ function TransactionsContent() {
                 searchPlaceholder="Search accounts or banks..."
                 className="w-11 shrink-0 lg:w-[190px]"
                 toolbarIcon={<WalletIcon className="size-[18px] shrink-0 lg:size-5" />}
+              />
+              {/* Not on desktop, unless a screen turned wide while the list is sorted. */}
+              <FintechSelect
+                id="filter-sort"
+                ariaLabel={`Sort: ${SORT_OPTIONS.find((o) => o.value === sort)?.label}`}
+                value={sort}
+                onChange={(next) => setSort(next as LedgerSort)}
+                options={SORT_OPTIONS}
+                minPanelWidth={216}
+                className={`w-11 shrink-0 ${sort ? "lg:w-[190px]" : "lg:hidden"}`}
+                toolbarIcon={<SortIcon className="size-[18px] shrink-0" />}
               />
               <button
                 type="button"
@@ -392,7 +452,7 @@ function TransactionsContent() {
                 placeholder="Search notes, categories..."
                 value={search}
                 onChange={setSearch}
-                className="w-[260px]! xl:w-[340px]! max-lg:hidden!"
+                className="w-[260px]! min-w-0 xl:w-[340px]! max-lg:hidden!"
               />
             </div>
           </div>
@@ -474,7 +534,7 @@ function TransactionsContent() {
         />
       )}
 
-      {!loading && !error && accounts.length > 0 && groupedByDate.length === 0 && (
+      {!loading && !error && accounts.length > 0 && groups.length === 0 && (
         <EmptyState
           title={isPartial || typeFilter ? "No transactions match this filter" : "No transactions yet"}
           description={
@@ -487,7 +547,7 @@ function TransactionsContent() {
         />
       )}
 
-      {!loading && groupedByDate.length > 0 && (
+      {!loading && groups.length > 0 && (
         <section aria-label="Transactions ledger">
           <GsapBlurStagger
             className="neo-list-group py-2"
@@ -495,16 +555,26 @@ function TransactionsContent() {
             start="top bottom"
             y={16}
             stagger={0.04}
-            refreshKey={`${period}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
+            refreshKey={`${period}-${typeFilter}-${accountFilter}-${sort}-${groups.length}`}
           >
-            {groupedByDate.map(([dateKey, items]) => {
-              const dayNet = dailyNet(items);
+            {groups.map(({ date: day, items }) => {
+              const dayNet = day ? dailyNet(items) : null;
               return (
-                <div key={dateKey} className="py-2">
+                <div key={day ?? sort} className="py-2">
                   <div
                     className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-base font-bold leading-[1.5]"
                   >
-                    <h2>{ledgerDayHeading(dateKey)}</h2>
+                    <h2>
+                      {day ? ledgerDayHeading(day) : SORT_OPTIONS.find((o) => o.value === sort)?.label}
+                      {sort === "busiest" && (
+                        <span
+                          className="ml-2 text-sm font-normal"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {items.length === 1 ? "1 entry" : `${items.length} entries`}
+                        </span>
+                      )}
+                    </h2>
                     {dayNet !== null && (
                       <span
                         className="tabular-nums-idr shrink-0"
@@ -526,7 +596,12 @@ function TransactionsContent() {
                         >
                           <LedgerRow
                             tx={tx}
-                            detail={otherAccountLabel(tx, accountFilter)}
+                            detail={[
+                              day ? "" : formatShortDate(tx.date),
+                              otherAccountLabel(tx, accountFilter),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                             privacyMode={privacyMode}
                           />
                         </button>
@@ -537,6 +612,15 @@ function TransactionsContent() {
               );
             })}
           </GsapBlurStagger>
+          {txResult && txResult.matchCount > txResult.transactions.length && (
+            <p
+              className="px-3.5 pt-3 text-center text-sm leading-[1.5]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Only the latest {txResult.transactions.length} of {txResult.matchCount} entries are
+              listed. The totals above include all of them.
+            </p>
+          )}
         </section>
       )}
 

@@ -120,7 +120,8 @@ export function useAnchoredPopover(
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
-        triggerRef.current?.focus();
+        const trigger = triggerRef.current;
+        (trigger?.querySelector<HTMLElement>("[aria-expanded]") ?? trigger)?.focus();
       }
     }
 
@@ -812,13 +813,11 @@ export function CalendarDays({
   month,
   selected,
   onPick,
-  cellClassName = "h-8",
 }: {
   year: number;
   month: number;
   selected: string;
   onPick: (iso: string) => void;
-  cellClassName?: string;
 }) {
   const todayIso = getTodayISO();
   const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
@@ -849,7 +848,7 @@ export function CalendarDays({
               aria-label={formatReadableDateID(iso)}
               aria-pressed={isSelected}
               onClick={() => onPick(iso)}
-              className={`${cellClassName} rounded-lg text-sm font-bold leading-[1.2] tabular-nums-idr transition-colors`}
+              className="h-8 rounded-lg text-sm font-bold leading-[1.2] tabular-nums-idr transition-colors"
               style={{
                 gridColumnStart: i === 0 ? firstWeekday + 1 : undefined,
                 backgroundColor: isSelected
@@ -878,13 +877,16 @@ export function MonthGrid({
   year,
   selected,
   onPick,
+  compact = false,
 }: {
   year: number;
   selected: string;
   onPick: (ym: string) => void;
+  /** Two rows of six. */
+  compact?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1.5">
+    <div className={compact ? "grid grid-cols-6 gap-1" : "grid grid-cols-3 gap-1.5"}>
       {MONTHS_SHORT_ID.map((name, idx) => {
         const ym = `${year}-${String(idx + 1).padStart(2, "0")}`;
         const isSelected = ym === selected;
@@ -894,7 +896,9 @@ export function MonthGrid({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onPick(ym)}
-            className="rounded-xl py-2 text-sm font-bold leading-[1.5] transition-colors"
+            className={`text-sm font-bold leading-[1.5] transition-colors ${
+              compact ? "h-9 rounded-lg" : "rounded-xl py-2"
+            }`}
             style={{
               backgroundColor: isSelected ? "var(--brand-primary)" : "var(--bg-subtle)",
               color: isSelected ? "var(--brand-btn-text)" : "var(--text-primary)",

@@ -164,6 +164,22 @@ export function formatShortDate(
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+/** "Aug 14 – 20" or "Dec 25, 2025 – Jan 24, 2026". The year shows only when asked for. */
+export function formatDateRange(fromIso: string, toIso: string, { year = false } = {}): string {
+  const from = new Date(`${fromIso}T00:00:00Z`);
+  const to = new Date(`${toIso}T00:00:00Z`);
+  const format = new Intl.DateTimeFormat(activeLanguage === "id" ? "id-ID" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: year ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
+  // Across two years `formatRange` adds the years on its own.
+  return year || from.getUTCFullYear() === to.getUTCFullYear()
+    ? format.formatRange(from, to)
+    : `${format.format(from)} – ${format.format(to)}`;
+}
+
 export function formatMonthLabelID(monthStr: string): string {
   const [y, m] = monthStr.split("-").map(Number);
   if (!y || !m) return monthStr;
