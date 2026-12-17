@@ -34,6 +34,7 @@ import { PeriodPicker } from "@/src/components/ui/PeriodPicker";
 import {
   dailyNet,
   groupLedger,
+  isAmountSort,
   ledgerDayHeading,
   type LedgerSort,
   netColor,
@@ -41,12 +42,14 @@ import {
 } from "@/src/lib/format/ledger";
 import {
   FintechSelect,
+  type FintechSelectOption,
   SearchInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
+  CalendarIcon,
   CloseIcon,
   FilterIcon,
   SearchIcon,
@@ -68,11 +71,18 @@ const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "debt_payment", label: "Debt" },
 ];
 
-const SORT_OPTIONS: ReadonlyArray<{ value: LedgerSort; label: string }> = [
-  { value: "", label: "Newest first" },
-  { value: "highest", label: "Highest amount" },
-  { value: "lowest", label: "Lowest amount" },
-  { value: "busiest", label: "Most entries per day" },
+const expenseMark = <ArrowUpRightIcon size={16} style={{ color: "var(--money-expense)" }} />;
+const incomeMark = <ArrowDownLeftIcon size={16} style={{ color: "var(--money-income)" }} />;
+const dayMark = <CalendarIcon size={16} style={{ color: "var(--text-secondary)" }} />;
+
+/** An order by amount belongs to one type, named before the colon. */
+const SORT_OPTIONS: readonly FintechSelectOption[] = [
+  { value: "expense:highest", label: "Largest expense", leading: expenseMark },
+  { value: "expense:lowest", label: "Smallest expense", leading: expenseMark },
+  { value: "income:highest", label: "Largest income", leading: incomeMark },
+  { value: "income:lowest", label: "Smallest income", leading: incomeMark },
+  { value: "busiest", label: "Most entries per day", leading: dayMark },
+  { value: "quietest", label: "Fewest entries per day", leading: dayMark },
 ];
 
 /** Shown until the month is loaded: a zero would look like a real total. */
@@ -339,7 +349,23 @@ function TransactionsContent() {
     ? (OTHER_TYPES.find((t) => t.value === typeFilter)?.label ?? "")
     : "";
   const foldedFilters = [search.trim(), otherTypeLabel].filter(Boolean);
-  const toggleType = (type: string) => setTypeFilter((current) => (current === type ? "" : type));
+
+  function showType(type: string) {
+    setTypeFilter(type);
+    // Largest and smallest are offered for expenses and income only.
+    if (isAmountSort(sort) && type !== "expense" && type !== "income") setSort("");
+  }
+  const toggleType = (type: string) => showType(typeFilter === type ? "" : type);
+
+  const sortValue = isAmountSort(sort) ? `${typeFilter}:${sort}` : sort;
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === sortValue)?.label;
+
+  function chooseSort(next: string) {
+    const [type, order] = next.includes(":") ? next.split(":") : ["", next];
+    // The type goes with an order by amount, and leaves with it.
+    if (type || isAmountSort(sort)) setTypeFilter(type);
+    setSort(order as LedgerSort);
+  }
 
   return (
     <div className="space-y-5">
@@ -398,11 +424,13 @@ function TransactionsContent() {
               {/* Not on desktop, unless a screen turned wide while the list is sorted. */}
               <FintechSelect
                 id="filter-sort"
-                ariaLabel={`Sort: ${SORT_OPTIONS.find((o) => o.value === sort)?.label}`}
-                value={sort}
-                onChange={(next) => setSort(next as LedgerSort)}
+                ariaLabel={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
+                value={sortValue}
+                onChange={chooseSort}
                 options={SORT_OPTIONS}
-                minPanelWidth={216}
+                searchable={false}
+                clearable
+                minPanelWidth={244}
                 className={`w-11 shrink-0 ${sort ? "lg:w-[190px]" : "lg:hidden"}`}
                 toolbarIcon={<SortIcon className="size-[18px] shrink-0" />}
               />
@@ -457,7 +485,7 @@ function TransactionsContent() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setTypeFilter(chip.value)}
+                  onClick={() => showType(chip.value)}
                   className={`shrink-0 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm leading-[1.5] transition-colors ${
                     active ? "font-bold" : "font-normal"
                   }`}
@@ -530,13 +558,13 @@ function TransactionsContent() {
             {groups.map(({ date: day, items }) => {
               const dayNet = day ? dailyNet(items) : null;
               return (
-                <div key={day ?? sort} className="py-2">
+                <div key={day ?? sortValue} className="py-2">
                   <div
                     className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-base font-bold leading-[1.5]"
                   >
                     <h2>
-                      {day ? ledgerDayHeading(day) : SORT_OPTIONS.find((o) => o.value === sort)?.label}
-                      {sort === "busiest" && (
+                      {day ? ledgerDayHeading(day) : sortLabel}
+                      {day && sort && (
                         <span
                           className="ml-2 text-sm font-normal"
                           style={{ color: "var(--text-secondary)" }}

@@ -176,6 +176,7 @@ export function FintechSelect({
   size = "md",
   minPanelWidth = 248,
   toolbarIcon,
+  clearable = false,
 }: {
   id?: string;
   value: string;
@@ -192,6 +193,8 @@ export function FintechSelect({
   minPanelWidth?: number;
   /** For a page header: below `lg` the trigger is only this icon. */
   toolbarIcon?: ReactNode;
+  /** Picking the chosen option again empties the value. */
+  clearable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -238,7 +241,7 @@ export function FintechSelect({
 
   function selectOption(opt: FintechSelectOption) {
     if (opt.disabled) return;
-    onChange(opt.value);
+    onChange(clearable && opt.value === value ? "" : opt.value);
     setOpen(false);
     triggerRef.current?.focus();
   }
@@ -418,12 +421,22 @@ export function FintechSelect({
                                   {opt.badge}
                                 </span>
                               )}
-                              {isSelected && (
+                              {isSelected && !clearable && (
                                 <CheckIcon
                                   size={15}
                                   style={{ color: "var(--brand-primary)" }}
                                   className="shrink-0"
                                 />
+                              )}
+                              {isSelected && clearable && (
+                                <>
+                                  <span className="sr-only">Turn off</span>
+                                  <CloseIcon
+                                    size={14}
+                                    style={{ color: "var(--brand-text-on-tint)" }}
+                                    className="shrink-0"
+                                  />
+                                </>
                               )}
                             </span>
                           </button>

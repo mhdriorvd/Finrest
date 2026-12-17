@@ -104,11 +104,16 @@ describe("groupLedger", () => {
     expect(list.map((tx) => tx.id).join("")).toBe("abcd");
   });
 
-  it("puts the day with the most entries first", () => {
+  it("puts the day with the most or the fewest entries first", () => {
     expect(shape("busiest")).toEqual([
       ["2026-12-16", "bc"],
       ["2026-12-17", "a"],
       ["2026-12-14", "d"],
+    ]);
+    expect(shape("quietest")).toEqual([
+      ["2026-12-17", "a"],
+      ["2026-12-14", "d"],
+      ["2026-12-16", "bc"],
     ]);
   });
 
