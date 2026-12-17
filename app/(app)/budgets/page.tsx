@@ -249,7 +249,10 @@ export default function BudgetsPage() {
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
                 style={{ color: "var(--text-secondary)" }}
               >
-                <span>of {formatAmount(data.totalLimit, privacyMode)}</span>
+                <span>
+                  {formatAmount(data.totalSpent, privacyMode)} of{" "}
+                  {formatAmount(data.totalLimit, privacyMode)}
+                </span>
                 {perDay !== null && <span>{formatAmount(perDay, privacyMode)} a day</span>}
               </p>
             </div>
@@ -266,7 +269,7 @@ export default function BudgetsPage() {
                     className="@container -mx-2.5 flex min-h-[64px] w-[calc(100%+1.25rem)] items-center gap-3 rounded-[12px] px-2.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)]"
                   >
                     <CategoryAvatar name={item.categoryName} icon={item.categoryIcon} size="sm" />
-                    <span className="min-w-0 flex-1 space-y-1.5">
+                    <span className="min-w-0 flex-1 space-y-1">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="max-w-[55cqw] truncate text-base font-bold leading-[1.5]">
                           {formatShortCategory(item.categoryName)}
@@ -286,6 +289,13 @@ export default function BudgetsPage() {
                         barColor={BAR_COLORS[item.status]}
                         heightClass="h-1.5"
                       />
+                      <span
+                        className="block text-sm font-normal leading-[1.5] tabular-nums-idr"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {formatAmount(item.spentAmount, privacyMode)} of{" "}
+                        {formatAmount(item.limitAmount, privacyMode)}
+                      </span>
                       <span className="sr-only">{item.usagePercent}% used. Open to change the limit.</span>
                     </span>
                   </button>
