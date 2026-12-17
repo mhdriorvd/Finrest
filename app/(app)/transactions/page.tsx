@@ -122,20 +122,6 @@ function TotalButton({
   );
 }
 
-/** The way back while the page shows other days. */
-function TodayButton({ onClick, className }: { onClick: () => void; className: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`tap-target h-8 shrink-0 items-center rounded-lg px-3 text-sm font-bold leading-[1.5] ${className}`}
-      style={{ backgroundColor: "var(--brand-tint)", color: "var(--brand-text-on-tint)" }}
-    >
-      Today
-    </button>
-  );
-}
-
 function TransactionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -346,8 +332,6 @@ function TransactionsContent() {
   const net = txResult?.summary.netCashflow ?? 0;
   // Some days, one account or a search is only part of a month, so its result is not what is "left".
   const isPartial = Boolean(!isMonth(period) || accountFilter || search.trim());
-  const today = getTodayISO();
-  const showsOtherDays = !isMonth(period) && period !== today;
   const netLabel = isPartial
     ? [`Net ${periodName(period)}`, chosenAccountName].filter(Boolean).join(" · ")
     : `${net < 0 ? "Overspent" : "Left"} ${periodName(period)}`;
@@ -369,12 +353,10 @@ function TransactionsContent() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6 lg:gap-y-5">
         <section
           aria-label="Cashflow summary"
-          className="bento-card @container relative flex min-w-0 flex-col px-4 py-3.5 lg:row-start-2 lg:flex-col-reverse lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+          className="bento-card @container flex min-w-0 flex-col px-4 py-3.5 lg:row-start-2 lg:flex-col-reverse lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <p
-            className={`truncate text-sm font-normal leading-[1.5] lg:first-letter:lowercase ${
-              showsOtherDays ? "max-lg:pr-16" : ""
-            }`}
+            className="truncate text-sm font-normal leading-[1.5] lg:first-letter:lowercase"
             style={{ color: "var(--text-secondary)" }}
           >
             {netLabel}
@@ -389,12 +371,6 @@ function TransactionsContent() {
               NO_AMOUNT
             )}
           </p>
-          {showsOtherDays && (
-            <TodayButton
-              onClick={() => setPeriod(today)}
-              className="absolute! right-3 top-2.5 inline-flex lg:hidden"
-            />
-          )}
         </section>
 
         <section
@@ -408,12 +384,6 @@ function TransactionsContent() {
               value={period}
               onChange={setPeriod}
             />
-            {showsOtherDays && (
-              <TodayButton
-                onClick={() => setPeriod(today)}
-                className="mr-auto hidden lg:inline-flex"
-              />
-            )}
             <div className="flex items-center gap-2 lg:min-w-0">
               <FintechSelect
                 id="filter-acc"

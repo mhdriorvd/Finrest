@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { formatMonthLabelID } from "@/src/lib/format/currency";
+import { formatMonthLabelID, getTodayISO } from "@/src/lib/format/currency";
 import {
   daysInMonth,
   isDay,
@@ -68,7 +68,8 @@ function refusal(month: Period, first?: number, last?: number): string {
 
 /**
  * A year to step, months to tap and a day to type, or the first and last day of a range.
- * The page changes only on Done. Closing the panel in any other way leaves it as it was.
+ * The page changes only on Done, or on Today, which shows up while days are being picked.
+ * Closing the panel in any other way leaves the page as it was.
  */
 function PeriodPanel({
   value,
@@ -93,6 +94,8 @@ function PeriodPanel({
   // A half-typed day is not wrong yet, unless Done was pressed with it.
   const typedWhole = isWholeDay(firstText) && (last === undefined || isWholeDay(lastText));
   const error = !period && (refused || typedWhole) ? refusal(month, first, last) : null;
+
+  const picksDays = ranged || firstText !== "";
 
   useEffect(() => {
     // With a mouse there is a keyboard too. On a phone, focus would bring one up unasked.
@@ -246,7 +249,12 @@ function PeriodPanel({
 
       <MonthGrid year={Number(month.slice(0, 4))} selected={month} onPick={setMonth} compact />
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      {/* Custom range keeps its width, so it stays put when Today comes in beside it. */}
+      <div
+        className={`mt-3 grid gap-2 ${
+          picksDays ? "grid-cols-[132px_62px_minmax(0,1fr)]" : "grid-cols-[132px_minmax(0,1fr)]"
+        }`}
+      >
         <button
           type="button"
           aria-pressed={ranged}
@@ -261,6 +269,16 @@ function PeriodPanel({
           Custom range
           {ranged && <CloseIcon size={12} />}
         </button>
+        {picksDays && (
+          <button
+            type="button"
+            onClick={() => onDone(getTodayISO())}
+            className={footerButton}
+            style={{ borderColor: "var(--border-input)", color: "var(--text-primary)" }}
+          >
+            Today
+          </button>
+        )}
         <button
           type="button"
           onClick={finish}
