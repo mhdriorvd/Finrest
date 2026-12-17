@@ -176,6 +176,7 @@ export function FintechSelect({
   size = "md",
   minPanelWidth = 248,
   toolbarIcon,
+  labelFrom = "lg",
   clearable = false,
 }: {
   id?: string;
@@ -191,8 +192,9 @@ export function FintechSelect({
   ariaLabel?: string;
   size?: "md" | "sm";
   minPanelWidth?: number;
-  /** For a page header: below `lg` the trigger is only this icon. */
+  /** For a page header: below `labelFrom` the trigger is only this icon. */
   toolbarIcon?: ReactNode;
+  labelFrom?: "lg" | "xl";
   /** Picking the chosen option again empties the value. */
   clearable?: boolean;
 }) {
@@ -205,6 +207,10 @@ export function FintechSelect({
   const listboxId = useId();
 
   const showSearch = searchable ?? options.length >= 6;
+  const iconOnly =
+    labelFrom === "xl"
+      ? { trigger: "max-xl:justify-center max-xl:px-0", label: "max-xl:hidden", icon: "xl:hidden" }
+      : { trigger: "max-lg:justify-center max-lg:px-0", label: "max-lg:hidden", icon: "lg:hidden" };
 
   const selected = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
@@ -473,13 +479,13 @@ export function FintechSelect({
           size === "sm"
             ? "min-h-[40px] px-3 py-1.5 text-sm"
             : `px-3.5 py-2 ${toolbarIcon ? "text-sm" : "text-base"}`
-        } ${toolbarIcon ? "icon-control max-lg:justify-center max-lg:px-0" : ""}`}
+        } ${toolbarIcon ? `icon-control ${iconOnly.trigger}` : ""}`}
       >
         {toolbarIcon && (
-          <span className={selected?.leading ? "lg:hidden" : ""}>{toolbarIcon}</span>
+          <span className={selected?.leading ? iconOnly.icon : ""}>{toolbarIcon}</span>
         )}
         <span
-          className={`flex items-center gap-2.5 min-w-0 flex-1 ${toolbarIcon ? "max-lg:hidden" : ""}`}
+          className={`flex items-center gap-2.5 min-w-0 flex-1 ${toolbarIcon ? iconOnly.label : ""}`}
         >
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
@@ -498,7 +504,7 @@ export function FintechSelect({
         <ChevronDownIcon
           size={16}
           className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""} ${
-            toolbarIcon ? "max-lg:hidden" : ""
+            toolbarIcon ? iconOnly.label : ""
           }`}
           style={{ color: "var(--text-secondary)" }}
         />
@@ -628,6 +634,7 @@ export function SearchInput({
   placeholder = "Search...",
   ariaLabel,
   className = "",
+  children,
 }: {
   id?: string;
   value: string;
@@ -635,10 +642,13 @@ export function SearchInput({
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  /** Shown before the text, such as a chosen filter. */
+  children?: ReactNode;
 }) {
   return (
     <div className={`control-shell gap-2 px-3 ${className}`}>
       <SearchIcon size={16} style={{ color: "var(--text-secondary)" }} className="shrink-0" />
+      {children}
       <input
         id={id}
         type="text"
@@ -646,7 +656,7 @@ export function SearchInput({
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full self-stretch bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
+        className="w-full min-w-0 self-stretch text-ellipsis bg-transparent text-base font-normal leading-[1.5] outline-none placeholder:text-[var(--text-placeholder)]"
         style={{ color: "var(--text-primary)" }}
       />
       {value && (

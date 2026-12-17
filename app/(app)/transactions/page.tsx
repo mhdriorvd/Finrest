@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatAmount,
@@ -125,7 +126,6 @@ function TotalButton({
   tone,
   active,
   onToggle,
-  className = "",
 }: {
   label: string;
   amount: string;
@@ -133,7 +133,6 @@ function TotalButton({
   tone: "income" | "expense";
   active: boolean;
   onToggle: () => void;
-  className?: string;
 }) {
   const TrailingIcon = active ? CloseIcon : FilterIcon;
   return (
@@ -141,7 +140,7 @@ function TotalButton({
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className={`tone-button @container min-w-0 px-3 py-2.5 text-left ${className}`}
+      className="tone-button @container min-w-0 px-3 py-2.5 text-left"
       style={
         {
           "--tone": `var(--money-${tone})`,
@@ -164,6 +163,35 @@ function TotalButton({
   );
 }
 
+/** Filters the list to one category. Choosing it again, marked by the ×, turns it off. */
+function CategoryChip({
+  name,
+  active,
+  onToggle,
+  className = "",
+}: {
+  name: string;
+  active: boolean;
+  onToggle: (chip: HTMLButtonElement) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={(event) => onToggle(event.currentTarget)}
+      className={`flex items-center gap-1.5 rounded-full py-1 text-sm font-normal leading-[1.5] transition-colors ${className}`}
+      style={{
+        backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
+        color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
+      }}
+    >
+      <span className="max-w-[180px] truncate">{formatShortCategory(name)}</span>
+      {active && <CloseIcon size={14} className="shrink-0" />}
+    </button>
+  );
+}
+
 function TransactionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -178,6 +206,9 @@ function TransactionsContent() {
   // Small screens keep the search field and its category suggestions behind one icon.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  // Desktop always shows the field, and the suggestions under it while it is in use.
+  const [suggesting, setSuggesting] = useState(false);
+  const desktopSearchRef = useRef<HTMLDivElement | null>(null);
 
   const [txResult, setTxResult] = useState<TransactionListResult | null>(null);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
@@ -394,6 +425,18 @@ function TransactionsContent() {
     if (next) searchBoxRef.current?.querySelector("input")?.focus();
   }
 
+  const toggleCategory = (id: string) => setCategoryFilter(categoryFilter === id ? "" : id);
+
+  // Buttons in and under the desktop field go away once used, so it takes the focus back.
+  const focusDesktopSearch = () =>
+    desktopSearchRef.current?.querySelector("input")?.focus();
+
+  function pickSuggestion(id: string) {
+    toggleCategory(id);
+    focusDesktopSearch();
+    setSuggesting(false);
+  }
+
   // The type is filtered here, so the month's totals stay whole while the list narrows.
   const groups = useMemo(() => {
     const listed = (txResult?.transactions ?? []).filter(
@@ -489,21 +532,22 @@ function TransactionsContent() {
                 onChange={setAccountFilter}
                 options={filterAccountOptions}
                 searchPlaceholder="Search accounts or banks..."
-                className="w-11 shrink-0 lg:w-[190px]"
+                className="w-11 shrink-0 lg:w-[170px] xl:w-[190px]"
                 toolbarIcon={<WalletIcon className="size-[18px] shrink-0 lg:size-5" />}
               />
-              {/* Not on desktop, unless a screen turned wide while the list is sorted. */}
               <FintechSelect
                 id="filter-sort"
                 ariaLabel={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
                 value={sortValue}
                 onChange={chooseSort}
                 options={SORT_OPTIONS}
+                placeholder="Sort"
                 searchable={false}
                 clearable
                 minPanelWidth={244}
-                className={`w-11 shrink-0 ${sort ? "lg:w-[190px]" : "lg:hidden"}`}
-                toolbarIcon={<SortIcon className="size-[18px] shrink-0" />}
+                className={`w-11 shrink-0 ${sort ? "xl:w-[248px] xl:min-w-0 xl:shrink" : "xl:w-[116px]"}`}
+                toolbarIcon={<SortIcon className="size-[18px] shrink-0 lg:size-5" />}
+                labelFrom="xl"
               />
               <button
                 type="button"
@@ -516,13 +560,67 @@ function TransactionsContent() {
               >
                 <SearchIcon size={18} />
               </button>
-              <SearchInput
-                ariaLabel="Search notes or categories"
-                placeholder="Search notes, categories..."
-                value={search}
-                onChange={setSearch}
-                className="w-[260px]! min-w-0 xl:w-[340px]! max-lg:hidden!"
-              />
+              <div
+                ref={desktopSearchRef}
+                className="relative w-[260px] min-w-0 xl:w-[340px] xl:min-w-[220px] max-lg:hidden"
+                onFocus={(event) => {
+                  if (event.target instanceof HTMLInputElement) setSuggesting(true);
+                }}
+                onClick={(event) => {
+                  if (event.target instanceof HTMLInputElement) setSuggesting(true);
+                }}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setSuggesting(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setSuggesting(false);
+                }}
+              >
+                <SearchInput
+                  ariaLabel="Search notes or categories"
+                  placeholder={chosenCategory ? "Search..." : "Search notes, categories..."}
+                  value={search}
+                  onChange={(next) => {
+                    setSearch(next);
+                    if (!next) focusDesktopSearch();
+                  }}
+                >
+                  {chosenCategory && (
+                    <CategoryChip
+                      name={chosenCategory.name}
+                      active
+                      onToggle={() => pickSuggestion(chosenCategory.id)}
+                      className="max-w-[60%] shrink-0 px-2.5"
+                    />
+                  )}
+                </SearchInput>
+                {/* Away while typing: it would cover the results. */}
+                <AnimatePresence>
+                  {suggesting && !search.trim() && suggestedCategories.length > 0 && (
+                    <motion.div
+                      role="group"
+                      aria-label="Filter by a category you use often"
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      // The field keeps the focus, so the panel is still there for the click.
+                      onMouseDown={(event) => event.preventDefault()}
+                      className="fintech-popover absolute right-0 top-full z-[80] mt-1.5 flex w-full min-w-[300px] flex-wrap gap-2 p-3"
+                    >
+                      {suggestedCategories.map((category) => (
+                        <CategoryChip
+                          key={category.id}
+                          name={category.name}
+                          active={category.id === categoryFilter}
+                          onToggle={() => pickSuggestion(category.id)}
+                          className="px-3"
+                        />
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
 
@@ -545,36 +643,23 @@ function TransactionsContent() {
               id="filter-categories"
               role="group"
               aria-label="Filter by a category you use often"
-              className={`flex items-center gap-2 overflow-x-auto no-scrollbar max-lg:-mx-3 max-lg:scroll-px-3 max-lg:px-3 ${
-                searchOpen ? "" : "max-lg:hidden"
-              } ${categoryFilter ? "" : "lg:hidden"}`}
+              className={`-mx-3 scroll-px-3 items-center gap-2 overflow-x-auto px-3 no-scrollbar lg:hidden ${
+                searchOpen ? "flex" : "hidden"
+              }`}
             >
-              {suggestedCategories.map((category) => {
-                const active = category.id === categoryFilter;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={(event) => {
-                      const chip = event.currentTarget;
-                      flushSync(() => setCategoryFilter(active ? "" : category.id));
-                      // The × makes it wider, which the edge of the row could cut off.
-                      chip.scrollIntoView({ block: "nearest", inline: "nearest" });
-                    }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm font-normal leading-[1.5] transition-colors"
-                    style={{
-                      backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
-                      color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                    }}
-                  >
-                    <span className="max-w-[180px] truncate">
-                      {formatShortCategory(category.name)}
-                    </span>
-                    {active && <CloseIcon size={14} className="shrink-0" />}
-                  </button>
-                );
-              })}
+              {suggestedCategories.map((category) => (
+                <CategoryChip
+                  key={category.id}
+                  name={category.name}
+                  active={category.id === categoryFilter}
+                  onToggle={(chip) => {
+                    flushSync(() => toggleCategory(category.id));
+                    // The × makes it wider, which the edge of the row could cut off.
+                    chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+                  }}
+                  className="min-h-[40px] shrink-0 px-3.5"
+                />
+              ))}
             </div>
           )}
         </section>
@@ -587,7 +672,6 @@ function TransactionsContent() {
             tone="expense"
             active={typeFilter === "expense"}
             onToggle={() => toggleType("expense")}
-            className="lg:order-2"
           />
           <TotalButton
             label="Income"
