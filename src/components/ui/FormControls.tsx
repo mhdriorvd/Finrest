@@ -178,7 +178,6 @@ export function FintechSelect({
   toolbarIcon,
   labelFrom = "lg",
   clearable = false,
-  onCard = false,
 }: {
   id?: string;
   value: string;
@@ -198,8 +197,6 @@ export function FintechSelect({
   labelFrom?: "lg" | "xl";
   /** Picking the chosen option again empties the value. */
   clearable?: boolean;
-  /** White on a coloured card, and only as wide as its label. */
-  onCard?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -478,15 +475,11 @@ export function FintechSelect({
         data-disabled={disabled ? "true" : "false"}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleKeyNavigation}
-        className={
-          onCard
-            ? "hero-glass-btn flex min-h-[44px] max-w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left text-base leading-[1.5] focus-visible:outline-white"
-            : `control-shell justify-between gap-2 text-left leading-[1.5] ${
-                size === "sm"
-                  ? "min-h-[40px] px-3 py-1.5 text-sm"
-                  : `px-3.5 py-2 ${toolbarIcon ? "text-sm" : "text-base"}`
-              } ${toolbarIcon ? `icon-control ${iconOnly.trigger}` : ""}`
-        }
+        className={`control-shell justify-between gap-2 text-left leading-[1.5] ${
+          size === "sm"
+            ? "min-h-[40px] px-3 py-1.5 text-sm"
+            : `px-3.5 py-2 ${toolbarIcon ? "text-sm" : "text-base"}`
+        } ${toolbarIcon ? `icon-control ${iconOnly.trigger}` : ""}`}
       >
         {toolbarIcon && (
           <span className={selected?.leading ? iconOnly.icon : ""}>{toolbarIcon}</span>
@@ -496,9 +489,9 @@ export function FintechSelect({
         >
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
-            className={`truncate ${toolbarIcon || onCard ? "font-bold" : "font-normal"}`}
+            className={`truncate ${toolbarIcon ? "font-bold" : "font-normal"}`}
             style={{
-              color: toolbarIcon || onCard
+              color: toolbarIcon
                 ? undefined
                 : selected
                   ? "var(--text-primary)"
@@ -513,7 +506,7 @@ export function FintechSelect({
           className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""} ${
             toolbarIcon ? iconOnly.label : ""
           }`}
-          style={{ color: onCard ? undefined : "var(--text-secondary)" }}
+          style={{ color: "var(--text-secondary)" }}
         />
       </button>
       {panel}

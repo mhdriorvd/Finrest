@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/src/lib/api/client";
-import { formatAmount, formatIDR, formatShortDate } from "@/src/lib/format/currency";
+import {
+  formatAmount,
+  formatIDR,
+  formatMonthLabelID,
+  formatShortDate,
+} from "@/src/lib/format/currency";
 import { describeWeakestPillar, formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import {
@@ -21,8 +26,7 @@ import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { formatShortCategory } from "@/src/lib/format/category";
 import { urgencyColor } from "@/src/lib/format/reminder";
 import { ErrorPanel, LoadingPanel, StatusChip } from "@/src/components/ui/Primitives";
-import { ChevronRightIcon } from "@/src/components/ui/Icons";
-import { FintechSelect, type FintechSelectOption } from "@/src/components/ui/FormControls";
+import { ChevronDownIcon, ChevronRightIcon } from "@/src/components/ui/Icons";
 
 const ALL_ACCOUNTS = "all";
 
@@ -69,13 +73,65 @@ function FlowAmount({ color, children }: { color: string; children: ReactNode })
   );
 }
 
+function CashflowSparkline({ values }: { values: readonly number[] }) {
+  const pathData = useMemo(() => {
+    const pts = values.length >= 2 ? values : [0, 0];
+    const min = Math.min(...pts);
+    const max = Math.max(...pts);
+    const span = max - min || 1;
+    const width = 180;
+    const height = 40;
+    const coords = pts.map((v, idx) => {
+      const x = (idx / Math.max(1, pts.length - 1)) * width;
+      const y = height - 6 - ((v - min) / span) * (height - 12);
+      return { x, y };
+    });
+    const line = coords
+      .map((p, idx) => `${idx === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(" ");
+    const area = `${line} L${width},${height} L0,${height} Z`;
+    const last = coords[coords.length - 1] ?? { x: width, y: height / 2 };
+    return { line, area, last };
+  }, [values]);
+
+  return (
+    <svg
+      width="180"
+      height="40"
+      viewBox="0 0 180 40"
+      fill="none"
+      className="w-36 sm:w-44 h-10 overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="finrestSparkFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#90E0EF" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#0096C7" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={pathData.area} fill="url(#finrestSparkFill)" />
+      <path
+        d={pathData.line}
+        stroke="#90E0EF"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={pathData.last.x} cy={pathData.last.y} r="5" fill="#90E0EF" fillOpacity="0.32" />
+      <circle cx={pathData.last.x} cy={pathData.last.y} r="2.8" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 export default function DashboardPage() {
   const user = useAppUser();
-  const { privacyMode } = useAppPreferences();
+  const { privacyMode, togglePrivacyMode } = useAppPreferences();
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chosenAccountId, setChosenAccountId] = useState(ALL_ACCOUNTS);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const accountsToggleRef = useRef<HTMLButtonElement | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -105,16 +161,15 @@ export default function DashboardPage() {
   const flowTotal = monthlyIncome + monthlyExpense;
   const displayName = user?.displayName ?? "there";
   const chosenAccount = data.accounts.find((acc) => acc.id === chosenAccountId) ?? null;
-  const chosenName = chosenAccount?.name ?? "All accounts";
 
-  const accountOptions: FintechSelectOption[] = [
+  const accountChoices = [
     {
-      value: ALL_ACCOUNTS,
-      label: "All accounts",
-      trailing: formatIDR(totalAssets, privacyMode),
-      leading: (
+      id: ALL_ACCOUNTS,
+      name: "All accounts",
+      balance: totalAssets,
+      logo: (
         <span
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border border-white/25 text-sm font-bold leading-[1.2] text-white"
+          className="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold leading-[1.2] text-white"
           style={{ background: "linear-gradient(135deg, #023E8A 0%, #0077B6 100%)" }}
           aria-hidden="true"
         >
@@ -123,14 +178,36 @@ export default function DashboardPage() {
       ),
     },
     ...data.accounts.map((acc) => ({
-      value: acc.id,
-      label: acc.name,
-      description: acc.bankName === acc.name ? undefined : acc.bankName,
-      trailing: formatIDR(acc.currentBalance, privacyMode),
-      leading: <BankLogoMark bankName={acc.bankName} size="xs" />,
-      searchText: acc.bankName,
+      id: acc.id,
+      name: acc.name,
+      balance: acc.currentBalance,
+      logo: <BankLogoMark bankName={acc.bankName} size="xs" />,
     })),
   ];
+
+  function chooseAccount(id: string) {
+    setChosenAccountId(id);
+    // Folded again, so the card just below shows the choice.
+    setAccountsOpen(false);
+    accountsToggleRef.current?.focus({ preventScroll: true });
+  }
+
+  // The four parts and what to do about them are at the top of Analytics.
+  const health = (
+    <Link href="/analytics" className="bento-card bento-card-interactive block p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Financial Health</h2>
+        <ChevronRightIcon size={18} className="shrink-0" style={{ color: "var(--brand-accent)" }} />
+      </div>
+      <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 text-base font-bold leading-[1.5]">
+        <span>{formatHealthGradeLabel(data.healthScore.gradeLabel)}</span>
+        <span className="text-sm tabular-nums-idr">{data.healthScore.totalScore} of 100</span>
+      </p>
+      <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+        {describeWeakestPillar(data.healthScore.pillars)}
+      </p>
+    </Link>
+  );
 
   return (
     <div className="space-y-5">
@@ -145,115 +222,215 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
-          <div className="min-h-0 flex-1">
-            <AtmBankCard
-              variant="hero"
-              isMaster={!chosenAccount}
-              title={chosenName}
-              bankName={chosenAccount?.bankName}
-              accountNumber={chosenAccount?.accountNumber}
-              balance={chosenAccount ? chosenAccount.currentBalance : totalAssets}
-              balanceLabel={chosenAccount ? "Account balance" : "Total balance"}
-              privacyMode={privacyMode}
-              heading={
-                data.accounts.length > 0 ? (
-                  <FintechSelect
-                    id="dashboard-account"
-                    className="min-w-0"
-                    onCard
-                    ariaLabel={`Account on the card: ${chosenName}`}
-                    value={chosenAccount?.id ?? ALL_ACCOUNTS}
-                    onChange={setChosenAccountId}
-                    options={accountOptions}
-                    minPanelWidth={310}
-                    searchPlaceholder="Search account or bank..."
-                  />
-                ) : undefined
-              }
-            />
-          </div>
-          {data.accounts.length === 0 && (
-            <Link
-              href="/accounts"
-              className="bento-card bento-card-interactive flex items-center justify-between gap-3 p-4"
-            >
-              <span className="min-w-0">
-                <span className="block text-base font-bold leading-[1.2]">No accounts added yet</span>
-                <span
-                  className="mt-0.5 block text-sm font-normal leading-[1.5]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Add a debit card or e-wallet to track balances.
-                </span>
-              </span>
-              <span
-                className="shrink-0 text-sm font-bold leading-[1.5]"
+          <section aria-labelledby="home-accounts" className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="home-accounts"
+                className="text-sm font-bold leading-[1.5]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Your Accounts
+              </h2>
+              <Link
+                href="/accounts"
+                className="tap-target text-sm font-bold leading-[1.5] hover:underline"
                 style={{ color: "var(--brand-accent)" }}
               >
-                Add card
-              </span>
-            </Link>
+                All cards
+              </Link>
+            </div>
+            {data.accounts.length === 0 ? (
+              <Link
+                href="/accounts"
+                className="bento-card bento-card-interactive flex items-center justify-between gap-3 p-4"
+              >
+                <span className="min-w-0">
+                  <span className="block text-base font-bold leading-[1.2]">No accounts added yet</span>
+                  <span
+                    className="mt-0.5 block text-sm font-normal leading-[1.5]"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Add a debit card or e-wallet to track balances.
+                  </span>
+                </span>
+                <span
+                  className="shrink-0 text-sm font-bold leading-[1.5]"
+                  style={{ color: "var(--brand-accent)" }}
+                >
+                  Add card
+                </span>
+              </Link>
+            ) : (
+              <div className="bento-card overflow-hidden">
+                <button
+                  ref={accountsToggleRef}
+                  type="button"
+                  onClick={() => setAccountsOpen((open) => !open)}
+                  aria-expanded={accountsOpen}
+                  aria-controls="home-account-list"
+                  className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:outline-offset-[-3px]"
+                >
+                  <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                    {data.accounts.slice(0, 3).map((acc) => (
+                      <BankLogoMark key={acc.id} bankName={acc.bankName} size="xs" />
+                    ))}
+                    {data.accounts.length > 3 && (
+                      <span
+                        className="pl-1 text-sm font-bold leading-[1.5]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        +{data.accounts.length - 3}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-[1.5]"
+                    style={{ color: "var(--brand-accent)" }}
+                  >
+                    {accountsOpen ? "Hide cards" : "View cards"}
+                    <ChevronDownIcon
+                      size={16}
+                      className={`transition-transform duration-200 ${accountsOpen ? "rotate-180" : ""}`}
+                    />
+                  </span>
+                </button>
+                <ul id="home-account-list" hidden={!accountsOpen}>
+                  {accountChoices.map((choice) => {
+                    const active = (chosenAccount?.id ?? ALL_ACCOUNTS) === choice.id;
+                    return (
+                      <li key={choice.id} className="border-t border-[var(--border-subtle)]">
+                        <button
+                          type="button"
+                          onClick={() => chooseAccount(choice.id)}
+                          aria-pressed={active}
+                          className={`flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors focus-visible:outline-offset-[-3px] ${
+                            active ? "bg-[var(--brand-tint)]" : "hover:bg-[var(--bg-subtle)]"
+                          }`}
+                        >
+                          <span className="flex w-9 shrink-0 justify-center">{choice.logo}</span>
+                          <span
+                            className="min-w-0 flex-1 truncate text-sm font-normal leading-[1.5]"
+                            style={{
+                              color: active ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
+                            }}
+                          >
+                            {choice.name}
+                          </span>
+                          <span className="shrink-0 text-base font-bold leading-[1.2] tabular-nums-idr">
+                            {formatIDR(choice.balance, privacyMode)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          {chosenAccount ? (
+            <AtmBankCard
+              variant="hero"
+              title={chosenAccount.name}
+              subtitle={chosenAccount.bankName}
+              bankName={chosenAccount.bankName}
+              accountNumber={chosenAccount.accountNumber}
+              holderName={displayName}
+              balance={chosenAccount.currentBalance}
+              balanceLabel="Account balance"
+              privacyMode={privacyMode}
+              onTogglePrivacy={togglePrivacyMode}
+            />
+          ) : (
+            <AtmBankCard
+              variant="hero"
+              isMaster
+              title="Finrest Card"
+              subtitle={`${data.accounts.length} ${data.accounts.length === 1 ? "account" : "accounts"} · ${formatMonthLabelID(data.month)}`}
+              holderName={displayName}
+              balance={totalAssets}
+              balanceLabel="Total balance"
+              badge={`DTI ${data.kpi.dtiPercent}%`}
+              privacyMode={privacyMode}
+              onTogglePrivacy={togglePrivacyMode}
+              footerExtra={
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div>
+                    <p className="text-xs font-normal leading-[1.5] text-white/80">
+                      6-month surplus trend
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold leading-[1.2] text-white tabular-nums-idr">
+                      Savings rate {data.kpi.savingsRatePercent}%
+                    </p>
+                  </div>
+                  <CashflowSparkline values={data.trends.map((t) => t.surplus)} />
+                </div>
+              }
+            />
           )}
         </div>
 
-        <section
-          aria-labelledby="home-month"
-          className="bento-card @container flex min-w-0 flex-col justify-between gap-4 p-5 lg:col-span-5"
-        >
-          <div>
-            <h2
-              id="home-month"
-              className="text-sm font-normal leading-[1.5]"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {monthlySurplus < 0 ? "Overspent this month" : "Left this month"}
-            </h2>
-            <p
-              className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
-              style={{ color: netColor(monthlySurplus) }}
-            >
-              <AnimatedIDR value={Math.abs(monthlySurplus)} privacyMode={privacyMode} />
-            </p>
-          </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <section
+            aria-labelledby="home-month"
+            className="bento-card @container flex min-w-0 flex-col justify-between gap-4 p-5 lg:max-h-[256px] lg:flex-1"
+          >
+            <div>
+              <h2
+                id="home-month"
+                className="text-sm font-normal leading-[1.5]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {monthlySurplus < 0 ? "Overspent this month" : "Left this month"}
+              </h2>
+              <p
+                className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+                style={{ color: netColor(monthlySurplus) }}
+              >
+                <AnimatedIDR value={Math.abs(monthlySurplus)} privacyMode={privacyMode} />
+              </p>
+            </div>
 
-          <div className="space-y-2">
-            <div
-              className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full"
-              style={{ backgroundColor: "var(--bg-subtle)" }}
-              aria-hidden="true"
-            >
-              {monthlyIncome > 0 && (
-                <span
-                  className="h-full min-w-1 transition-all duration-500"
-                  style={{
-                    width: `${(monthlyIncome / flowTotal) * 100}%`,
-                    backgroundColor: "var(--chart-income)",
-                  }}
-                />
-              )}
-              {monthlyExpense > 0 && (
-                <span
-                  className="h-full min-w-1 transition-all duration-500"
-                  style={{
-                    width: `${(monthlyExpense / flowTotal) * 100}%`,
-                    backgroundColor: "var(--chart-expense)",
-                  }}
-                />
-              )}
+            <div className="space-y-2">
+              <div
+                className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full"
+                style={{ backgroundColor: "var(--bg-subtle)" }}
+                aria-hidden="true"
+              >
+                {monthlyIncome > 0 && (
+                  <span
+                    className="h-full min-w-1 transition-all duration-500"
+                    style={{
+                      width: `${(monthlyIncome / flowTotal) * 100}%`,
+                      backgroundColor: "var(--chart-income)",
+                    }}
+                  />
+                )}
+                {monthlyExpense > 0 && (
+                  <span
+                    className="h-full min-w-1 transition-all duration-500"
+                    style={{
+                      width: `${(monthlyExpense / flowTotal) * 100}%`,
+                      backgroundColor: "var(--chart-expense)",
+                    }}
+                  />
+                )}
+              </div>
+              <div
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                <FlowAmount color="var(--chart-income)">
+                  In {formatAmount(monthlyIncome, privacyMode)}
+                </FlowAmount>
+                <FlowAmount color="var(--chart-expense)">
+                  Out {formatAmount(monthlyExpense, privacyMode)}
+                </FlowAmount>
+              </div>
             </div>
-            <div
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              <FlowAmount color="var(--chart-income)">
-                In {formatAmount(monthlyIncome, privacyMode)}
-              </FlowAmount>
-              <FlowAmount color="var(--chart-expense)">
-                Out {formatAmount(monthlyExpense, privacyMode)}
-              </FlowAmount>
-            </div>
-          </div>
-        </section>
+          </section>
+          <div className="max-lg:hidden">{health}</div>
+        </div>
       </div>
 
       {(data.reminders.length > 0 || data.budgetAlerts.length > 0) && (
@@ -385,23 +562,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          {/* The four parts and what to do about them are at the top of Analytics. */}
-          <Link
-            href="/analytics"
-            className="bento-card bento-card-interactive block p-5"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold leading-[1.2] tracking-tight">Financial Health</h2>
-              <ChevronRightIcon size={18} className="shrink-0" style={{ color: "var(--brand-accent)" }} />
-            </div>
-            <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 text-base font-bold leading-[1.5]">
-              <span>{formatHealthGradeLabel(data.healthScore.gradeLabel)}</span>
-              <span className="text-sm tabular-nums-idr">{data.healthScore.totalScore} of 100</span>
-            </p>
-            <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-              {describeWeakestPillar(data.healthScore.pillars)}
-            </p>
-          </Link>
+          <div className="lg:hidden">{health}</div>
         </div>
       </GsapRevealSection>
     </div>
