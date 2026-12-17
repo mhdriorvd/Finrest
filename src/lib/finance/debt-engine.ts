@@ -174,7 +174,7 @@ export function simulateDebtPayoff(
     if (effectiveBudget <= totalMonthlyInterest) {
       hasNegativeAmortization = true;
       warningMessage =
-        "Your monthly payment does not cover monthly interest, so the principal will not decrease. Increase your monthly debt payment.";
+        "Your payments do not cover the monthly interest, so this debt keeps growing. Pay more each month.";
     }
 
     const paymentMap = new Map<string, number>();

@@ -177,7 +177,7 @@ export function calculateFinancialHealthScore(input: {
   const recommendations: string[] = [];
   if (dtiPct > 30) {
     recommendations.push(
-      `Debt payments take ${dtiPct}% of your income (under 30% is safer). Compare Avalanche payoff options on the Debts page to reduce interest.`
+      `Debt payments take ${dtiPct}% of your income (under 30% is safer). Debt Payoff shows which debt to pay off first to save interest.`
     );
   }
   if (input.emergencyTargetAmount <= 0) {

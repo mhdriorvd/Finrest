@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
+import { DEBT_ORDER_OPTIONS, type DebtOrder } from "@/src/lib/finance/debt-plan";
 import type { SmartSplitResult } from "@/src/lib/finance/smart-split";
 import {
   formatIDR,
@@ -47,7 +48,7 @@ export default function PlannerPage() {
   const [sourceAccountId, setSourceAccountId] = useState("");
   const [incomeAmount, setIncomeAmount] = useState("10000000");
   const [essentialExpenseAmount, setEssentialExpenseAmount] = useState("3500000");
-  const [debtStrategy, setDebtStrategy] = useState<"avalanche" | "snowball" | "custom">("avalanche");
+  const [debtStrategy, setDebtStrategy] = useState<DebtOrder>("avalanche");
   const [useOverride, setUseOverride] = useState(false);
   const [efPct, setEfPct] = useState("40");
   const [debtPct, setDebtPct] = useState("30");
@@ -323,19 +324,15 @@ export default function PlannerPage() {
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-full sm:w-60">
                     <label htmlFor="pl-strat" className="field-label">
-                      Debt payoff order
+                      Pay off first
                     </label>
                     <FintechSelect
                       id="pl-strat"
-                      ariaLabel="Debt payoff order"
+                      ariaLabel="Pay off first"
                       value={debtStrategy}
-                      onChange={(v) => setDebtStrategy(v as "avalanche" | "snowball" | "custom")}
+                      onChange={(v) => setDebtStrategy(v as DebtOrder)}
                       searchable={false}
-                      options={[
-                        { value: "avalanche", label: "Debt Avalanche", description: "Highest interest rate first" },
-                        { value: "snowball", label: "Debt Snowball", description: "Smallest balance first" },
-                        { value: "custom", label: "Custom Priority", description: "Use your manual order" },
-                      ]}
+                      options={DEBT_ORDER_OPTIONS}
                     />
                   </div>
 

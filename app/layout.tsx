@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   applicationName: "Finrest",
   title: "Finrest | Cashflow, Debt Payoff & Dedicated Savings",
   description:
-    "Track daily cashflow, pay down debt with Avalanche or Snowball, and keep each savings goal in its own account.",
+    "Track daily cashflow, plan when your debts are paid off, and keep each savings goal in its own account.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

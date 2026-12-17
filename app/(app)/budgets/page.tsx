@@ -12,9 +12,9 @@ import { formatShortCategory } from "@/src/lib/format/category";
 import type { BudgetItem } from "@/src/modules/budgets/repository";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { AnimatedIDR, GsapProgressBar } from "@/src/components/motion/GsapPrimitives";
 import { PlusIcon } from "@/src/components/ui/Icons";
 import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
+import { ProgressRow, ProgressSummary } from "@/src/components/ui/ProgressPanels";
 import {
   FintechMonthPicker,
   FintechSelect,
@@ -227,78 +227,33 @@ export default function BudgetsPage() {
           aria-busy={loading}
           inert={loading}
         >
-          <section className="@container bento-card p-5 lg:flex lg:items-center lg:gap-10">
-            <div className="space-y-1 lg:shrink-0">
-              <h2 className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                {totalLabel}
-              </h2>
-              <p
-                className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
-                style={{ color: totalLeft < 0 ? "var(--status-danger)" : "var(--text-primary)" }}
-              >
-                <AnimatedIDR value={Math.abs(totalLeft)} privacyMode={privacyMode} />
-              </p>
-            </div>
-            <div className="mt-4 space-y-2 lg:mt-0 lg:min-w-0 lg:flex-1">
-              <GsapProgressBar
-                percent={totalPercent}
-                barColor={BAR_COLORS[totalStatus]}
-                heightClass="h-2"
-              />
-              <p
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <span>
-                  {formatAmount(data.totalSpent, privacyMode)} of{" "}
-                  {formatAmount(data.totalLimit, privacyMode)}
-                </span>
-                {perDay !== null && <span>{formatAmount(perDay, privacyMode)} a day</span>}
-              </p>
-            </div>
-          </section>
+          <ProgressSummary
+            label={totalLabel}
+            value={Math.abs(totalLeft)}
+            valueColor={AMOUNT_COLORS[totalLeft < 0 ? "overbudget" : "safe"]}
+            percent={totalPercent}
+            barColor={BAR_COLORS[totalStatus]}
+            note={`${formatAmount(data.totalSpent, privacyMode)} of ${formatAmount(data.totalLimit, privacyMode)}`}
+            sideNote={perDay !== null && `${formatAmount(perDay, privacyMode)} a day`}
+            privacyMode={privacyMode}
+          />
 
           <section aria-label="Category budgets" className="bento-card p-5 py-2.5">
             <ul className={`grid grid-cols-1 gap-x-10 ${items.length > 1 ? "md:grid-cols-2" : ""}`}>
               {items.map((item) => (
                 <li key={item.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => openLimit(item)}
-                    aria-haspopup="dialog"
-                    className="@container -mx-2.5 flex min-h-[64px] w-[calc(100%+1.25rem)] items-center gap-3 rounded-[12px] px-2.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)]"
-                  >
-                    <CategoryAvatar name={item.categoryName} icon={item.categoryIcon} size="sm" />
-                    <span className="min-w-0 flex-1 space-y-1">
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="max-w-[55cqw] truncate text-base font-bold leading-[1.5]">
-                          {formatShortCategory(item.categoryName)}
-                        </span>
-                        <span
-                          className="shrink-0 text-sm font-normal leading-[1.5] tabular-nums-idr"
-                          style={{ color: AMOUNT_COLORS[item.status] }}
-                        >
-                          <span className="text-base font-bold">
-                            {formatAmount(Math.abs(item.remainingAmount), privacyMode)}
-                          </span>{" "}
-                          {item.remainingAmount < 0 ? "over" : "left"}
-                        </span>
-                      </span>
-                      <GsapProgressBar
-                        percent={item.usagePercent}
-                        barColor={BAR_COLORS[item.status]}
-                        heightClass="h-1.5"
-                      />
-                      <span
-                        className="block text-sm font-normal leading-[1.5] tabular-nums-idr"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {formatAmount(item.spentAmount, privacyMode)} of{" "}
-                        {formatAmount(item.limitAmount, privacyMode)}
-                      </span>
-                      <span className="sr-only">{item.usagePercent}% used. Open to change the limit.</span>
-                    </span>
-                  </button>
+                  <ProgressRow
+                    icon={<CategoryAvatar name={item.categoryName} icon={item.categoryIcon} size="sm" />}
+                    name={formatShortCategory(item.categoryName)}
+                    amount={formatAmount(Math.abs(item.remainingAmount), privacyMode)}
+                    unit={item.remainingAmount < 0 ? "over" : "left"}
+                    amountColor={AMOUNT_COLORS[item.status]}
+                    percent={item.usagePercent}
+                    barColor={BAR_COLORS[item.status]}
+                    note={`${formatAmount(item.spentAmount, privacyMode)} of ${formatAmount(item.limitAmount, privacyMode)}`}
+                    spokenNote={`${item.usagePercent}% used. Open to change the limit.`}
+                    onOpen={() => openLimit(item)}
+                  />
                 </li>
               ))}
             </ul>
