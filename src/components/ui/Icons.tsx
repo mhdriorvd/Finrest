@@ -21,26 +21,33 @@ function BaseIcon({ size = 20, children, ...props }: IconProps) {
   );
 }
 
+/** The sign alone. `onBlue` gives it the colours of the app icon. */
+export function FinrestMark({ size = 34, onBlue = false }: { size?: number; onBlue?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="17 9 79 79"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="M23 12.5H78.5L73 24.1H36.1V39.8H65.5L60.1 51.7H36.1V78.1H23V12.5Z"
+        fill={onBlue ? "#FFFFFF" : "var(--logo-f)"}
+      />
+      <path
+        d="M42.9 57.4A23.8 23.8 0 1 0 83.8 45.2L88.4 40.7L69.5 37.3L70.9 55.3L78.2 50.4A16.1 16.1 0 1 1 50.8 57.4Z"
+        fill={onBlue ? "#90E0EF" : "var(--logo-arrow)"}
+      />
+    </svg>
+  );
+}
+
 export function FinrestLogo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 select-none">
-      <svg
-        width="34"
-        height="34"
-        viewBox="17 9 79 79"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path
-          d="M23 12.5H78.5L73 24.1H36.1V39.8H65.5L60.1 51.7H36.1V78.1H23V12.5Z"
-          fill="var(--logo-f)"
-        />
-        <path
-          d="M42.9 57.4A23.8 23.8 0 1 0 83.8 45.2L88.4 40.7L69.5 37.3L70.9 55.3L78.2 50.4A16.1 16.1 0 1 1 50.8 57.4Z"
-          fill="var(--logo-arrow)"
-        />
-      </svg>
+      <FinrestMark />
       {!compact && (
         <span
           className="text-xl font-bold leading-[1.2] tracking-[-0.03em]"

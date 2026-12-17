@@ -26,7 +26,7 @@ import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { formatShortCategory } from "@/src/lib/format/category";
 import { urgencyColor } from "@/src/lib/format/reminder";
 import { ErrorPanel, LoadingPanel, StatusChip } from "@/src/components/ui/Primitives";
-import { ChevronDownIcon, ChevronRightIcon } from "@/src/components/ui/Icons";
+import { ChevronDownIcon, ChevronRightIcon, FinrestMark } from "@/src/components/ui/Icons";
 
 const ALL_ACCOUNTS = "all";
 
@@ -165,15 +165,15 @@ export default function DashboardPage() {
   const accountChoices = [
     {
       id: ALL_ACCOUNTS,
-      name: "All accounts",
+      name: "Finrest Card",
       balance: totalAssets,
       logo: (
         <span
-          className="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold leading-[1.2] text-white"
+          className="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[7px]"
           style={{ background: "linear-gradient(135deg, #023E8A 0%, #0077B6 100%)" }}
           aria-hidden="true"
         >
-          F
+          <FinrestMark size={18} onBlue />
         </span>
       ),
     },
@@ -223,22 +223,13 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
           <section aria-labelledby="home-accounts" className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="home-accounts"
-                className="text-sm font-bold leading-[1.5]"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Your Accounts
-              </h2>
-              <Link
-                href="/accounts"
-                className="tap-target text-sm font-bold leading-[1.5] hover:underline"
-                style={{ color: "var(--brand-accent)" }}
-              >
-                All cards
-              </Link>
-            </div>
+            <h2
+              id="home-accounts"
+              className="text-sm font-bold leading-[1.5]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Your Accounts
+            </h2>
             {data.accounts.length === 0 ? (
               <Link
                 href="/accounts"

@@ -5,7 +5,7 @@ import { maskAccountNumber } from "@/src/lib/format/currency";
 import { AnimatedIDR } from "@/src/components/motion/GsapPrimitives";
 import { GlareHover } from "@/src/components/reactbits";
 import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
-import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "@/src/components/ui/Icons";
+import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, FinrestMark } from "@/src/components/ui/Icons";
 
 export interface AtmCardTheme {
   gradient: string;
@@ -317,10 +317,10 @@ export function AtmBankCard({
           <div className="flex items-center gap-3 min-w-0">
             {isMaster ? (
               <span
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-bold text-base leading-[1.2] tracking-tight"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10"
                 aria-hidden="true"
               >
-                F
+                <FinrestMark size={26} onBlue />
               </span>
             ) : bankName ? (
               <div className="shrink-0 drop-shadow-sm">
