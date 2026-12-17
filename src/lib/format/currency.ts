@@ -90,6 +90,15 @@ export function formatIDR(amount: number, privacyMode = false): string {
   return getCurrencyFormatter(activeCurrency).format(safe);
 }
 
+/** The amount alone, for lists whose summary already shows the currency. */
+export function formatAmount(amount: number, privacyMode = false): string {
+  if (privacyMode) return "••••••";
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return new Intl.NumberFormat(CURRENCY_MAP[activeCurrency].locale, {
+    maximumFractionDigits: 0,
+  }).format(safe);
+}
+
 export function formatSignedIDR(amount: number, privacyMode = false): string {
   const meta = CURRENCY_MAP[activeCurrency];
   if (privacyMode) {
@@ -137,6 +146,22 @@ export function formatDateID(isoDate: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+/** "Dec 14", with the year only when it is not the current one. */
+export function formatShortDate(
+  isoDate: string,
+  { weekday = false, now = new Date() }: { weekday?: boolean; now?: Date } = {}
+): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  return new Intl.DateTimeFormat(activeLanguage === "id" ? "id-ID" : "en-US", {
+    weekday: weekday ? "short" : undefined,
+    month: "short",
+    day: "numeric",
+    year: y === now.getFullYear() ? undefined : "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export function formatMonthLabelID(monthStr: string): string {

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { apiRequest } from "@/src/lib/api/client";
 import {
-  formatDateID,
-  formatIDR,
+  formatAmount,
+  formatMonthLabelID,
   getCurrentMonthISO,
   getTodayISO,
 } from "@/src/lib/format/currency";
@@ -14,34 +15,27 @@ import type {
   CategoryRecord,
   TransactionListResult,
   TransactionRecord,
-  TransactionType,
 } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimitives";
-import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
+import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
-import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
+import { getIncomeCategoryRank } from "@/src/lib/format/category";
+import { dailySpending, ledgerDayHeading, otherAccountLabel } from "@/src/lib/format/ledger";
 import {
+  ActiveFilterDot,
   FintechMonthPicker,
   FintechSelect,
   SearchInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
+import { SearchIcon, WalletIcon } from "@/src/components/ui/Icons";
 import { parseQrisNote } from "@/src/lib/format/qris";
 import {
   EmptyState,
   ErrorPanel,
   LoadingPanel,
-  StatusChip,
 } from "@/src/components/ui/Primitives";
-
-const TYPE_LABELS: Record<TransactionType, string> = {
-  income: "Income",
-  expense: "Expense",
-  transfer: "Transfer",
-  debt_payment: "Debt",
-  saving_contribution: "Savings",
-};
 
 const QUICK_TYPE_CHIPS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "", label: "All" },
@@ -52,30 +46,6 @@ const QUICK_TYPE_CHIPS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "debt_payment", label: "Debt" },
 ];
 
-function computeDailyNet(items: readonly TransactionRecord[]): number {
-  let net = 0;
-  for (const tx of items) {
-    if (tx.type === "income") net += tx.amount;
-    else if (tx.type === "expense" || tx.type === "debt_payment") net -= tx.amount;
-  }
-  return net;
-}
-
-function getYesterdayISO(): string {
-  const now = new Date();
-  now.setDate(now.getDate() - 1);
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function formatLedgerDayHeading(dateIso: string, todayIso: string, yesterdayIso: string): string {
-  if (dateIso === todayIso) return `Today · ${formatDateID(dateIso)}`;
-  if (dateIso === yesterdayIso) return `Yesterday · ${formatDateID(dateIso)}`;
-  return formatDateID(dateIso);
-}
-
 function TransactionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -85,6 +55,9 @@ function TransactionsContent() {
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
   const [search, setSearch] = useState("");
+  // Phones keep the search field folded behind its icon.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
   const [txResult, setTxResult] = useState<TransactionListResult | null>(null);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
@@ -261,8 +234,14 @@ function TransactionsContent() {
     [accounts, privacyMode]
   );
 
-  const todayIso = useMemo(() => getTodayISO(), []);
-  const yesterdayIso = useMemo(() => getYesterdayISO(), []);
+  const chosenAccountName = accounts.find((a) => a.id === accountFilter)?.name ?? "";
+
+  function toggleSearch() {
+    const next = !searchOpen;
+    // iOS opens the keyboard only when the field is focused inside the tap itself.
+    flushSync(() => setSearchOpen(next));
+    if (next) searchBoxRef.current?.querySelector("input")?.focus();
+  }
 
   const groupedByDate = useMemo(() => {
     const groups = new Map<string, TransactionRecord[]>();
@@ -274,15 +253,14 @@ function TransactionsContent() {
     return Array.from(groups.entries());
   }, [txResult]);
 
-  const flowTotal = Math.max(
-    1,
-    (txResult?.summary.totalIncome ?? 0) + (txResult?.summary.totalExpense ?? 0)
-  );
-  const incomePct =
-    !txResult || (txResult.summary.totalIncome === 0 && txResult.summary.totalExpense === 0)
-      ? 50
-      : Math.round((txResult.summary.totalIncome / flowTotal) * 100);
-  const expensePct = 100 - incomePct;
+  const net = txResult?.summary.netCashflow ?? 0;
+  const period =
+    monthFilter === getCurrentMonthISO() ? "this month" : `in ${formatMonthLabelID(monthFilter)}`;
+  // A filtered list is only part of the month, so its result is not what is "left".
+  const isPartial = Boolean(typeFilter || accountFilter || search.trim());
+  const netLabel = isPartial
+    ? `Net ${period}${chosenAccountName ? ` · ${chosenAccountName}` : ""}`
+    : `${net < 0 ? "Overspent" : "Left"} ${period}`;
 
   return (
     <div className="space-y-5">
@@ -294,113 +272,86 @@ function TransactionsContent() {
         </p>
       </div>
 
-      {/* Unified Cashflow Summary Strip (replaces 4 fragmented KPI cards) */}
+      {/* One answer first (what is left), the two numbers behind it small */}
       {txResult && (
-        <section className="bento-card p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                  Net Cashflow
-                </p>
-                <StatusChip tone={txResult.summary.netCashflow >= 0 ? "success" : "danger"}>
-                  {txResult.summary.savingsRatePercent}% saved
-                </StatusChip>
-              </div>
-              <p
-                className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
-                style={{
-                  color:
-                    txResult.summary.netCashflow > 0
-                      ? "var(--money-income)"
-                      : txResult.summary.netCashflow < 0
-                        ? "var(--money-expense)"
-                        : "var(--text-primary)",
-                }}
-              >
-                <AnimatedIDR value={Math.abs(txResult.summary.netCashflow)} privacyMode={privacyMode} />
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-5 sm:gap-7 tabular-nums-idr">
-              <div>
-                <p className="text-sm font-normal leading-[1.5] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-income)" }} aria-hidden="true" />
-                  Money In
-                </p>
-                <p
-                  className="mt-0.5 text-xl font-bold leading-[1.2]"
-                  style={{ color: "var(--money-income)" }}
-                >
-                  <AnimatedIDR value={txResult.summary.totalIncome} privacyMode={privacyMode} />
-                </p>
-              </div>
-
-              <div className="h-8 w-px hidden sm:block" style={{ backgroundColor: "var(--border-subtle)" }} aria-hidden="true" />
-
-              <div>
-                <p className="text-sm font-normal leading-[1.5] flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-expense)" }} aria-hidden="true" />
-                  Money Out
-                </p>
-                <p
-                  className="mt-0.5 text-xl font-bold leading-[1.2]"
-                  style={{ color: "var(--money-expense)" }}
-                >
-                  <AnimatedIDR value={txResult.summary.totalExpense} privacyMode={privacyMode} />
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Live Income vs Expense Ratio Bar */}
-          <div
-            className="flex h-2 w-full overflow-hidden rounded-full gap-0.5"
-            style={{ backgroundColor: "var(--bg-subtle)" }}
-            aria-hidden="true"
+        <section aria-label="Cashflow summary" className="bento-card p-5">
+          <p
+            className="truncate text-sm font-normal leading-[1.5]"
+            style={{ color: "var(--text-secondary)" }}
           >
-            <span
-              className="h-full rounded-l-full transition-all duration-500"
-              style={{ width: `${incomePct}%`, backgroundColor: "var(--chart-income)" }}
-            />
-            <span
-              className="h-full rounded-r-full transition-all duration-500"
-              style={{ width: `${expensePct}%`, backgroundColor: "var(--chart-expense)" }}
-            />
-          </div>
+            {netLabel}
+          </p>
+          <p
+            className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
+            style={{ color: net < 0 ? "var(--money-expense)" : "var(--text-primary)" }}
+          >
+            <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
+          </p>
+          <p
+            className="mt-2 text-sm font-normal leading-[1.5] tabular-nums-idr"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <span className="whitespace-nowrap">
+              In {formatAmount(txResult.summary.totalIncome, privacyMode)}
+            </span>
+            {" · "}
+            <span className="whitespace-nowrap">
+              Out {formatAmount(txResult.summary.totalExpense, privacyMode)}
+            </span>
+          </p>
         </section>
       )}
 
       {/* Compact Single-Zone Filter Toolbar (replaces bulky 4-label form box) */}
       <section aria-label="Filter transactions" className="bento-card p-3 space-y-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5 shrink-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:flex items-center gap-2.5 shrink-0">
             <FintechMonthPicker
               id="filter-month"
               ariaLabel="Filter by month"
               value={monthFilter}
               onChange={setMonthFilter}
-              className="lg:w-[186px]"
+              className="max-sm:flex-1 max-sm:min-w-0 lg:w-[186px]"
             />
             <FintechSelect
               id="filter-acc"
-              ariaLabel="Filter by account"
+              ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
               value={accountFilter}
               onChange={setAccountFilter}
               options={filterAccountOptions}
               searchPlaceholder="Search accounts or banks..."
-              className="lg:w-[204px]"
+              className="max-sm:w-11 max-sm:shrink-0 lg:w-[204px]"
+              phoneIcon={<WalletIcon size={18} />}
             />
+            <div className="relative w-11 shrink-0 sm:hidden">
+              <button
+                type="button"
+                onClick={toggleSearch}
+                aria-expanded={searchOpen}
+                aria-controls="filter-search-box"
+                aria-label={search ? `Search: ${search}` : "Search"}
+                data-open={searchOpen ? "true" : "false"}
+                className="control-shell justify-center"
+              >
+                <SearchIcon size={18} style={{ color: "var(--text-secondary)" }} />
+              </button>
+              {search && <ActiveFilterDot />}
+            </div>
           </div>
 
-          <SearchInput
-            id="filter-search"
-            ariaLabel="Search notes or categories"
-            placeholder="Search notes, categories..."
-            value={search}
-            onChange={setSearch}
-            className="flex-1"
-          />
+          <div
+            ref={searchBoxRef}
+            id="filter-search-box"
+            className={`flex-1 ${searchOpen ? "" : "max-sm:hidden"}`}
+          >
+            <SearchInput
+              id="filter-search"
+              ariaLabel="Search notes or categories"
+              placeholder="Search notes, categories..."
+              value={search}
+              onChange={setSearch}
+            />
+          </div>
         </div>
 
         <div
@@ -451,7 +402,6 @@ function TransactionsContent() {
         />
       )}
 
-      {/* Grouped Floating Daily Ledger with Frameless Canvas Date Headers */}
       {!loading && groupedByDate.length > 0 && (
         <section aria-label="Transactions ledger">
           <GsapBlurStagger
@@ -462,124 +412,39 @@ function TransactionsContent() {
             refreshKey={`${monthFilter}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
           >
             {groupedByDate.map(([dateKey, items]) => {
-              const dailyNet = computeDailyNet(items);
+              const spending = dailySpending(items);
               return (
                 <div key={dateKey} className="space-y-1.5">
-                  {/* Frameless Editorial Date Header */}
-                  <div className="flex items-baseline justify-between gap-3 pr-3.5 sm:pr-5">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <h2
-                        className="text-base font-bold leading-[1.2] tracking-[-0.01em]"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {formatLedgerDayHeading(dateKey, todayIso, yesterdayIso)}
-                      </h2>
-                      <span
-                        className="text-sm font-normal leading-[1.5] shrink-0"
-                        style={{ color: "var(--text-tertiary)" }}
-                      >
-                        {items.length}
-                      </span>
-                    </div>
-                    {dailyNet !== 0 && (
-                      <span
-                        className="text-base font-bold leading-[1.2] tabular-nums-idr shrink-0"
-                        style={{
-                          color:
-                            dailyNet > 0 ? "var(--money-income)" : "var(--money-expense)",
-                        }}
-                      >
-                        {formatIDR(Math.abs(dailyNet), privacyMode)}
+                  <div
+                    className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-sm font-normal leading-[1.5]"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <h2>{ledgerDayHeading(dateKey)}</h2>
+                    {spending !== null && (
+                      <span className="tabular-nums-idr shrink-0">
+                        <span className="sr-only">Total expenses </span>
+                        {formatAmount(spending, privacyMode)}
                       </span>
                     )}
                   </div>
 
-                  {/* Floating Day Card with Inset Hairline Dividers */}
-                  <div className="neo-list-group">
-                    <ul>
-                      {items.map((tx, rowIdx) => {
-                        const isPositive = tx.type === "income";
-                        const isNeutral =
-                          tx.type === "transfer" || tx.type === "saving_contribution";
-                        const amountColor = isPositive
-                          ? "var(--money-income)"
-                          : isNeutral
-                            ? "var(--text-secondary)"
-                            : "var(--money-expense)";
-                        const parsedNote = parseQrisNote(tx.note);
-                        const shortCat = tx.categoryName
-                          ? formatShortCategory(tx.categoryName)
-                          : TYPE_LABELS[tx.type];
-                        const txTitle = parsedNote.cleanNote || shortCat;
-
-                        return (
-                          <li key={tx.id} className="@container relative">
-                            {rowIdx > 0 && (
-                              <div
-                                aria-hidden="true"
-                                className="pointer-events-none absolute top-0 right-3.5 left-[66px] sm:right-5 sm:left-[72px] h-px z-[2]"
-                                style={{ backgroundColor: "var(--border-subtle)" }}
-                              />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openEditTx(tx)}
-                              aria-label={`View transaction ${txTitle}`}
-                              className="w-full px-3.5 sm:px-5 py-3.5 flex items-center gap-3 text-left transition-colors hover:bg-[var(--bg-subtle)]/60 active:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-focus)]"
-                            >
-                              <CategoryAvatar
-                                name={tx.categoryName || txTitle}
-                                type={tx.type}
-                                icon={tx.categoryIcon}
-                                size="sm"
-                              />
-
-                              {/* Precision 2-Line Neo-Bank Content */}
-                              <div className="flex-1 min-w-0 space-y-0.5">
-                                <div className="flex items-baseline justify-between gap-3">
-                                  <p
-                                    className="text-sm font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0 max-w-[55cqw]"
-                                    style={{ color: "var(--text-primary)" }}
-                                  >
-                                    {txTitle}
-                                  </p>
-                                  <span
-                                    className="text-sm font-bold leading-[1.5] tabular-nums-idr shrink-0"
-                                    style={{ color: amountColor }}
-                                  >
-                                    {formatIDR(tx.amount, privacyMode)}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center justify-between gap-2 min-h-[21px]">
-                                  <div
-                                    className="flex items-center min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
-                                    style={{ color: "var(--text-secondary)" }}
-                                  >
-                                    <span className="min-w-0 max-w-[55cqw] truncate">
-                                      {tx.accountName}
-                                      {tx.destinationAccountName
-                                        ? ` → ${tx.destinationAccountName}`
-                                        : ""}
-                                    </span>
-                                  </div>
-
-                                  {tx.adminFee > 0 && (
-                                    <span
-                                      className="text-sm font-normal leading-[1.5] tabular-nums-idr shrink-0"
-                                      style={{ color: "var(--text-tertiary)" }}
-                                    >
-                                      Fee {formatIDR(tx.adminFee, privacyMode)}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                  <ul className="neo-list-group py-1.5">
+                    {items.map((tx) => (
+                      <li key={tx.id} className="@container">
+                        <button
+                          type="button"
+                          onClick={() => openEditTx(tx)}
+                          className="w-full px-3.5 sm:px-5 py-2.5 flex items-center gap-3 text-left transition-colors hover:bg-[var(--bg-subtle)]/60 active:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-focus)]"
+                        >
+                          <LedgerRow
+                            tx={tx}
+                            detail={otherAccountLabel(tx, accountFilter)}
+                            privacyMode={privacyMode}
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               );
             })}

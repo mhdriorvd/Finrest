@@ -174,6 +174,7 @@ export function FintechSelect({
   ariaLabel,
   size = "md",
   minPanelWidth = 248,
+  phoneIcon,
 }: {
   id?: string;
   value: string;
@@ -188,6 +189,8 @@ export function FintechSelect({
   ariaLabel?: string;
   size?: "md" | "sm";
   minPanelWidth?: number;
+  /** On phones the trigger is only this icon, with a dot once a value is chosen. */
+  phoneIcon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -453,9 +456,17 @@ export function FintechSelect({
         onKeyDown={handleKeyNavigation}
         className={`control-shell justify-between gap-2 text-left leading-[1.5] ${
           size === "sm" ? "min-h-[40px] px-3 py-1.5 text-sm" : "px-3.5 py-2 text-base"
-        }`}
+        } ${phoneIcon ? "max-sm:justify-center max-sm:px-0" : ""}`}
       >
-        <span className="flex items-center gap-2.5 min-w-0 flex-1">
+        {phoneIcon && (
+          <span className="sm:hidden" style={{ color: "var(--text-secondary)" }}>
+            {phoneIcon}
+          </span>
+        )}
+        {phoneIcon && value && <ActiveFilterDot />}
+        <span
+          className={`flex items-center gap-2.5 min-w-0 flex-1 ${phoneIcon ? "max-sm:hidden" : ""}`}
+        >
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
             className="truncate font-normal"
@@ -468,12 +479,25 @@ export function FintechSelect({
         </span>
         <ChevronDownIcon
           size={16}
-          className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""} ${
+            phoneIcon ? "max-sm:hidden" : ""
+          }`}
           style={{ color: "var(--text-secondary)" }}
         />
       </button>
       {panel}
     </div>
+  );
+}
+
+/** Marks an icon-only filter that is in use. The parent must be positioned. */
+export function ActiveFilterDot() {
+  return (
+    <span
+      aria-hidden="true"
+      className="sm:hidden absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full"
+      style={{ backgroundColor: "var(--brand-primary)" }}
+    />
   );
 }
 

@@ -631,11 +631,14 @@ export function CategoryAvatar({
   type,
   icon,
   size = "md",
+  neutral = false,
 }: {
   name: string;
   type?: string;
   icon?: string | null;
   size?: "xs" | "sm" | "md";
+  /** One quiet circle colour, for long lists where a colour per category is noise. */
+  neutral?: boolean;
 }) {
   const { theme } = useAppPreferences();
   const { tone, kind } = resolveCategoryMeta(name, type);
@@ -660,10 +663,14 @@ export function CategoryAvatar({
   return (
     <span
       className={`${boxClass} shrink-0 inline-flex items-center justify-center`}
-      style={{
-        backgroundColor: isDark ? palette.bgDark : palette.bgLight,
-        color: isDark ? palette.fgDark : palette.fgLight,
-      }}
+      style={
+        neutral
+          ? { backgroundColor: "var(--bg-subtle)", color: "var(--text-secondary)" }
+          : {
+              backgroundColor: isDark ? palette.bgDark : palette.bgLight,
+              color: isDark ? palette.fgDark : palette.fgLight,
+            }
+      }
       aria-hidden="true"
     >
       {emoji ? (

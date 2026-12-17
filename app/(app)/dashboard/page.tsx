@@ -7,6 +7,7 @@ import {
   formatDateID,
   formatIDR,
   formatMonthLabelID,
+  formatShortDate,
 } from "@/src/lib/format/currency";
 import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
@@ -24,7 +25,8 @@ import {
   AccountInlineBadge,
   BankLogoMark,
 } from "@/src/components/ui/BankLogos";
-import { parseQrisNote } from "@/src/lib/format/qris";
+import { otherAccountLabel } from "@/src/lib/format/ledger";
+import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { formatShortCategory } from "@/src/lib/format/category";
 import {
   ErrorPanel,
@@ -662,59 +664,16 @@ export default function DashboardPage() {
               No transactions this month yet. Tap Add Entry to log income or daily spending.
             </p>
           ) : (
-            <ul className="soft-divide">
-              {data.recentTransactions.slice(0, 6).map((tx) => {
-                const isPos = tx.type === "income";
-                const isNeutral = tx.type === "transfer" || tx.type === "saving_contribution";
-                const parsedNote = parseQrisNote(tx.note);
-                const shortCat = tx.categoryName ? formatShortCategory(tx.categoryName) : tx.type;
-                const title = parsedNote.cleanNote || shortCat;
-                return (
-                  <li key={tx.id} className="@container py-3 first:pt-0 last:pb-0 flex items-center gap-3">
-                    <CategoryAvatar
-                      name={tx.categoryName || title}
-                      type={tx.type}
-                      icon={tx.categoryIcon}
-                      size="sm"
-                    />
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-base font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0 max-w-[55cqw]">
-                          {title}
-                        </p>
-                        <span
-                          className="text-base font-bold leading-[1.5] tabular-nums-idr shrink-0"
-                          style={{
-                            color: isPos
-                              ? "var(--money-income)"
-                              : isNeutral
-                                ? "var(--text-secondary)"
-                                : "var(--money-expense)",
-                          }}
-                        >
-                          {formatIDR(tx.amount, privacyMode)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 min-h-[21px]">
-                        <div
-                          className="flex items-center gap-1.5 min-w-0 overflow-hidden text-sm font-normal leading-[1.5]"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          <span className="shrink-0">{formatDateID(tx.date)}</span>
-                          <span className="opacity-45 shrink-0" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="min-w-0 truncate">
-                            {tx.accountName}
-                            {tx.destinationAccountName ? ` → ${tx.destinationAccountName}` : ""}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
+            <ul className="space-y-5">
+              {data.recentTransactions.slice(0, 6).map((tx) => (
+                <li key={tx.id} className="@container flex items-center gap-3">
+                  <LedgerRow
+                    tx={tx}
+                    detail={`${formatShortDate(tx.date)} · ${otherAccountLabel(tx, "")}`}
+                    privacyMode={privacyMode}
+                  />
+                </li>
+              ))}
             </ul>
           )}
         </section>
