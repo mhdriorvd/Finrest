@@ -451,7 +451,7 @@ export default function BudgetsPage() {
                         onClick={() => openAdd(item)}
                         aria-label={`Edit budget limit for ${itemLabel}`}
                         title="Edit budget limit"
-                        className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--bg-subtle)]"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         <EditIcon size={15} />
@@ -461,7 +461,7 @@ export default function BudgetsPage() {
                         onClick={() => handleDelete(item)}
                         aria-label={`Delete budget for ${itemLabel}`}
                         title="Delete budget"
-                        className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
+                        className="inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
                         style={{ color: "var(--status-danger)" }}
                       >
                         <TrashIcon size={15} />

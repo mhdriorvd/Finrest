@@ -483,7 +483,7 @@ export default function AnalyticsPage() {
                           type="button"
                           aria-expanded={restOpen}
                           onClick={() => setRestOpen((open) => !open)}
-                          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[10px] text-left sm:min-h-[36px]"
+                          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[10px] text-left lg:min-h-[36px]"
                         >
                           <span className="flex min-w-0 items-center gap-2.5 font-bold">
                             <span

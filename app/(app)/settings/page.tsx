@@ -280,7 +280,7 @@ export default function SettingsPage() {
                 </div>
                 <Link
                   href="/categories"
-                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
+                  className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm shrink-0"
                 >
                   {isId ? "Kelola" : "Manage"}
                 </Link>
@@ -423,7 +423,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={installingPwa}
                     onClick={() => void handleInstallApp()}
-                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
+                    className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm shrink-0"
                   >
                     {installingPwa
                       ? isId
@@ -475,7 +475,7 @@ export default function SettingsPage() {
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                  className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
                 >
                   {uploadingAvatar
                     ? isId
@@ -494,7 +494,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={uploadingAvatar}
                     onClick={() => void saveAvatarToServer(null)}
-                    className="btn-ghost min-h-[44px] sm:min-h-[38px] px-3 text-sm"
+                    className="btn-ghost min-h-[44px] lg:min-h-[38px] px-3 text-sm"
                     style={{ color: "var(--status-danger)" }}
                   >
                     {isId ? "Hapus" : "Remove"}

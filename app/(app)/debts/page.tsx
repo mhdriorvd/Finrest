@@ -268,7 +268,7 @@ export default function DebtsPage() {
 
       {/* Clean Data-First Debt Summary Strip */}
       <section className="bento-card p-5 sm:p-6 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-6">
           <div>
             <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Remaining Debt
@@ -285,7 +285,7 @@ export default function DebtsPage() {
               <AnimatedIDR value={totalMinimum} privacyMode={privacyMode} />
             </p>
           </div>
-          <div className="sm:text-right">
+          <div className="md:text-right">
             <p className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
               Debt-Free Target (Avalanche)
             </p>
@@ -504,7 +504,7 @@ export default function DebtsPage() {
               <button
                 type="button"
                 onClick={() => setShowSchedule((v) => !v)}
-                className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
               >
                 {showSchedule ? "Hide Monthly Schedule" : "View Monthly Schedule"}
               </button>

@@ -414,7 +414,7 @@ export function CategoryManager({
               setMode((m) => (m === "picker" ? "manage" : "picker"));
               setEditingCat(null);
             }}
-            className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm shrink-0"
+            className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm shrink-0"
           >
             {isManage ? "Done" : "Manage"}
           </button>
@@ -605,7 +605,7 @@ export function CategoryManager({
                         key={`${emoji}-${idx}`}
                         type="button"
                         onClick={() => setAddIcon(emoji)}
-                        className="h-11 w-11 sm:h-9 sm:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
+                        className="h-11 w-11 lg:h-9 lg:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
                         style={{
                           backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
                           border: active
@@ -650,14 +650,14 @@ export function CategoryManager({
                   <button
                     type="button"
                     onClick={() => setAddOpen(false)}
-                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                    className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={addSaving}
-                    className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
+                    className="btn-primary min-h-[44px] lg:min-h-[38px] px-4 text-sm"
                   >
                     {addSaving ? "Saving..." : "Save Category"}
                   </button>
@@ -767,7 +767,7 @@ export function CategoryManager({
                         key={`edit-${emoji}-${idx}`}
                         type="button"
                         onClick={() => setEditIcon(emoji)}
-                        className="h-11 w-11 sm:h-9 sm:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
+                        className="h-11 w-11 lg:h-9 lg:w-9 rounded-[10px] inline-flex items-center justify-center text-base leading-[1.2] transition-all"
                         style={{
                           backgroundColor: active ? "var(--brand-tint)" : "var(--bg-surface)",
                           border: active
@@ -803,7 +803,7 @@ export function CategoryManager({
                     type="button"
                     disabled={busyId === editingCat.id}
                     onClick={() => void handleDelete(editingCat)}
-                    className="btn-ghost min-h-[44px] sm:min-h-[38px] px-3 text-sm"
+                    className="btn-ghost min-h-[44px] lg:min-h-[38px] px-3 text-sm"
                     style={{ color: "var(--status-danger)" }}
                   >
                     <TrashIcon size={15} />
@@ -812,14 +812,14 @@ export function CategoryManager({
                   <button
                     type="button"
                     onClick={() => setEditingCat(null)}
-                    className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                    className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={editSaving}
-                    className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
+                    className="btn-primary min-h-[44px] lg:min-h-[38px] px-4 text-sm"
                   >
                     {editSaving ? "Saving..." : "Save Changes"}
                   </button>
@@ -859,7 +859,7 @@ export function CategoryManager({
                   <button
                     type="button"
                     onClick={() => onSelectCategory?.(fav)}
-                    className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
+                    className="flex min-h-[44px] lg:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                   >
                     <CategoryEmojiIcon name={fav.name} type={fav.type} icon={fav.icon} />
                     <span
@@ -978,7 +978,7 @@ export function CategoryManager({
                               openEditForm(parent);
                             }
                           }}
-                          className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
+                          className="flex min-h-[44px] lg:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                         >
                           <CategoryEmojiIcon
                             name={parent.name}
@@ -1009,7 +1009,7 @@ export function CategoryManager({
                                 onClick={() => openEditForm(parent)}
                                 aria-label={`Edit ${parentLabel}`}
                                 title="Edit category"
-                                className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                                className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                                 style={{ color: "var(--text-secondary)" }}
                               >
                                 <EditIcon size={15} />
@@ -1026,7 +1026,7 @@ export function CategoryManager({
                                 : `Add ${parentLabel} to favorites`
                             }
                             aria-pressed={parent.isFavorite}
-                            className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
+                            className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
                             style={{
                               color: parent.isFavorite
                                 ? "#EAB308"
@@ -1046,7 +1046,7 @@ export function CategoryManager({
                                   ? `Collapse ${parentLabel} subcategories`
                                   : `Expand ${parentLabel} subcategories`
                               }
-                              className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                              className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               <ChevronDownIcon
@@ -1071,7 +1071,7 @@ export function CategoryManager({
                               }}
                               aria-expanded={customOtherOpen}
                               aria-label="Enter custom category"
-                              className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                              className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               <ChevronDownIcon
@@ -1082,7 +1082,7 @@ export function CategoryManager({
                               />
                             </button>
                           ) : (
-                            <span className="inline-block w-10 sm:w-8" aria-hidden="true" />
+                            <span className="inline-block w-10 lg:w-8" aria-hidden="true" />
                           )}
                         </div>
                       </div>
@@ -1131,7 +1131,7 @@ export function CategoryManager({
                                     setCustomOtherOpen(false);
                                     onSelectCategory?.(parent);
                                   }}
-                                  className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                                  className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
                                 >
                                   Use &quot;Others&quot;
                                 </button>
@@ -1139,7 +1139,7 @@ export function CategoryManager({
                                   type="button"
                                   disabled={customOtherSaving || customOtherName.trim().length < 2}
                                   onClick={() => void handleCustomOtherSubmit()}
-                                  className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
+                                  className="btn-primary min-h-[44px] lg:min-h-[38px] px-4 text-sm"
                                 >
                                   {customOtherSaving ? "Saving..." : "Save & Select"}
                                 </button>
@@ -1188,7 +1188,7 @@ export function CategoryManager({
                                           openEditForm(child);
                                         }
                                       }}
-                                      className="flex min-h-[44px] sm:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
+                                      className="flex min-h-[44px] lg:min-h-0 flex-1 min-w-0 items-center gap-2.5 sm:gap-3 text-left"
                                     >
                                       <CategoryEmojiIcon
                                         name={child.name}
@@ -1219,7 +1219,7 @@ export function CategoryManager({
                                             onClick={() => openEditForm(child)}
                                             aria-label={`Edit ${childLabel}`}
                                             title="Edit subcategory"
-                                            className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
+                                            className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface)]"
                                             style={{ color: "var(--text-secondary)" }}
                                           >
                                             <EditIcon size={15} />
@@ -1236,7 +1236,7 @@ export function CategoryManager({
                                             : `Add ${childLabel} to favorites`
                                         }
                                         aria-pressed={child.isFavorite}
-                                        className="inline-flex h-11 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
+                                        className="inline-flex h-11 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-full transition-transform active:scale-90"
                                         style={{
                                           color: child.isFavorite
                                             ? "#EAB308"

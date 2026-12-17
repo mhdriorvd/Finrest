@@ -292,7 +292,7 @@ export default function SavingsPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.value)}
-              className="relative min-h-[44px] flex-auto whitespace-nowrap rounded-full px-3 text-sm sm:min-h-[38px] sm:px-4 font-bold leading-[1.5]"
+              className="relative min-h-[44px] flex-auto whitespace-nowrap rounded-full px-3 text-sm lg:min-h-[38px] sm:px-4 font-bold leading-[1.5]"
               style={{
                 color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
               }}
@@ -389,7 +389,7 @@ export default function SavingsPage() {
                       type="button"
                       onClick={() => openContribute(goal)}
                       disabled={data.accounts.length < 2}
-                      className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm max-sm:flex-auto"
+                      className="btn-secondary min-h-[44px] lg:min-h-[38px] px-4 text-sm max-sm:flex-auto"
                     >
                       Transfer to Goal
                     </button>

@@ -238,12 +238,12 @@ export default function RecurringPage() {
                           <button
                             type="button"
                             onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
-                            className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
+                            className="btn-secondary min-h-[44px] lg:min-h-[38px] px-4 text-sm"
                           >
                             Record Now
                           </button>
                         ) : (
-                          <Link href="/debts" className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm">
+                          <Link href="/debts" className="btn-secondary min-h-[44px] lg:min-h-[38px] px-4 text-sm">
                             Pay on Debts
                           </Link>
                         )}
@@ -322,7 +322,7 @@ export default function RecurringPage() {
                         <button
                           type="button"
                           onClick={() => handleExecuteRule(r.id, r.title)}
-                          className="btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-sm"
+                          className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
                         >
                           Record
                         </button>
@@ -331,7 +331,7 @@ export default function RecurringPage() {
                           onClick={() => handleDeleteRule(r)}
                           aria-label={`Delete recurring schedule ${r.title}`}
                           title="Delete schedule"
-                          className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
+                          className="inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
                         >
                           <TrashIcon size={15} />
                         </button>
