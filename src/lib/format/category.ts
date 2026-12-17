@@ -220,6 +220,39 @@ export function buildCategoryGroups(
     .map(([groupName, parents]) => ({ groupName, parents }));
 }
 
+/** By the name on screen or the stored one, which differ for older categories. */
+export function matchesCategory(category: CategoryRecord, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  return (
+    formatShortCategory(category.name).toLowerCase().includes(query) ||
+    category.name.toLowerCase().includes(query)
+  );
+}
+
+/** What matches a search: a category with all its subcategories, or only the matching ones. */
+export function filterCategoryGroups(
+  groups: readonly CategoryGroupSection[],
+  search: string
+): CategoryGroupSection[] {
+  const query = search.trim().toLowerCase();
+  if (!query) return [...groups];
+  return groups
+    .map(({ groupName, parents }) => ({
+      groupName,
+      parents: parents.flatMap((node) => {
+        if (matchesCategory(node.category, query) || groupName.toLowerCase().includes(query)) return [node];
+        const children = node.children.filter((c) => matchesCategory(c, query));
+        return children.length > 0 ? [{ ...node, children }] : [];
+      }),
+    }))
+    .filter((g) => g.parents.length > 0);
+}
+
+/** `DAILY NEEDS` is how a group is stored, `Daily needs` is how it reads. */
+export function formatGroupName(groupName: string): string {
+  return groupName.charAt(0).toUpperCase() + groupName.slice(1).toLowerCase();
+}
+
 export function splitMerchantAndDetail(note: string): { merchant: string; detail: string } {
   const trimmed = note.trim();
   if (!trimmed) return { merchant: "", detail: "" };

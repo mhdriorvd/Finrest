@@ -611,7 +611,7 @@ export async function updateCategory(
   }
 
   const nextName = input.name ?? existing.name;
-  const nextEssential =
+  let nextEssential =
     input.isEssential !== undefined ? (input.isEssential ? 1 : 0) : existing.is_essential;
   const nextColor = input.color ?? existing.color;
   const nextIcon = input.icon !== undefined ? input.icon.trim() : existing.icon;
@@ -633,11 +633,17 @@ export async function updateCategory(
       }
       const parent = await d1
         .prepare(
-          `SELECT id, type, group_name, parent_id
+          `SELECT id, type, group_name, is_essential, parent_id
            FROM categories WHERE id = ? AND user_id = ?`
         )
         .bind(input.parentId, userId)
-        .first<{ id: string; type: string; group_name: string; parent_id: string | null }>();
+        .first<{
+          id: string;
+          type: string;
+          group_name: string;
+          is_essential: number;
+          parent_id: string | null;
+        }>();
       if (!parent || parent.type !== existing.type) {
         throw new AppError("Invalid parent category.", 400);
       }
@@ -646,6 +652,7 @@ export async function updateCategory(
       }
       nextParentId = parent.id;
       nextGroupName = parent.group_name;
+      nextEssential = parent.is_essential;
     }
   }
 
@@ -671,12 +678,18 @@ export async function updateCategory(
       ),
   ];
 
-  // Keep children in sync if parent's group changes
-  if (nextParentId === null && nextGroupName !== existing.group_name) {
+  // Subcategories follow their parent: spending is mostly recorded on them, so without this
+  // the emergency fund would not notice that the parent became essential.
+  if (
+    nextParentId === null &&
+    (nextGroupName !== existing.group_name || nextEssential !== existing.is_essential)
+  ) {
     statements.push(
       d1
-        .prepare(`UPDATE categories SET group_name = ? WHERE parent_id = ? AND user_id = ?`)
-        .bind(nextGroupName, categoryId, userId)
+        .prepare(
+          `UPDATE categories SET group_name = ?, is_essential = ? WHERE parent_id = ? AND user_id = ?`
+        )
+        .bind(nextGroupName, nextEssential, categoryId, userId)
     );
   }
 

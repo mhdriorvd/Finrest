@@ -19,7 +19,7 @@ import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { CategoryRecord, TransactionRecord, TransactionType } from "@/src/modules/transactions/repository";
 import { UploadFlow } from "@/src/components/upload/UploadFlow";
 import type { SavedSummary, UploadState } from "@/src/components/upload/uploadState";
-import { CategoryManager } from "@/src/components/categories/CategoryManager";
+import { CategoryPicker } from "@/src/components/categories/CategoryPicker";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { resolveAtmCardTheme } from "@/src/components/ui/AtmBankCard";
@@ -422,7 +422,7 @@ export function TransactionSheet({
               />
             </div>
 
-            {/* Sheet Header Bar (hidden when CategoryManager renders its own header) */}
+            {/* Sheet Header Bar (hidden when CategoryPicker renders its own header) */}
             {view !== "category" && (!isUpload || uploadStep === "pick") && (
               <div className="flex items-center justify-between gap-2.5 px-4 sm:px-5 pt-3 sm:pt-5 pb-2">
                 <h2 id="tx-sheet-title" className="sr-only">
@@ -581,11 +581,9 @@ export function TransactionSheet({
                 <h2 id="tx-sheet-title" className="sr-only">
                   Select Category
                 </h2>
-                <CategoryManager
+                <CategoryPicker
                   categories={allCategories}
                   type={txType}
-                  initialMode="picker"
-                  compactHeader
                   selectedCategoryId={categoryId}
                   onSelectCategory={(cat) => {
                     onChangeCategoryId(cat.id);

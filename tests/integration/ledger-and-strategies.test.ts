@@ -203,6 +203,39 @@ describe("Category suggestions and the category filter", () => {
   });
 });
 
+describe("Categories", () => {
+  it("makes subcategories follow their parent's essential mark and group", async () => {
+    const d1 = createTestD1();
+    const { user } = await registerUser(d1, {
+      email: "kategori@finrest.test",
+      password: "PasswordKategori123",
+      displayName: "Kategori",
+    });
+    const before = await listCategories(d1, user.id);
+    const parent = before.find((c) => c.name === "Entertainment" && !c.parentId)!;
+    const other = before.find((c) => c.name === "Food & Beverage" && !c.parentId)!;
+    const childrenOf = async (id: string) =>
+      (await listCategories(d1, user.id)).filter((c) => c.parentId === id);
+    const children = await childrenOf(parent.id);
+    expect(children.length).toBeGreaterThan(0);
+
+    await updateCategory(d1, user.id, parent.id, { isEssential: !parent.isEssential });
+    expect((await childrenOf(parent.id)).map((c) => c.isEssential)).toEqual(
+      children.map(() => !parent.isEssential)
+    );
+
+    // A new name alone leaves the subcategories as they are.
+    await updateCategory(d1, user.id, children[0].id, { isEssential: parent.isEssential });
+    await updateCategory(d1, user.id, parent.id, { name: "Fun" });
+    const afterRename = (await childrenOf(parent.id)).find((c) => c.id === children[0].id)!;
+    expect(afterRename.isEssential).toBe(parent.isEssential);
+
+    const moved = await updateCategory(d1, user.id, children[0].id, { parentId: other.id });
+    expect(moved.groupName).toBe(other.groupName);
+    expect(moved.isEssential).toBe(other.isEssential);
+  });
+});
+
 describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, and portability", () => {
   it("keeps balances 100% consistent across transfer, edit, delete, debt payoff, 1-to-1 savings, and Payday execution", async () => {
     const d1 = createTestD1();

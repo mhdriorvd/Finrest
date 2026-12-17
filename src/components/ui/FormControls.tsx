@@ -1401,7 +1401,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[11px] text-sm font-bold leading-[1.5] transition-colors ${
-              size === "sm" ? "py-1.5 px-2.5" : "py-2.5 px-3"
+              size === "sm" ? "py-1.5 px-2.5" : "min-h-[44px] px-3 py-2.5 lg:min-h-0"
             }`}
             style={{
               color: active ? activeFg : "var(--text-secondary)",

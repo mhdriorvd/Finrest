@@ -92,7 +92,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/savings": "Savings Goals",
   "/planner": "Payday Split",
   "/recurring": "Recurring Bills",
-  "/categories": "Manage Categories",
+  "/categories": "Categories",
   "/analytics": "Analytics & Score",
   "/reports": "Exports & Backup",
   "/settings": "App Settings",

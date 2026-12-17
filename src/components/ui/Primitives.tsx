@@ -1,12 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { maskAccountNumber } from "@/src/lib/format/currency";
 import { useSmoothScroll } from "@/src/components/motion/SmoothScrollProvider";
 import { EASE_IN_EXIT, EASE_OUT_EXPO, MOTION_TIMING } from "@/src/components/motion/motionTokens";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { AlertIcon, CheckIcon, CloseIcon, CopyIcon } from "./Icons";
+import { AlertIcon, CheckIcon, ChevronLeftIcon, CloseIcon, CopyIcon } from "./Icons";
 
 export function Modal({
   open,
@@ -137,15 +138,27 @@ export function Modal({
 export function PageHeader({
   title,
   description,
+  back,
   children,
 }: {
   title: string;
   description: string;
+  /** For a page that the menu does not hold. From `lg` the sidebar is always there to leave by. */
+  back?: { href: string; label: string };
   /** The page's actions. They stay together: without room beside the title, all go below it. */
   children?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
+      {back && (
+        <Link
+          href={back.href}
+          aria-label={back.label}
+          className="tap-target -mx-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)] lg:hidden"
+        >
+          <ChevronLeftIcon size={20} />
+        </Link>
+      )}
       <div className="min-w-0 flex-1 basis-56">
         <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
           {title}
