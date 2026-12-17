@@ -631,16 +631,15 @@ html:not(.lenis) {
     color: var(--brand-text-on-tint);
   }
 
-  /* A total that filters the list: raised and tinted so it reads as a button, solid
-     while its filter is on. `--tone` and `--tone-soft` carry the money colour. */
+  /* A total that filters the list: framed like the filter controls, with only the arrow
+     and the amount in the money colour, and tinted while its filter is on. */
   .tone-button {
-    border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+    border: 1px solid var(--border-input);
     border-radius: 14px;
-    background-color: var(--tone-soft);
-    color: var(--tone);
-    box-shadow: 0 2px 0 color-mix(in srgb, var(--tone) 22%, transparent);
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 120ms ease,
-      transform 120ms ease;
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-input);
+    transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
   }
 
   @media (hover: hover) {
@@ -650,14 +649,13 @@ html:not(.lenis) {
   }
 
   .tone-button:active {
-    transform: translateY(2px);
-    box-shadow: none;
+    transform: scale(0.98);
   }
 
   .tone-button[aria-pressed="true"] {
     border-color: var(--tone);
-    background-color: var(--tone);
-    color: var(--bg-surface);
+    background-color: var(--tone-soft);
+    color: var(--tone);
   }
 
   .fintech-popover {

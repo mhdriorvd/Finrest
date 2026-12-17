@@ -120,12 +120,15 @@ function TotalButton({
         } as CSSProperties
       }
     >
-      <span className="flex items-center gap-1.5 text-sm font-bold leading-[1.5]">
-        <Icon size={16} className="shrink-0" />
+      <span className="flex items-center gap-1.5 text-sm font-normal leading-[1.5]">
+        <Icon size={16} className="shrink-0" style={{ color: "var(--tone)" }} />
         <span className="flex-1">{label}</span>
         <TrailingIcon size={14} className="shrink-0" />
       </span>
-      <span className="block truncate text-base @min-[130px]:text-xl font-bold leading-[1.5] tracking-[-0.02em] tabular-nums-idr">
+      <span
+        className="block truncate text-base @min-[130px]:text-xl font-bold leading-[1.5] tracking-[-0.02em] tabular-nums-idr"
+        style={{ color: "var(--tone)" }}
+      >
         {amount}
       </span>
     </button>
