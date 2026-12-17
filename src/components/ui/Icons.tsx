@@ -209,6 +209,23 @@ export function CheckIcon(props: IconProps) {
   );
 }
 
+export function ExclamationIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 6v7" />
+      <path d="M12 17.5v.01" />
+    </BaseIcon>
+  );
+}
+
+export function MinusIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M7 12h10" />
+    </BaseIcon>
+  );
+}
+
 export function SunIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

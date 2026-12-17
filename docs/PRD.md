@@ -45,7 +45,7 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
 | `savings` | Pos tabungan ketat 1-ke-1 ke nomor rekening terpisah, aturan alokasi menabung, dan Kalkulator Dana Darurat otomatis | `accounts`, `transactions` |
 | `recurring` | Jadwal transaksi berulang (gaji, tagihan rutin) dan pengingat jatuh tempo cicilan hutang & tagihan | `accounts`, `transactions`, `debts` |
 | `planner` | Mesin Smart Split (Dana Darurat vs Hutang vs Tabungan) dan Payday Transfer Checklist eksekusi 1-klik | `accounts`, `transactions`, `debts`, `savings` |
-| `analytics` | Dashboard Net Worth, arus kas, DTI, Savings Rate, Burn Rate, grafik tren 6-12 bulan, Skor Kesehatan Finansial, dan Mode Privasi 1-klik | `accounts`, `transactions`, `budgets`, `debts`, `savings`, `recurring` |
+| `analytics` | Ringkasan Home, arus kas, DTI, Savings Rate, Net Worth & Burn Rate (untuk Laporan PDF), grafik tren 6-12 bulan, Skor Kesehatan Finansial, dan Mode Privasi 1-klik | `accounts`, `transactions`, `budgets`, `debts`, `savings`, `recurring` |
 | `data-portability` | Export/Import CSV & Excel (dengan deteksi duplikat), Backup/Restore JSON penuh per user, dan Laporan Bulanan PDF | `accounts`, `transactions`, `budgets`, `debts`, `savings`, `recurring`, `analytics` |
 
 **Urutan Pembangunan (Build Order):**
@@ -171,20 +171,21 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
   - Tombol toggle (ikon mata) selalu tersedia di navigasi utama + shortcut keyboard (`Shift + P`).
   - Saat aktif: seluruh nominal uang di seluruh halaman dan tooltip grafik disamarkan menjadi `Rp ••••••`, dan seluruh nomor rekening ditampilkan tersensor (`•••• 1234`). Preferensi tersimpan lokal di browser & bisa disinkronkan dengan preferensi profil.
 - **Dashboard Ringkasan:**
-  - KPI Utama: **Net Worth** (`Total Aset Rekening & Tabungan - Total Sisa Hutang`), **Arus Kas Bulan Ini** (Masuk, Keluar, Surplus/Defisit), **Total Tabungan**, dan **Total Sisa Hutang**.
+  - KPI Utama: **Saldo Total** semua rekening, **Sisa Bulan Ini** (Masuk, Keluar, Surplus/Defisit), dan ringkasan Skor Kesehatan. Total tabungan dan sisa hutang ada di halamannya masing-masing; **Net Worth** (`Total Aset Rekening & Tabungan - Total Sisa Hutang`) ada di Laporan PDF.
   - Indikator status cepat: Peringatan Budget (>= 80%), Pengingat Jatuh Tempo Terdekat (7 hari), dan Shortcut Payday Checklist.
 - **Analitik Tren 6-12 Bulan:**
-  - Grafik tren bulanan (pilihan rentang 6 bulan & 12 bulan): perbandingan Pemasukan, Pengeluaran, dan Surplus Bersih.
-  - Grafik pertumbuhan Net Worth & penurunan Total Sisa Hutang dari bulan ke bulan.
-  - Breakdown kategori pengeluaran terbesar bulan ini dibanding rata-rata 3 bulan sebelumnya.
-  - **Burn Rate & Runway:** Rata-rata pengeluaran bulanan dan estimasi daya tahan hidup (dalam bulan) berdasarkan saldo likuid + dana darurat.
+  - **Pengeluaran per kategori (donat)** untuk bulan yang dipilih: lima kategori terbesar, sisanya satu baris yang bisa dibuka. Kategori yang dipilih menampilkan nominal dan porsinya, dengan tautan ke transaksinya di Arus Kas.
+  - **Pemasukan dan pengeluaran (batang)** per bulan, dengan pilihan rentang 6 bulan & 12 bulan.
+  - **Laju pengeluaran (garis):** pengeluaran bulan berjalan per hari dibanding tanggal yang sama bulan lalu, beserta selisihnya.
+  - **Burn Rate & Runway:** Rata-rata pengeluaran dari 3 bulan penuh terakhir dan estimasi daya tahan hidup (dalam bulan) berdasarkan saldo likuid + dana darurat. Hanya ditampilkan di Laporan PDF.
 - **Skor Kesehatan Finansial (0 - 100):**
+  - Savings Rate dan DTI memakai rata-rata 3 bulan penuh terakhir, mulai dari bulan pertama yang punya pemasukan. Bulan berjalan hanya dipakai bila belum ada pemasukan sebelumnya, sehingga skor tidak jatuh di awal bulan sebelum gaji masuk.
   - Dihitung transparan dari 4 pilar (masing-masing 25 poin):
     1. **Savings Rate (25 poin):** `(Surplus / Pemasukan) x 100%` -> `>= 20%` = 25 poin, skala proporsional hingga `0%` = 0 poin.
     2. **Debt-to-Income / DTI Ratio (25 poin):** `(Total Cicilan Bulanan / Pemasukan) x 100%` -> `<= 20%` = 25 poin, `21-30%` = 20 poin, `31-40%` = 12 poin, `41-50%` = 5 poin, `> 50%` = 0 poin.
     3. **Kecukupan Dana Darurat (25 poin):** `(Saldo Dana Darurat / Target Dana Darurat) x 25` (maks 25 poin).
     4. **Kepatuhan Anggaran / Budget Adherence (25 poin):** Persentase kategori anggaran yang berada `<= 100%` bulan berjalan (bila belum mengatur budget, ditampilkan sebagai "Belum diatur" tanpa penalti palsu dan menyarankan setup budget).
-  - Menyajikan label kondisi (`Perlu Perhatian` 0-49, `Cukup Sehat` 50-74, `Sehat` 75-89, `Sangat Sehat` 90-100) beserta 1-3 saran langkah perbaikan berbasis pilar terlemah.
+  - Menyajikan label kondisi (`Perlu Perhatian` 0-49, `Cukup Sehat` 50-74, `Sehat` 75-89, `Sangat Sehat` 90-100) beserta satu hal yang paling perlu diperbaiki, diambil dari pilar terlemah.
 
 ### 3.10 Portabilitas Data & Laporan PDF (`data-portability`)
 - **Export CSV & Excel (`.xlsx`):** Ekspor riwayat transaksi milik pengguna (sesuai filter aktif atau rentang tanggal pilihan) lengkap dengan kolom Tanggal, Tipe, Rekening, Kategori, Nominal, dan Catatan.
@@ -193,7 +194,7 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
   - Unduh 1 file `.json` berversi (`schema_version`) berisi seluruh entitas milik pengguna yang sedang login.
   - Fitur Restore dengan validasi skema Zod ketat dan konfirmasi eksplisit sebelum memulihkan data milik pengguna tersebut (tidak pernah menyentuh data pengguna lain).
 - **Laporan Bulanan PDF:**
-  - Generate & unduh dokumen PDF rapi untuk bulan yang dipilih berisi: Ringkasan Net Worth, Ringkasan Arus Kas, Realisasi Budget, Progres Pelunasan Hutang, Progres Pos Tabungan (dengan pilihan nomor rekening tersensor atau penuh saat ekspor), dan Skor Kesehatan Finansial.
+  - Generate & unduh dokumen PDF rapi untuk bulan yang dipilih berisi: Ringkasan Net Worth, Ringkasan Arus Kas, Burn Rate & Runway, Realisasi Budget, Progres Pelunasan Hutang, Progres Pos Tabungan (dengan pilihan nomor rekening tersensor atau penuh saat ekspor), dan Skor Kesehatan Finansial.
 
 ### 3.11 Upload & Scan Transaksi
 - **Sumber:** kamera (HP), galeri, seret atau tempel screenshot (desktop), PDF (maksimal 20 halaman, termasuk yang ber-password), Excel (`.xlsx`), dan CSV.
@@ -216,7 +217,7 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
 | Autentikasi Multi-User | **Session Auth di D1 + Web Crypto API (`PBKDF2-SHA256`)** *(atau Better Auth D1 adapter)* | 100% kompatibel runtime V8 Cloudflare Workers tanpa vendor lock-in maupun native C++ bindings |
 | Styling & UI | **Tailwind CSS** | Pengembangan responsif mobile-first yang konsisten |
 | Validasi Skema | **Zod** | Validasi runtime terpadu untuk form, API/Server Actions, import CSV/Excel, dan restore JSON |
-| Grafik & Visualisasi | **Recharts** | Mendukung grafik tren 6-12 bulan, bar/donut breakdown, dan integrasi Mode Privasi |
+| Grafik & Visualisasi | **SVG & HTML buatan sendiri** (tanpa pustaka grafik) | Donat, batang, dan garis yang ringan, bisa disentuh dan dipakai lewat keyboard, serta terintegrasi dengan Mode Privasi |
 | Export/Import & PDF | **SheetJS (`xlsx`) / PapaParse** & **jsPDF + jspdf-autotable** (pure-JS, diproses di client dari data terautentikasi) | Menghindari batas CPU/memori Cloudflare Workers dan memberikan unduhan instan bagi pengguna |
 | Pengujian | **Vitest** (unit & integration dengan SQLite/Miniflare) + **Playwright** (E2E kritis) | Verifikasi ketat rumus finansial, isolasi multi-user, dan transaksi atomik D1 |
 | PWA | **Web App Manifest + Service Worker** | Dapat di-install di layar utama HP (Android/iOS) |
@@ -369,7 +370,7 @@ export function sortDebtsByStrategy(
 8. Transaksi berulang dan pengingat jatuh tempo menampilkan daftar tagihan/cicilan mendatang dan overdue beserta aksi cepat pembayaran.
 9. Kalkulator Dana Darurat, Smart Split, dan Payday Transfer Checklist terhubung langsung dengan daftar nomor rekening tujuan dan mencatat mutasi secara atomik saat ditandai selesai.
 10. Mode Privasi 1-klik menyamarkan seluruh nominal Rupiah dan nomor rekening di semua halaman dan grafik tanpa reload.
-11. Analitik menampilkan grafik tren 6-12 bulan, Burn Rate, dan Skor Kesehatan Finansial (0-100) berdasarkan data aktual.
+11. Analitik menampilkan pengeluaran per kategori, pemasukan dan pengeluaran 6-12 bulan, laju pengeluaran dibanding bulan lalu, dan Skor Kesehatan Finansial (0-100) berdasarkan data aktual.
 12. Pengguna dapat mengekspor/mengimpor CSV/Excel dengan deteksi duplikat, melakukan backup/restore JSON penuh, dan mengunduh Laporan Bulanan PDF.
 
 ---

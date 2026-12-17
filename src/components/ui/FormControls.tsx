@@ -105,7 +105,8 @@ export function useAnchoredPopover(
     const rect = el.getBoundingClientRect();
     const margin = 12;
     const gap = 6;
-    const vw = window.innerWidth;
+    // Without the scrollbar, which would cover the edge of a panel on the right.
+    const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
     const spaceBelow = vh - rect.bottom - margin;
     const spaceAbove = rect.top - margin;
@@ -1178,12 +1179,15 @@ export function FintechMonthPicker({
   value,
   onChange,
   ariaLabel = "Select month",
+  hideIcon = false,
   className = "",
 }: {
   id?: string;
   value: string;
   onChange: (nextYm: string) => void;
   ariaLabel?: string;
+  /** Where the picker shares its row with a title. */
+  hideIcon?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -1280,7 +1284,9 @@ export function FintechMonthPicker({
         onClick={() => setOpen((prev) => !prev)}
         className="@container tap-target flex min-h-[36px] flex-1 items-center justify-center gap-2 min-w-0 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
       >
-        <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
+        {!hideIcon && (
+          <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
+        )}
         <span className="whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr">
           {/* A narrow picker shows the short month instead of a cut-off one. */}
           <span className="hidden @min-[154px]:inline">{label}</span>

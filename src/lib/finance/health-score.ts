@@ -10,8 +10,22 @@ export interface HealthPillarScore {
 export interface FinancialHealthScoreResult {
   totalScore: number;
   gradeLabel: "Perlu Perhatian" | "Cukup Sehat" | "Sehat" | "Sangat Sehat";
+  savingsRatePercent: number;
+  dtiPercent: number;
   pillars: HealthPillarScore[];
-  recommendations: string[];
+}
+
+/**
+ * The months behind the savings rate and the debt load: the full ones given, from the first
+ * with income on. The running month would pull the score down at every start of a month,
+ * before the salary is in, so it only stands in while there is no income before it.
+ */
+export function pickScoreMonths<T extends { income: number }>(
+  fullMonths: readonly T[],
+  runningMonth: T
+): T[] {
+  const first = fullMonths.findIndex((month) => month.income > 0);
+  return first < 0 ? [runningMonth] : fullMonths.slice(first);
 }
 
 export function formatHealthGradeLabel(grade: FinancialHealthScoreResult["gradeLabel"]): string {
@@ -27,7 +41,8 @@ export function formatHealthGradeLabel(grade: FinancialHealthScoreResult["gradeL
   }
 }
 
-const NO_INCOME = "No income recorded this month";
+const NO_INCOME = "No recent income";
+const NOT_SET = "Not set yet";
 
 const PILLAR_PROBLEMS: Record<HealthPillarScore["key"], string> = {
   savings_rate: "Savings rate is low",
@@ -58,6 +73,7 @@ export interface BurnRateResult {
   runwayMonths: number;
 }
 
+/** Income, expenses and debt payments are those of an average month (`pickScoreMonths`). */
 export function calculateFinancialHealthScore(input: {
   monthlyIncome: number;
   monthlyExpense: number;
@@ -107,7 +123,7 @@ export function calculateFinancialHealthScore(input: {
           : "critical";
 
   let budgetScore = 0;
-  let budgetMetric = "Not set";
+  let budgetMetric = NOT_SET;
   let budgetStatus: HealthPillarScore["status"] = "not_configured";
   let effectiveMaxScore = 100;
 
@@ -118,7 +134,7 @@ export function calculateFinancialHealthScore(input: {
     );
     const adherencePct = Math.round(adherenceRatio * 100);
     budgetScore = Math.round(adherenceRatio * 25);
-    budgetMetric = `${input.withinBudgetCategories}/${input.totalBudgetCategories} categories (${adherencePct}%)`;
+    budgetMetric = `${input.withinBudgetCategories} of ${input.totalBudgetCategories} within limit`;
     budgetStatus = adherencePct >= 85 ? "good" : adherencePct >= 60 ? "warning" : "critical";
   } else {
     // Do not assign a false zero penalty when user has not configured monthly budgets yet.
@@ -128,6 +144,10 @@ export function calculateFinancialHealthScore(input: {
   const rawTotal = savingsScore + dtiScore + emergencyScore + budgetScore;
   const totalScore =
     effectiveMaxScore > 0 ? Math.min(100, Math.round((rawTotal / effectiveMaxScore) * 100)) : 0;
+
+  let debtMetric = `${dtiPct}% of income`;
+  if (debtPayments === 0) debtMetric = "None";
+  else if (income === 0) debtMetric = NO_INCOME;
 
   const gradeLabel: FinancialHealthScoreResult["gradeLabel"] =
     totalScore >= 90
@@ -149,10 +169,10 @@ export function calculateFinancialHealthScore(input: {
     },
     {
       key: "dti_ratio",
-      label: "Debt load (DTI)",
+      label: "Debt payments",
       score: dtiScore,
       maxScore: 25,
-      metricText: `${dtiPct}% of income`,
+      metricText: debtMetric,
       status: dtiStatus,
     },
     {
@@ -160,13 +180,12 @@ export function calculateFinancialHealthScore(input: {
       label: "Emergency fund",
       score: emergencyScore,
       maxScore: 25,
-      metricText:
-        input.emergencyTargetAmount > 0 ? `${emergencyPct}% of target` : "Target not set",
+      metricText: input.emergencyTargetAmount > 0 ? `${emergencyPct}% of target` : NOT_SET,
       status: emergencyStatus,
     },
     {
       key: "budget_adherence",
-      label: "Budget adherence",
+      label: "Budgets",
       score: budgetScore,
       maxScore: 25,
       metricText: budgetMetric,
@@ -174,42 +193,12 @@ export function calculateFinancialHealthScore(input: {
     },
   ];
 
-  const recommendations: string[] = [];
-  if (dtiPct > 30) {
-    recommendations.push(
-      `Debt payments take ${dtiPct}% of your income (under 30% is safer). Debt Payoff shows which debt to pay off first to save interest.`
-    );
-  }
-  if (input.emergencyTargetAmount <= 0) {
-    recommendations.push(
-      "Set an emergency fund target in a dedicated account on the Savings page so your reserve stays separate from daily spending."
-    );
-  } else if (emergencyPct < 100) {
-    recommendations.push(
-      `Your emergency fund is at ${emergencyPct}% of target. Schedule recurring transfers through the Payday Split checklist.`
-    );
-  }
-  if (income > 0 && savingsRatePct < 20) {
-    recommendations.push(
-      `Your savings rate this month is ${savingsRatePct}% (20% is a solid target). Review discretionary categories on the Budgets page.`
-    );
-  }
-  if (input.totalBudgetCategories === 0) {
-    recommendations.push(
-      "Set monthly limits per category on the Budgets page to get an alert once spending hits 80%."
-    );
-  } else if (input.withinBudgetCategories < input.totalBudgetCategories) {
-    const overCount = input.totalBudgetCategories - input.withinBudgetCategories;
-    recommendations.push(
-      `${overCount} budget ${overCount === 1 ? "category is" : "categories are"} over limit this month. Review those categories before month end.`
-    );
-  }
-
   return {
     totalScore,
     gradeLabel,
+    savingsRatePercent: savingsRatePct,
+    dtiPercent: dtiPct,
     pillars,
-    recommendations: recommendations.slice(0, 3),
   };
 }
 

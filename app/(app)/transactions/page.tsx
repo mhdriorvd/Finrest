@@ -30,7 +30,7 @@ import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimit
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import { formatShortCategory, getIncomeCategoryRank } from "@/src/lib/format/category";
-import { isMonth, periodName, periodRange } from "@/src/lib/format/period";
+import { MONTH_PATTERN, isMonth, periodName, periodRange } from "@/src/lib/format/period";
 import { PeriodPicker } from "@/src/components/ui/PeriodPicker";
 import {
   dailyNet,
@@ -197,14 +197,17 @@ function TransactionsContent() {
   const searchParams = useSearchParams();
   const { privacyMode } = useAppPreferences();
 
-  const [period, setPeriod] = useState(getCurrentMonthISO());
+  const linkedMonth = searchParams.get("month") ?? "";
+  const [period, setPeriod] = useState(
+    MONTH_PATTERN.test(linkedMonth) ? linkedMonth : getCurrentMonthISO()
+  );
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("");
   const [accountFilter, setAccountFilter] = useState(searchParams.get("account") ?? "");
-  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState(searchParams.get("category") ?? "");
   const [sort, setSort] = useState<LedgerSort>("");
   const [search, setSearch] = useState("");
   // Small screens keep the search field and its category suggestions behind one icon.
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(searchParams.has("category"));
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   // Desktop always shows the field, and the suggestions under it while it is in use.
   const [suggesting, setSuggesting] = useState(false);
@@ -277,9 +280,12 @@ function TransactionsContent() {
     void loadTopCategories();
   }, [loadTopCategories]);
 
-  // Cards & Accounts opens one account here. It is a filter from then on, not part of the address.
+  // Cards & Accounts opens one account here, Analytics one category of a month. They are filters
+  // from then on, not part of the address.
   useEffect(() => {
-    if (searchParams.has("account")) router.replace("/transactions", { scroll: false });
+    if (["account", "category", "month"].some((key) => searchParams.has(key))) {
+      router.replace("/transactions", { scroll: false });
+    }
   }, [searchParams, router]);
 
   useEffect(() => {

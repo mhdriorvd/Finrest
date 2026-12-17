@@ -372,6 +372,21 @@ describe("Financial Health Score & Burn Rate", () => {
       "not_configured"
     );
 
+    expect(healthy.savingsRatePercent).toBe(40);
+    expect(healthy.dtiPercent).toBe(13);
+    expect(healthy.pillars.map((p) => [p.label, p.metricText])).toEqual([
+      ["Savings rate", "40% of income"],
+      ["Debt payments", "13% of income"],
+      ["Emergency fund", "100% of target"],
+      ["Budgets", "5 of 5 within limit"],
+    ]);
+    expect(noBudgets.pillars.map((p) => p.metricText)).toEqual([
+      "30% of income",
+      "None",
+      "100% of target",
+      "Not set yet",
+    ]);
+
     const burn = calculateBurnRate({ monthlyExpenses: [4_000_000, 5_000_000, 0], liquidAssets: 27_000_000 });
     expect(burn.averageMonthlyExpense).toBe(4_500_000);
     expect(burn.runwayMonths).toBe(6);
@@ -396,7 +411,10 @@ describe("Financial Health Score & Burn Rate", () => {
     expect(weakest({ monthlyDebtPayments: 6_000_000 })).toBe("Debt payments are high");
     expect(weakest({ withinBudgetCategories: 1 })).toBe("Some budgets are over their limit");
     expect(weakest({ monthlyExpense: 11_000_000 })).toBe("Savings rate is low");
-    expect(weakest({ monthlyIncome: 0, monthlyExpense: 0 })).toBe("No income recorded this month");
+    expect(weakest({ monthlyIncome: 0, monthlyExpense: 0 })).toBe("No recent income");
+    expect(weakest({ monthlyIncome: 0, monthlyExpense: 0, monthlyDebtPayments: 500_000 })).toBe(
+      "No recent income"
+    );
     // A real problem comes before something that is only not set up.
     expect(weakest({ emergencyTargetAmount: 0 })).toBe("No emergency fund target yet");
     expect(weakest({ emergencyTargetAmount: 0, withinBudgetCategories: 3 })).toBe(

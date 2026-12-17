@@ -7,6 +7,7 @@ import {
   formatAmount,
   formatMonthLabelID,
   formatShortDate,
+  getCurrentMonthISO,
 } from "@/src/lib/format/currency";
 import { describeWeakestPillar, formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
@@ -137,7 +138,9 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<AnalyticsOverview>("/api/analytics?range=6");
+      const res = await apiRequest<AnalyticsOverview>(
+        `/api/analytics?month=${getCurrentMonthISO()}&range=6`
+      );
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your financial summary.");
@@ -350,7 +353,7 @@ export default function DashboardPage() {
               holderName={displayName}
               balance={totalAssets}
               balanceLabel="Total balance"
-              badge={`DTI ${data.kpi.dtiPercent}%`}
+              badge={`DTI ${data.healthScore.dtiPercent}%`}
               privacyMode={privacyMode}
               onTogglePrivacy={togglePrivacyMode}
               footerExtra={
@@ -360,7 +363,7 @@ export default function DashboardPage() {
                       6-month surplus trend
                     </p>
                     <p className="mt-0.5 text-xs font-bold leading-[1.2] text-white tabular-nums-idr">
-                      Savings rate {data.kpi.savingsRatePercent}%
+                      Savings rate {data.healthScore.savingsRatePercent}%
                     </p>
                   </div>
                   <CashflowSparkline values={data.trends.map((t) => t.surplus)} />

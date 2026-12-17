@@ -69,8 +69,8 @@ html:not(.lenis) {
   --status-warning-bg: #fffbeb;
   --status-success: #006ba6;
   --status-success-bg: #e5f5fc;
-  --chart-income: #059669;
-  --chart-expense: #e11d48;
+  --chart-income: #099f6d;
+  --chart-expense: #be123c;
   --chart-1: #023e8a;
   --chart-2: #0077b6;
   --chart-3: #0096c7;
@@ -144,8 +144,8 @@ html:not(.lenis) {
   --status-warning-bg: rgba(251, 191, 36, 0.15);
   --status-success: #90e0ef;
   --status-success-bg: rgba(144, 224, 239, 0.14);
-  --chart-income: #34d399;
-  --chart-expense: #fb7185;
+  --chart-income: #10b981;
+  --chart-expense: #e11d48;
   --chart-1: #38bdf8;
   --chart-2: #0ea5e9;
   --chart-3: #90e0ef;

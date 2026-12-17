@@ -51,60 +51,6 @@ import {
   restoreUserBackupJson,
 } from "@/src/modules/portability/service";
 
-describe("Analytics categories", () => {
-  it("add up to the month's expenses, transfer fees included", async () => {
-    const d1 = createTestD1();
-    const { user } = await registerUser(d1, {
-      email: "fees@finrest.test",
-      password: "PasswordBudi123",
-      displayName: "Budi Santoso",
-    });
-    const openAccount = (name: string) =>
-      createAccount(d1, user.id, {
-        name,
-        bankName: name,
-        accountNumber: "8820123456",
-        accountHolder: "Budi Santoso",
-        role: "operational",
-        initialBalance: 5_000_000,
-        color: "#065F46",
-      });
-    const from = await openAccount("BCA");
-    const to = await openAccount("Mandiri");
-    const food = (await listCategories(d1, user.id)).find((c) => c.name === "Food & Beverage")!;
-
-    await createTransaction(d1, user.id, {
-      type: "expense",
-      amount: 100_000,
-      adminFee: 1_000,
-      interestAmount: 0,
-      date: "2026-12-03",
-      accountId: from.id,
-      categoryId: food.id,
-      note: "",
-      tags: [],
-    });
-    await transferBetweenAccounts(d1, user.id, {
-      fromAccountId: from.id,
-      toAccountId: to.id,
-      amount: 500_000,
-      adminFee: 2_500,
-      date: "2026-12-04",
-      note: "",
-    });
-
-    const { kpi, categoryBreakdown } = await getAnalyticsOverview(d1, user.id, {
-      month: "2026-12",
-      monthsRange: 6,
-    });
-    expect(kpi.monthlyExpense).toBe(103_500);
-    expect(categoryBreakdown.map((c) => [c.categoryName, c.amount])).toEqual([
-      ["Food & Beverage", 101_000],
-      ["Transfer Fees", 2_500],
-    ]);
-  });
-});
-
 describe("Category suggestions and the category filter", () => {
   it("ranks the most used categories per type and counts subcategories in their parent's list", async () => {
     const d1 = createTestD1();

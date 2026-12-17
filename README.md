@@ -14,9 +14,9 @@ Dibangun menggunakan **Next.js App Router via `vinext`**, **Cloudflare Workers**
 - **Tabungan Ketat 1-ke-1 & Dana Darurat:** Setiap pos tabungan aktif terikat ke tepat 1 nomor rekening terpisah (ditegakkan Partial Unique Index D1), pembuatan rekening baru seketika dalam 1 langkah, dan target Dana Darurat otomatis dari rata-rata pengeluaran wajib.
 - **Smart Split & Payday Transfer Checklist:** Optimasi surplus 3 fase (Dana Darurat Awal -> Hutang Bunga Tinggi -> Akselerasi Tabungan) yang menghasilkan daftar transfer per nomor rekening lengkap tombol salin & konfirmasi 1-klik atomik.
 - **Transaksi Berulang & Pengingat Jatuh Tempo:** Jadwal rutin gaji/tagihan digabung dengan jatuh tempo cicilan hutang (`Terlambat`, `Hari Ini`, `H-1`, `H-3`, `7 Hari`).
-- **Dashboard, Analitik 6-12 Bulan & Mode Privasi 1-Klik (`Shift + P`):** Net Worth, grafik Recharts 6/12 bulan, breakdown kategori, Burn Rate/Runway, Skor Kesehatan Finansial 4 pilar (0-100), serta toggle tema Terang/Gelap.
+- **Dashboard, Analitik 6-12 Bulan & Mode Privasi 1-Klik (`Shift + P`):** Donat pengeluaran per kategori, grafik pemasukan dan pengeluaran 6/12 bulan, laju pengeluaran dibanding bulan lalu, Skor Kesehatan Finansial 4 pilar (0-100), serta toggle tema Terang/Gelap.
 - **Upload & Scan Transaksi:** Baca foto struk, screenshot, PDF, Excel, dan CSV langsung di perangkat (OCR Tesseract.js, tanpa mengunggah file), lalu periksa sebelum disimpan. Aset OCR disalin otomatis ke `public/ocr/` oleh `npm run dev` dan `npm run build`.
-- **Portabilitas Data:** Export CSV & Excel (`.xlsx`), Import CSV, Excel & PDF dengan deteksi duplikat, Backup/Restore JSON berversi per akun, dan Laporan Bulanan PDF.
+- **Portabilitas Data:** Export CSV & Excel (`.xlsx`), Import CSV, Excel & PDF dengan deteksi duplikat, Backup/Restore JSON berversi per akun, dan Laporan Bulanan PDF (termasuk Net Worth dan Burn Rate/Runway).
 
 ## Menjalankan Secara Lokal
 

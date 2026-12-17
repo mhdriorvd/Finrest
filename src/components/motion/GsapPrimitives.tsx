@@ -208,12 +208,14 @@ export function GsapProgressBar({
   );
 }
 
+/** The score out of 100, as a number in a ring. */
 export function GsapHealthRing({
   score,
-  size = 64,
+  className = "size-16",
 }: {
   score: number;
-  size?: number;
+  /** Sets the size. */
+  className?: string;
 }) {
   const clamped = Math.min(100, Math.max(0, Math.round(score)));
   const radius = 26;
@@ -273,14 +275,11 @@ export function GsapHealthRing({
   return (
     <div
       ref={wrapRef}
-      className="relative shrink-0 flex items-center justify-center"
-      style={{ width: size, height: size }}
+      className={`relative shrink-0 flex items-center justify-center ${className}`}
     >
       <svg
-        width={size}
-        height={size}
         viewBox="0 0 64 64"
-        className="-rotate-90"
+        className="size-full -rotate-90"
         aria-hidden="true"
       >
         <circle
@@ -310,7 +309,10 @@ export function GsapHealthRing({
           strokeDashoffset={targetOffset}
         />
       </svg>
-      <span className="absolute text-sm font-bold leading-[1.2] tabular-nums-idr">{displayScore}</span>
+      <span className="absolute text-xl font-bold leading-[1.2] tabular-nums-idr" aria-hidden="true">
+        {displayScore}
+      </span>
+      <span className="sr-only">{clamped} of 100</span>
     </div>
   );
 }

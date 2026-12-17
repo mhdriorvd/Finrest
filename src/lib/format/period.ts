@@ -13,6 +13,9 @@ import { ledgerDayHeading } from "./ledger";
  */
 export type Period = string;
 
+/** A month that can come from an address: "2026-12". */
+export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export function isMonth(period: Period): boolean {
   return period.length === 7;
 }
@@ -103,6 +106,12 @@ export function periodTitle(period: Period, now = new Date()): string {
   const { fromDate, toDate } = periodRange(period);
   const year = !fromDate.startsWith(thisYear) || !toDate.startsWith(thisYear);
   return formatDateRange(fromDate, toDate, { year });
+}
+
+/** A month in a sentence: "December", with its year only when that is not the current one. */
+export function monthName(month: Period, now = new Date()): string {
+  const title = formatMonthLabelID(month);
+  return month.startsWith(String(now.getFullYear())) ? title.replace(/ \d{4}$/, "") : title;
 }
 
 /** The same for tight spaces: "Dec 2026", "Dec 14", and a range without its years. */
