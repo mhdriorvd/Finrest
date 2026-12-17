@@ -3,9 +3,9 @@ import { AppError } from "@/src/lib/api/http";
 import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 
 export const upsertBudgetSchema = z.object({
-  categoryId: z.string().min(1, "Pilih kategori pengeluaran."),
-  month: z.string().regex(/^\d{4}-\d{2}$/, "Format bulan harus YYYY-MM."),
-  limitAmount: z.number().int().positive("Batas anggaran harus lebih dari 0."),
+  categoryId: z.string().min(1, "Choose an expense category."),
+  month: z.string().regex(/^\d{4}-\d{2}$/, "The month must look like YYYY-MM."),
+  limitAmount: z.number().int().positive("The limit must be above 0."),
 });
 
 export interface BudgetItem {
@@ -139,10 +139,10 @@ export async function upsertBudget(
     .first<{ id: string; type: string }>();
 
   if (!cat) {
-    throw new AppError("Kategori tidak ditemukan.", 404);
+    throw new AppError("Category not found.", 404);
   }
   if (cat.type !== "expense") {
-    throw new AppError("Anggaran hanya dapat diterapkan untuk kategori pengeluaran.", 400);
+    throw new AppError("A budget can only be set for an expense category.", 400);
   }
 
   const nowIso = new Date().toISOString();
@@ -177,7 +177,7 @@ export async function deleteBudget(
     .run();
 
   if (Number(res.meta.changes ?? 0) === 0) {
-    throw new AppError("Anggaran tidak ditemukan.", 404);
+    throw new AppError("Budget not found.", 404);
   }
 }
 

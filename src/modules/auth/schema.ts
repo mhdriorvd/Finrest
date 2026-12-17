@@ -1,21 +1,21 @@
 import { z } from "zod";
 
 export const registerSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid.").max(160),
+  email: z.string().trim().email("Enter a valid email address.").max(160),
   password: z
     .string()
-    .min(8, "Kata sandi minimal 8 karakter.")
-    .max(128, "Kata sandi maksimal 128 karakter."),
+    .min(8, "The password needs at least 8 characters.")
+    .max(128, "The password can have at most 128 characters."),
   displayName: z
     .string()
     .trim()
-    .min(2, "Nama tampilan minimal 2 karakter.")
-    .max(80, "Nama tampilan maksimal 80 karakter."),
+    .min(2, "The display name needs at least 2 characters.")
+    .max(80, "The display name can have at most 80 characters."),
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid."),
-  password: z.string().min(1, "Kata sandi wajib diisi.").max(128),
+  email: z.string().trim().email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password.").max(128),
 });
 
 export const updateProfileSchema = z.object({
@@ -44,21 +44,21 @@ export const updateProfileSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Kata sandi saat ini wajib diisi.").max(128),
+  currentPassword: z.string().min(1, "Enter your current password.").max(128),
   newPassword: z
     .string()
-    .min(8, "Kata sandi baru minimal 8 karakter.")
-    .max(128, "Kata sandi baru maksimal 128 karakter."),
+    .min(8, "The new password needs at least 8 characters.")
+    .max(128, "The new password can have at most 128 characters."),
 });
 
 export const requestResetSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid."),
+  email: z.string().trim().email("Enter a valid email address."),
 });
 
 export const confirmResetSchema = z.object({
-  token: z.string().trim().min(16, "Token reset tidak valid."),
+  token: z.string().trim().min(16, "This reset link is not valid."),
   newPassword: z
     .string()
-    .min(8, "Kata sandi baru minimal 8 karakter.")
-    .max(128, "Kata sandi baru maksimal 128 karakter."),
+    .min(8, "The new password needs at least 8 characters.")
+    .max(128, "The new password can have at most 128 characters."),
 });

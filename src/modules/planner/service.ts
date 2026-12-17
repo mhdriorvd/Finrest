@@ -12,8 +12,8 @@ import { getEmergencyFundSummary, listSavingsGoals } from "@/src/modules/savings
 
 export const createPaydayChecklistSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
-  sourceAccountId: z.string().min(1, "Pilih rekening sumber (rekening gaji)."),
-  incomeAmount: z.number().int().positive("Nominal pemasukan harus lebih dari 0."),
+  sourceAccountId: z.string().min(1, "Choose the account your salary goes to."),
+  incomeAmount: z.number().int().positive("The paycheck must be above 0."),
   essentialExpenseAmount: z.number().int().min(0),
   debtStrategy: z.enum(["avalanche", "snowball", "custom"]).default("avalanche"),
   override: z
@@ -126,7 +126,7 @@ export async function createPaydayChecklist(
 ): Promise<{ id: string; split: SmartSplitResult }> {
   const sourceAcc = await getAccountById(d1, userId, input.sourceAccountId);
   if (!sourceAcc) {
-    throw new AppError("Rekening sumber tidak ditemukan.", 404);
+    throw new AppError("The source account was not found.", 404);
   }
 
   const split = await previewSmartSplitForUser(d1, userId, {
@@ -138,7 +138,7 @@ export async function createPaydayChecklist(
 
   if (split.checklistItems.length === 0) {
     throw new AppError(
-      "Belum ada cicilan hutang atau pos tabungan aktif yang dapat dijadwalkan pada Payday Checklist.",
+      "There is no active debt or savings goal to put on a payday checklist yet.",
       400
     );
   }
@@ -328,10 +328,10 @@ export async function executePaydayChecklistItem(
     }>();
 
   if (!row) {
-    throw new AppError("Item Payday Checklist tidak ditemukan.", 404);
+    throw new AppError("This checklist item was not found.", 404);
   }
   if (row.status === "completed") {
-    throw new AppError("Item transfer ini sudah ditandai selesai sebelumnya.", 409);
+    throw new AppError("This transfer is already marked as done.", 409);
   }
 
   const nowIso = new Date().toISOString();
@@ -341,7 +341,7 @@ export async function executePaydayChecklistItem(
 
   if (row.item_type === "saving_contribution") {
     if (!row.destination_account_id) {
-      throw new AppError("Rekening tujuan tabungan tidak valid.", 400);
+      throw new AppError("The savings account is not valid.", 400);
     }
     statements.push(
       d1

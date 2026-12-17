@@ -13,11 +13,11 @@ import {
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   google_not_configured:
-    "Google Sign-In belum dikonfigurasi. Tambahkan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di environment Cloudflare Workers.",
-  google_denied: "Google Sign-In dibatalkan.",
-  google_state_invalid: "Sesi Google Sign-In kedaluwarsa. Silakan coba lagi.",
-  google_unverified_email: "Email akun Google belum terverifikasi.",
-  google_failed: "Gagal masuk dengan Google. Silakan coba lagi.",
+    "Google sign-in is not available yet. Use your email and password.",
+  google_denied: "Google sign-in was cancelled.",
+  google_state_invalid: "The Google sign-in expired. Try again.",
+  google_unverified_email: "The email of this Google account is not verified.",
+  google_failed: "Could not sign in with Google. Try again.",
 };
 
 function LoginFormContent() {

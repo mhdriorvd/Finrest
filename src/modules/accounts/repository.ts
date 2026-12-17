@@ -15,12 +15,12 @@ export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 
 export const createAccountSchema = z
   .object({
-    name: z.string().trim().min(2, "Nama rekening minimal 2 karakter.").max(80),
-    bankName: z.string().trim().min(2, "Nama bank/penyedia wajib diisi.").max(60),
+    name: z.string().trim().min(2, "The account name needs at least 2 characters.").max(80),
+    bankName: z.string().trim().min(2, "Enter the bank or provider name.").max(60),
     accountNumber: z.string().trim().max(40).default(""),
     accountHolder: z.string().trim().max(80).default(""),
     role: z.enum(ACCOUNT_ROLES).default("operational"),
-    initialBalance: z.number().int().min(0, "Saldo awal tidak boleh negatif.").default(0),
+    initialBalance: z.number().int().min(0, "The opening balance cannot be negative.").default(0),
     color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
   })
   .superRefine((data, ctx) => {
@@ -30,7 +30,7 @@ export const createAccountSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["accountNumber"],
-        message: "Nomor rekening / nomor akun minimal 4 digit untuk rekening non-tunai.",
+        message: "The account number needs at least 4 digits, except for cash.",
       });
     }
   });
@@ -48,11 +48,11 @@ export const updateAccountSchema = z.object({
 
 export const transferSchema = z
   .object({
-    fromAccountId: z.string().min(1, "Pilih rekening asal."),
-    toAccountId: z.string().min(1, "Pilih rekening tujuan."),
-    amount: z.number().int().positive("Nominal transfer harus lebih dari 0."),
+    fromAccountId: z.string().min(1, "Choose the account to transfer from."),
+    toAccountId: z.string().min(1, "Choose the account to transfer to."),
+    amount: z.number().int().positive("The transfer amount must be above 0."),
     adminFee: z.number().int().min(0).default(0),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
     note: z.string().trim().max(200).default(""),
   })
   .superRefine((data, ctx) => {
@@ -60,7 +60,7 @@ export const transferSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["toAccountId"],
-        message: "Rekening asal dan tujuan tidak boleh sama.",
+        message: "Choose two different accounts.",
       });
     }
   });
@@ -197,7 +197,7 @@ export async function createAccount(
 
   const created = await getAccountById(d1, userId, id);
   if (!created) {
-    throw new AppError("Gagal membuat rekening.", 500);
+    throw new AppError("Could not create the account.", 500);
   }
   return created;
 }
@@ -210,12 +210,12 @@ export async function updateAccount(
 ): Promise<AccountRecord> {
   const existing = await getAccountById(d1, userId, accountId);
   if (!existing) {
-    throw new AppError("Rekening tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
 
   if (input.isArchived && existing.linkedSavingsGoalId) {
     throw new AppError(
-      `Rekening ini masih terhubung ke pos tabungan aktif "${existing.linkedSavingsGoalName}". Arsipkan atau pindahkan pos tabungan terlebih dahulu.`,
+      `The active savings goal "${existing.linkedSavingsGoalName}" still uses this account. Archive or move the goal first.`,
       409
     );
   }
@@ -223,7 +223,7 @@ export async function updateAccount(
   const nextRole = input.role ?? existing.role;
   const nextNumber = input.accountNumber !== undefined ? input.accountNumber : existing.accountNumber;
   if (nextRole !== "cash" && nextNumber.trim().length < 4) {
-    throw new AppError("Nomor rekening minimal 4 digit untuk rekening non-tunai.", 400);
+    throw new AppError("The account number needs at least 4 digits, except for cash.", 400);
   }
 
   const nextInitial = input.initialBalance ?? existing.initialBalance;
@@ -264,7 +264,7 @@ export async function updateAccount(
 
   const updated = await getAccountById(d1, userId, accountId);
   if (!updated) {
-    throw new AppError("Rekening tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
   return updated;
 }
@@ -276,10 +276,10 @@ export async function deleteAccount(
 ): Promise<void> {
   const existing = await getAccountById(d1, userId, accountId);
   if (!existing) {
-    throw new AppError("Rekening tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
   if (existing.linkedSavingsGoalId) {
-    throw new AppError("Rekening terhubung ke pos tabungan aktif dan tidak dapat dihapus.", 409);
+    throw new AppError("An active savings goal uses this account, so it cannot be deleted.", 409);
   }
 
   const txCount = await d1
@@ -292,7 +292,7 @@ export async function deleteAccount(
 
   if (Number(txCount?.cnt ?? 0) > 0) {
     throw new AppError(
-      "Rekening yang sudah memiliki riwayat transaksi tidak dapat dihapus. Gunakan fitur Arsipkan agar histori tetap utuh.",
+      "An account with transactions cannot be deleted. Archive it to keep its history.",
       409
     );
   }
@@ -311,10 +311,10 @@ export async function transferBetweenAccounts(
   ]);
 
   if (!fromAcc || !toAcc) {
-    throw new AppError("Rekening asal atau tujuan tidak ditemukan.", 404);
+    throw new AppError("One of the two accounts was not found.", 404);
   }
   if (fromAcc.isArchived || toAcc.isArchived) {
-    throw new AppError("Tidak dapat melakukan transfer menggunakan rekening yang diarsipkan.", 400);
+    throw new AppError("An archived account cannot be used for a transfer.", 400);
   }
 
   const nowIso = new Date().toISOString();
@@ -338,7 +338,7 @@ export async function transferBetweenAccounts(
         input.date,
         fromAcc.id,
         toAcc.id,
-        input.note || `Transfer ke ${toAcc.name}`,
+        input.note || `Transfer to ${toAcc.name}`,
         nowIso,
         nowIso
       ),

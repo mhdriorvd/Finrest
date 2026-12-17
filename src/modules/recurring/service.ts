@@ -4,13 +4,13 @@ import { getTodayISO } from "@/src/lib/format/currency";
 import { getAccountById } from "@/src/modules/accounts/repository";
 
 export const createRecurringSchema = z.object({
-  title: z.string().trim().min(2, "Judul jadwal minimal 2 karakter.").max(100),
+  title: z.string().trim().min(2, "The title needs at least 2 characters.").max(100),
   type: z.enum(["income", "expense"]),
-  amount: z.number().int().positive("Nominal harus lebih dari 0."),
-  accountId: z.string().min(1, "Pilih rekening."),
+  amount: z.number().int().positive("The amount must be above 0."),
+  accountId: z.string().min(1, "Choose an account."),
   categoryId: z.string().nullable().optional(),
   frequency: z.enum(["weekly", "monthly", "yearly"]).default("monthly"),
-  nextRunDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
+  nextRunDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
   autoPost: z.boolean().default(false),
   note: z.string().trim().max(200).default(""),
 });
@@ -160,7 +160,7 @@ export async function createRecurringRule(
 ): Promise<{ id: string }> {
   const acc = await getAccountById(d1, userId, input.accountId);
   if (!acc) {
-    throw new AppError("Rekening tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
   if (input.categoryId) {
     const cat = await d1
@@ -168,7 +168,7 @@ export async function createRecurringRule(
       .bind(input.categoryId, userId)
       .first<{ id: string }>();
     if (!cat) {
-      throw new AppError("Kategori tidak ditemukan.", 404);
+      throw new AppError("Category not found.", 404);
     }
   }
 
@@ -225,7 +225,7 @@ export async function updateRecurringRule(
     }>();
 
   if (!existing) {
-    throw new AppError("Jadwal berulang tidak ditemukan.", 404);
+    throw new AppError("Schedule not found.", 404);
   }
 
   const nowIso = new Date().toISOString();
@@ -264,7 +264,7 @@ export async function deleteRecurringRule(
     .bind(ruleId, userId)
     .run();
   if (Number(res.meta.changes ?? 0) === 0) {
-    throw new AppError("Jadwal berulang tidak ditemukan.", 404);
+    throw new AppError("Schedule not found.", 404);
   }
 }
 
@@ -290,7 +290,7 @@ export async function executeRecurringRule(
     }>();
 
   if (!rule) {
-    throw new AppError("Jadwal berulang tidak ditemukan.", 404);
+    throw new AppError("Schedule not found.", 404);
   }
 
   const amount = override?.amount ?? Number(rule.amount);

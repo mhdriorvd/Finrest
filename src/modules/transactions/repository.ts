@@ -37,11 +37,11 @@ export const updateCategorySchema = z.object({
 
 export const createTransactionSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
-  amount: z.number().int().positive("Nominal transaksi harus lebih dari 0."),
+  amount: z.number().int().positive("The amount must be above 0."),
   adminFee: z.number().int().min(0).default(0),
   interestAmount: z.number().int().min(0).default(0),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
-  accountId: z.string().min(1, "Pilih rekening."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
+  accountId: z.string().min(1, "Choose an account."),
   destinationAccountId: z.string().nullable().optional(),
   categoryId: z.string().nullable().optional(),
   debtId: z.string().nullable().optional(),
@@ -52,7 +52,7 @@ export const createTransactionSchema = z.object({
 });
 
 export const updateTransactionSchema = z.object({
-  amount: z.number().int().positive("Nominal transaksi harus lebih dari 0.").optional(),
+  amount: z.number().int().positive("The amount must be above 0.").optional(),
   adminFee: z.number().int().min(0).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   accountId: z.string().min(1).optional(),
@@ -868,10 +868,10 @@ export async function createTransaction(
 ): Promise<{ id: string }> {
   const account = await getAccountById(d1, userId, input.accountId);
   if (!account) {
-    throw new AppError("Rekening tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
   if (account.isArchived) {
-    throw new AppError("Rekening sudah diarsipkan.", 400);
+    throw new AppError("This account is archived.", 400);
   }
 
   if (input.categoryId) {
@@ -880,21 +880,21 @@ export async function createTransaction(
       .bind(input.categoryId, userId)
       .first<{ id: string }>();
     if (!cat) {
-      throw new AppError("Kategori tidak ditemukan.", 404);
+      throw new AppError("Category not found.", 404);
     }
   }
 
   let destinationAccountId = input.destinationAccountId ?? null;
   if (input.type === "transfer" || input.type === "saving_contribution") {
     if (!destinationAccountId) {
-      throw new AppError("Rekening tujuan wajib dipilih.", 400);
+      throw new AppError("Choose the account to transfer to.", 400);
     }
     if (destinationAccountId === input.accountId) {
-      throw new AppError("Rekening asal dan tujuan tidak boleh sama.", 400);
+      throw new AppError("Choose two different accounts.", 400);
     }
     const dest = await getAccountById(d1, userId, destinationAccountId);
     if (!dest) {
-      throw new AppError("Rekening tujuan tidak ditemukan.", 404);
+      throw new AppError("The account to transfer to was not found.", 404);
     }
   } else {
     destinationAccountId = null;
@@ -975,7 +975,7 @@ export async function createTransaction(
       .bind(input.debtId, userId)
       .first<{ id: string; remaining_amount: number }>();
     if (!debt) {
-      throw new AppError("Data hutang tidak ditemukan.", 404);
+      throw new AppError("Debt not found.", 404);
     }
     const principalReduction = Math.max(0, input.amount - interestAmount);
     const nextRemaining = Math.max(0, Number(debt.remaining_amount) - principalReduction);
@@ -1017,14 +1017,14 @@ export async function updateTransaction(
     }>();
 
   if (!existing) {
-    throw new AppError("Transaksi tidak ditemukan.", 404);
+    throw new AppError("Transaction not found.", 404);
   }
 
   const nextAccountId = input.accountId ?? existing.account_id;
   if (nextAccountId !== existing.account_id) {
     const targetAcc = await getAccountById(d1, userId, nextAccountId);
     if (!targetAcc) {
-      throw new AppError("Rekening baru tidak ditemukan.", 404);
+      throw new AppError("The new account was not found.", 404);
     }
   }
 
@@ -1034,7 +1034,7 @@ export async function updateTransaction(
       .bind(input.categoryId, userId)
       .first<{ id: string }>();
     if (!cat) {
-      throw new AppError("Kategori tidak ditemukan.", 404);
+      throw new AppError("Category not found.", 404);
     }
   }
 
@@ -1172,7 +1172,7 @@ export async function deleteTransaction(
     }>();
 
   if (!existing) {
-    throw new AppError("Transaksi tidak ditemukan.", 404);
+    throw new AppError("Transaction not found.", 404);
   }
 
   const nowIso = new Date().toISOString();

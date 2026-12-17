@@ -67,7 +67,7 @@ const LABEL_SPAN =
   '[grid-area:1/1] inline-flex items-center gap-2 whitespace-nowrap [transition:opacity_200ms_ease,filter_200ms_ease]';
 
 export const HoldButton: React.FC<HoldButtonProps> = ({
-  children = 'Tahan untuk konfirmasi',
+  children = 'Hold to confirm',
   doneLabel = 'Terkonfirmasi',
   icon = null,
   doneIcon = null,
@@ -333,7 +333,7 @@ export const HoldButton: React.FC<HoldButtonProps> = ({
         </span>
       </span>
       <span id={hintId} className="sr-only">
-        Tekan dan tahan selama {Math.round(holdTime / 100) / 10} detik untuk konfirmasi
+        Press and hold for {Math.round(holdTime / 100) / 10} seconds to confirm
       </span>
     </button>
   );

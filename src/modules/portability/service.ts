@@ -4,9 +4,9 @@ import { saveTransactionsBatch } from "@/src/modules/transactions/batch";
 import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 
 export const importRowSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
   type: z.enum(["income", "expense"]),
-  amount: z.number().int().positive("Nominal harus lebih dari 0."),
+  amount: z.number().int().positive("The amount must be above 0."),
   accountId: z.string().min(1),
   categoryId: z.string().nullable().optional(),
   note: z.string().trim().max(240).default(""),
@@ -65,10 +65,10 @@ export async function importTransactionsBatch(
 
   for (const row of input.rows) {
     if (!validAccounts.has(row.accountId)) {
-      throw new AppError("Ada baris impor yang merujuk rekening tidak valid.", 400);
+      throw new AppError("One of the imported rows has an account that does not exist.", 400);
     }
     if (row.categoryId && !validCategories.has(row.categoryId)) {
-      throw new AppError("Ada baris impor yang merujuk kategori tidak valid.", 400);
+      throw new AppError("One of the imported rows has a category that does not exist.", 400);
     }
     const fp = buildDuplicateFingerprint(row);
     if (input.skipDuplicates && existingFingerprints.has(fp)) {
@@ -323,7 +323,7 @@ export async function exportUserBackupJson(
   ]);
 
   if (!profileRow) {
-    throw new AppError("Akun tidak ditemukan.", 404);
+    throw new AppError("Account not found.", 404);
   }
 
   return {

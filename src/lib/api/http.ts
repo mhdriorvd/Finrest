@@ -26,7 +26,7 @@ export function jsonError(message: string, status = 400, details?: unknown): Res
 export function handleApiError(error: unknown, context: string): Response {
   if (error instanceof ZodError) {
     const firstIssue = error.issues[0];
-    return jsonError(firstIssue?.message ?? "Data tidak valid.", 400, error.issues);
+    return jsonError(firstIssue?.message ?? "Some of the data is not valid.", 400, error.issues);
   }
   if (error instanceof AuthError || error instanceof AppError) {
     return jsonError(error.message, error.status);
@@ -34,23 +34,23 @@ export function handleApiError(error: unknown, context: string): Response {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes("UNIQUE constraint failed: savings_goals")) {
     return jsonError(
-      "Rekening ini sudah dipakai oleh pos tabungan aktif lain. Pilih rekening berbeda atau buat rekening baru.",
+      "Another active savings goal already uses this account. Choose a different one or create a new account.",
       409
     );
   }
   console.error(JSON.stringify({ level: "error", context, error: message }));
-  return jsonError("Terjadi kesalahan pada server. Silakan coba lagi.", 500);
+  return jsonError("Something went wrong on the server. Try again.", 500);
 }
 
 export async function requireApiSession(
   request: Request
 ): Promise<{ session: SessionContext } | { response: Response }> {
   if (!verifySameOrigin(request)) {
-    return { response: jsonError("Permintaan ditolak (origin tidak cocok).", 403) };
+    return { response: jsonError("Request refused (origin does not match).", 403) };
   }
   const session = await getSessionFromRequest(request);
   if (!session) {
-    return { response: jsonError("Sesi tidak valid. Silakan masuk kembali.", 401) };
+    return { response: jsonError("Your session has ended. Sign in again.", 401) };
   }
   return { session };
 }

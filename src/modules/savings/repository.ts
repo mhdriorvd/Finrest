@@ -11,12 +11,12 @@ import { getTodayISO } from "@/src/lib/format/currency";
 import { getAccountById } from "@/src/modules/accounts/repository";
 
 const inlineNewAccountSchema = z.object({
-  name: z.string().trim().min(2, "Nama rekening baru minimal 2 karakter.").max(80),
-  bankName: z.string().trim().min(2, "Nama bank wajib diisi.").max(60),
+  name: z.string().trim().min(2, "The new account name needs at least 2 characters.").max(80),
+  bankName: z.string().trim().min(2, "Enter the bank name.").max(60),
   accountNumber: z
     .string()
     .trim()
-    .min(4, "Nomor rekening wajib diisi (minimal 4 digit) untuk pos tabungan 1-ke-1.")
+    .min(4, "A savings goal needs an account number of at least 4 digits.")
     .max(40),
   accountHolder: z.string().trim().max(80).default(""),
   initialBalance: z.number().int().min(0).default(0),
@@ -25,11 +25,11 @@ const inlineNewAccountSchema = z.object({
 
 export const createSavingsGoalSchema = z
   .object({
-    name: z.string().trim().min(2, "Nama pos tabungan minimal 2 karakter.").max(80),
+    name: z.string().trim().min(2, "The goal name needs at least 2 characters.").max(80),
     goalType: z.enum(["emergency", "general"]).default("general"),
     accountId: z.string().optional(),
     newAccount: inlineNewAccountSchema.optional(),
-    targetAmount: z.number().int().positive("Target tabungan harus lebih dari 0."),
+    targetAmount: z.number().int().positive("The target must be above 0."),
     targetDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -45,7 +45,7 @@ export const createSavingsGoalSchema = z
         code: z.ZodIssueCode.custom,
         path: ["accountId"],
         message:
-          "Setiap pos tabungan wajib terhubung ke 1 rekening khusus. Pilih rekening kosong atau buat rekening baru.",
+          "Each savings goal needs an account of its own. Choose a free one or create a new account.",
       });
     }
   });
@@ -65,8 +65,8 @@ export const updateSavingsGoalSchema = z.object({
 });
 
 export const contributeSavingsSchema = z.object({
-  sourceAccountId: z.string().min(1, "Pilih rekening sumber dana."),
-  amount: z.number().int().positive("Nominal setoran harus lebih dari 0."),
+  sourceAccountId: z.string().min(1, "Choose the account to deposit from."),
+  amount: z.number().int().positive("The deposit must be above 0."),
   adminFee: z.number().int().min(0).default(0),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   note: z.string().trim().max(200).default(""),
@@ -238,20 +238,20 @@ export async function createSavingsGoal(
   } else if (targetAccountId) {
     const account = await getAccountById(d1, userId, targetAccountId);
     if (!account) {
-      throw new AppError("Rekening tujuan tabungan tidak ditemukan.", 404);
+      throw new AppError("The savings account was not found.", 404);
     }
     if (account.isArchived) {
-      throw new AppError("Rekening sudah diarsipkan dan tidak bisa dipakai untuk pos baru.", 400);
+      throw new AppError("This account is archived and cannot be used for a new goal.", 400);
     }
     if (!account.accountNumber || account.accountNumber.trim().length < 4) {
       throw new AppError(
-        "Pos tabungan 1-ke-1 wajib terhubung ke rekening yang memiliki nomor rekening.",
+        "A savings goal needs an account that has an account number.",
         400
       );
     }
     if (account.linkedSavingsGoalId) {
       throw new AppError(
-        `Rekening "${account.name}" sudah dipakai oleh pos tabungan "${account.linkedSavingsGoalName}". Pilih rekening terpisah atau buat rekening baru.`,
+        `The savings goal "${account.linkedSavingsGoalName}" already uses "${account.name}". Choose another account or create a new one.`,
         409
       );
     }
@@ -285,7 +285,7 @@ export async function createSavingsGoal(
 
   const created = await getSavingsGoalById(d1, userId, goalId);
   if (!created) {
-    throw new AppError("Gagal membuat pos tabungan.", 500);
+    throw new AppError("Could not create the savings goal.", 500);
   }
   return created;
 }
@@ -298,7 +298,7 @@ export async function updateSavingsGoal(
 ): Promise<SavingsGoalRecord> {
   const existing = await getSavingsGoalById(d1, userId, goalId);
   if (!existing) {
-    throw new AppError("Pos tabungan tidak ditemukan.", 404);
+    throw new AppError("Savings goal not found.", 404);
   }
 
   const nowIso = new Date().toISOString();
@@ -325,7 +325,7 @@ export async function updateSavingsGoal(
 
   const updated = await getSavingsGoalById(d1, userId, goalId);
   if (!updated) {
-    throw new AppError("Pos tabungan tidak ditemukan.", 404);
+    throw new AppError("Savings goal not found.", 404);
   }
   return updated;
 }
@@ -342,14 +342,14 @@ export async function contributeToSavingsGoal(
   ]);
 
   if (!goal) {
-    throw new AppError("Pos tabungan tidak ditemukan.", 404);
+    throw new AppError("Savings goal not found.", 404);
   }
   if (!sourceAccount) {
-    throw new AppError("Rekening sumber dana tidak ditemukan.", 404);
+    throw new AppError("The account to deposit from was not found.", 404);
   }
   if (sourceAccount.id === goal.accountId) {
     throw new AppError(
-      "Rekening sumber dan rekening khusus pos tabungan tidak boleh sama.",
+      "Deposit from a different account than the goal's own.",
       400
     );
   }
@@ -375,7 +375,7 @@ export async function contributeToSavingsGoal(
         sourceAccount.id,
         goal.accountId,
         goal.id,
-        input.note || `Setor tabungan: ${goal.name}`,
+        input.note || `Deposit to ${goal.name}`,
         nowIso,
         nowIso
       ),

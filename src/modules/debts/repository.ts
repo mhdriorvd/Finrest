@@ -14,14 +14,14 @@ export const DEBT_TYPES = [
 ] as const;
 
 export const createDebtSchema = z.object({
-  name: z.string().trim().min(2, "Nama hutang minimal 2 karakter.").max(80),
-  creditor: z.string().trim().min(2, "Nama kreditor wajib diisi.").max(80),
+  name: z.string().trim().min(2, "The debt name needs at least 2 characters.").max(80),
+  creditor: z.string().trim().min(2, "Enter the lender's name.").max(80),
   debtType: z.enum(DEBT_TYPES).default("other"),
-  principalAmount: z.number().int().positive("Pokok hutang harus lebih dari 0."),
+  principalAmount: z.number().int().positive("The principal must be above 0."),
   remainingAmount: z.number().int().min(0).optional(),
   annualInterestRate: z.number().min(0).max(200).default(0),
   interestType: z.enum(["effective", "flat", "zero"]).default("effective"),
-  minimumPayment: z.number().int().positive("Cicilan minimum harus lebih dari 0."),
+  minimumPayment: z.number().int().positive("The minimum payment must be above 0."),
   dueDay: z.number().int().min(1).max(31).default(1),
   defaultSourceAccountId: z.string().nullable().optional(),
   paymentBankName: z.string().trim().max(60).default(""),
@@ -34,11 +34,11 @@ export const updateDebtSchema = createDebtSchema.partial().extend({
 });
 
 export const payDebtSchema = z.object({
-  sourceAccountId: z.string().min(1, "Pilih rekening sumber pembayaran."),
-  amount: z.number().int().positive("Nominal pembayaran harus lebih dari 0."),
+  sourceAccountId: z.string().min(1, "Choose the account to pay from."),
+  amount: z.number().int().positive("The payment must be above 0."),
   interestAmount: z.number().int().min(0).default(0),
   adminFee: z.number().int().min(0).default(0),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "The date must look like YYYY-MM-DD."),
   note: z.string().trim().max(200).default(""),
 });
 
@@ -147,7 +147,7 @@ export async function createDebt(
   if (input.defaultSourceAccountId) {
     const acc = await getAccountById(d1, userId, input.defaultSourceAccountId);
     if (!acc) {
-      throw new AppError("Rekening sumber pembayaran tidak ditemukan.", 404);
+      throw new AppError("The account to pay from was not found.", 404);
     }
   }
 
@@ -190,7 +190,7 @@ export async function createDebt(
 
   const created = await getDebtById(d1, userId, id);
   if (!created) {
-    throw new AppError("Gagal menyimpan hutang.", 500);
+    throw new AppError("Could not save the debt.", 500);
   }
   return created;
 }
@@ -203,13 +203,13 @@ export async function updateDebt(
 ): Promise<DebtRecord> {
   const existing = await getDebtById(d1, userId, debtId);
   if (!existing) {
-    throw new AppError("Data hutang tidak ditemukan.", 404);
+    throw new AppError("Debt not found.", 404);
   }
 
   if (input.defaultSourceAccountId) {
     const acc = await getAccountById(d1, userId, input.defaultSourceAccountId);
     if (!acc) {
-      throw new AppError("Rekening sumber pembayaran tidak ditemukan.", 404);
+      throw new AppError("The account to pay from was not found.", 404);
     }
   }
 
@@ -256,7 +256,7 @@ export async function updateDebt(
 
   const updated = await getDebtById(d1, userId, debtId);
   if (!updated) {
-    throw new AppError("Data hutang tidak ditemukan.", 404);
+    throw new AppError("Debt not found.", 404);
   }
   return updated;
 }
@@ -272,7 +272,7 @@ export async function deleteDebt(
     .run();
 
   if (Number(res.meta.changes ?? 0) === 0) {
-    throw new AppError("Data hutang tidak ditemukan.", 404);
+    throw new AppError("Debt not found.", 404);
   }
 }
 
@@ -288,13 +288,13 @@ export async function recordDebtPayment(
   ]);
 
   if (!debt) {
-    throw new AppError("Data hutang tidak ditemukan.", 404);
+    throw new AppError("Debt not found.", 404);
   }
   if (!sourceAccount) {
-    throw new AppError("Rekening sumber pembayaran tidak ditemukan.", 404);
+    throw new AppError("The account to pay from was not found.", 404);
   }
   if (debt.remainingAmount <= 0) {
-    throw new AppError("Hutang ini sudah lunas.", 400);
+    throw new AppError("This debt is already paid off.", 400);
   }
 
   const debtCat = await d1
@@ -329,7 +329,7 @@ export async function recordDebtPayment(
         sourceAccount.id,
         debtCat?.id ?? null,
         debt.id,
-        input.note || `Cicilan ${debt.name}`,
+        input.note || `Payment for ${debt.name}`,
         nowIso,
         nowIso
       ),

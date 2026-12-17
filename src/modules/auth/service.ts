@@ -167,7 +167,7 @@ export async function registerUser(
     .first<{ id: string }>();
 
   if (existing) {
-    throw new AuthError("Email sudah terdaftar. Langsung masuk ke akun kamu saja.", 409);
+    throw new AuthError("This email is already registered. Sign in instead.", 409);
   }
 
   const now = new Date();
@@ -348,7 +348,7 @@ export async function loginUser(
 
   if (attempt?.locked_until && new Date(attempt.locked_until).getTime() > now.getTime()) {
     throw new AuthError(
-      "Terlalu banyak percobaan gagal. Coba lagi dalam beberapa menit.",
+      "Too many failed attempts. Try again in a few minutes.",
       429
     );
   }
@@ -380,7 +380,7 @@ export async function loginUser(
       .bind(email, nextAttempts, lockedUntil, nowIso)
       .run();
 
-    throw new AuthError("Email atau kata sandi salah.", 401);
+    throw new AuthError("Wrong email or password.", 401);
   }
 
   const sessionId = crypto.randomUUID();
@@ -551,7 +551,7 @@ export async function changeUserPassword(
     .first<{ id: string; password_hash: string; password_salt: string }>();
 
   if (!userRow) {
-    throw new AuthError("Akun tidak ditemukan.", 404);
+    throw new AuthError("Account not found.", 404);
   }
 
   const valid = await verifyPassword(
@@ -560,7 +560,7 @@ export async function changeUserPassword(
     userRow.password_salt
   );
   if (!valid) {
-    throw new AuthError("Kata sandi saat ini tidak sesuai.", 400);
+    throw new AuthError("Your current password is not correct.", 400);
   }
 
   const digest = await hashPassword(input.newPassword);
@@ -625,7 +625,7 @@ export async function confirmPasswordReset(
     .first<{ id: string; user_id: string; expires_at: string; used_at: string | null }>();
 
   if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) {
-    throw new AuthError("Token reset tidak valid atau sudah kedaluwarsa.", 400);
+    throw new AuthError("This reset link is not valid or has expired.", 400);
   }
 
   const digest = await hashPassword(newPassword);

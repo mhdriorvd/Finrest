@@ -8,7 +8,7 @@ import { loginUser } from "@/src/modules/auth/service";
 export async function POST(request: Request) {
   try {
     if (!verifySameOrigin(request)) {
-      return Response.json({ ok: false, error: "Origin tidak valid." }, { status: 403 });
+      return Response.json({ ok: false, error: "Invalid origin." }, { status: 403 });
     }
     const body = loginSchema.parse(await request.json());
     const d1 = await getD1();
