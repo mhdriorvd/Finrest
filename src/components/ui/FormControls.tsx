@@ -189,7 +189,7 @@ export function FintechSelect({
   ariaLabel?: string;
   size?: "md" | "sm";
   minPanelWidth?: number;
-  /** For a page toolbar: no frame, and below `xl` the trigger is only this icon. */
+  /** For a page header: below `lg` the trigger is only this icon. */
   toolbarIcon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -459,17 +459,17 @@ export function FintechSelect({
           size === "sm"
             ? "min-h-[40px] px-3 py-1.5 text-sm"
             : `px-3.5 py-2 ${toolbarIcon ? "text-sm" : "text-base"}`
-        } ${toolbarIcon ? "toolbar-control max-xl:justify-center max-xl:px-0" : ""}`}
+        } ${toolbarIcon ? "icon-control max-lg:justify-center max-lg:px-0" : ""}`}
       >
         {toolbarIcon && (
-          <span className={selected?.leading ? "xl:hidden" : ""}>{toolbarIcon}</span>
+          <span className={selected?.leading ? "lg:hidden" : ""}>{toolbarIcon}</span>
         )}
         <span
-          className={`flex items-center gap-2.5 min-w-0 flex-1 ${toolbarIcon ? "max-xl:hidden" : ""}`}
+          className={`flex items-center gap-2.5 min-w-0 flex-1 ${toolbarIcon ? "max-lg:hidden" : ""}`}
         >
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
-            className={`truncate ${toolbarIcon ? "" : "font-normal"}`}
+            className={`truncate ${toolbarIcon ? "font-bold" : "font-normal"}`}
             style={{
               color: toolbarIcon
                 ? undefined
@@ -484,7 +484,7 @@ export function FintechSelect({
         <ChevronDownIcon
           size={16}
           className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""} ${
-            toolbarIcon ? "max-xl:hidden" : ""
+            toolbarIcon ? "max-lg:hidden" : ""
           }`}
           style={{ color: "var(--text-secondary)" }}
         />
@@ -1085,15 +1085,15 @@ export function FintechMonthPicker({
   onChange,
   ariaLabel = "Select month",
   className = "",
-  toolbar = false,
+  plain = false,
 }: {
   id?: string;
   value: string;
   onChange: (nextYm: string) => void;
   ariaLabel?: string;
   className?: string;
-  /** For a page toolbar: no frame, and below `xl` only the month, tapped to change it. */
-  toolbar?: boolean;
+  /** The month as a heading instead of a field. The step arrows need a wide screen. */
+  plain?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -1229,19 +1229,54 @@ export function FintechMonthPicker({
         )
       : null;
 
+  if (plain) {
+    return (
+      <div ref={triggerRef} className={`inline-flex items-center gap-1 ${className}`}>
+        <button
+          id={id}
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label={`${ariaLabel}: ${label}`}
+          onClick={() => setOpen((prev) => !prev)}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg text-base font-bold leading-[1.5]"
+          style={{ color: "var(--text-primary)" }}
+        >
+          {label}
+          <ChevronDownIcon
+            size={16}
+            className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+            style={{ color: "var(--text-secondary)" }}
+          />
+        </button>
+        {([-1, 1] as const).map((delta) => (
+          <button
+            key={delta}
+            type="button"
+            onClick={() => stepMonth(delta)}
+            aria-label={delta < 0 ? "Previous month" : "Next month"}
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle-hover)] lg:inline-flex"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {delta < 0 ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
+          </button>
+        ))}
+        {panel}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={triggerRef}
       data-open={open ? "true" : "false"}
-      className={`control-shell justify-between gap-1 px-1.5 ${toolbar ? "toolbar-control max-xl:px-1" : "py-1"} ${className}`}
+      className={`control-shell justify-between gap-1 px-1.5 py-1 ${className}`}
     >
       <button
         type="button"
         onClick={() => stepMonth(-1)}
         aria-label="Previous month"
-        className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
-          toolbar ? "max-xl:hidden" : ""
-        }`}
+        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronLeftIcon size={15} />
@@ -1256,11 +1291,7 @@ export function FintechMonthPicker({
         onClick={() => setOpen((prev) => !prev)}
         className="@container tap-target flex min-h-[36px] flex-1 items-center justify-center gap-2 min-w-0 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
       >
-        <CalendarIcon
-          size={15}
-          style={{ color: "var(--brand-primary)" }}
-          className={`shrink-0 ${toolbar ? "@max-[84px]:hidden" : ""}`}
-        />
+        <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
         <span className="whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr">
           {/* A narrow picker shows the short month instead of a cut-off one. */}
           <span className="hidden @min-[154px]:inline">{label}</span>
@@ -1274,9 +1305,7 @@ export function FintechMonthPicker({
         type="button"
         onClick={() => stepMonth(1)}
         aria-label="Next month"
-        className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
-          toolbar ? "max-xl:hidden" : ""
-        }`}
+        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronRightIcon size={15} />

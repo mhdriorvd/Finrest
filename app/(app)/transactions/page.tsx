@@ -36,7 +36,14 @@ import {
   SearchInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
-import { ArrowDownLeftIcon, ArrowUpRightIcon, SearchIcon, WalletIcon } from "@/src/components/ui/Icons";
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  CloseIcon,
+  FilterIcon,
+  SearchIcon,
+  WalletIcon,
+} from "@/src/components/ui/Icons";
 import { parseQrisNote } from "@/src/lib/format/qris";
 import {
   EmptyState,
@@ -44,31 +51,55 @@ import {
   LoadingPanel,
 } from "@/src/components/ui/Primitives";
 
-/** The two everyday types are buttons beside the month. */
-const MAIN_TYPES = [
-  {
-    value: "expense",
-    label: "Expenses",
-    Icon: ArrowUpRightIcon,
-    color: "var(--money-expense)",
-    tint: "var(--money-expense-bg)",
-  },
-  {
-    value: "income",
-    label: "Income",
-    Icon: ArrowDownLeftIcon,
-    color: "var(--money-income)",
-    tint: "var(--money-income-bg)",
-  },
-] as const;
-
-/** The rest open together with the search field on small screens. */
+/** The other types open together with the search field on small screens. */
 const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "", label: "All" },
   { value: "transfer", label: "Transfers" },
   { value: "saving_contribution", label: "Savings" },
   { value: "debt_payment", label: "Debt" },
 ];
+
+/** A month total that also filters the list to the entries behind it. */
+function TotalButton({
+  label,
+  amount,
+  Icon,
+  tone,
+  active,
+  onToggle,
+}: {
+  label: string;
+  amount: string;
+  Icon: typeof ArrowDownLeftIcon;
+  tone: "income" | "expense";
+  active: boolean;
+  onToggle: () => void;
+}) {
+  const TrailingIcon = active ? CloseIcon : FilterIcon;
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onToggle}
+      className="tone-button @container flex-1 min-w-0 px-3 py-2.5 text-left lg:w-[200px] lg:flex-none"
+      style={
+        {
+          "--tone": `var(--money-${tone})`,
+          "--tone-soft": `var(--money-${tone}-bg)`,
+        } as CSSProperties
+      }
+    >
+      <span className="flex items-center gap-1.5 text-sm font-bold leading-[1.5]">
+        <Icon size={16} className="shrink-0" />
+        <span className="flex-1">{label}</span>
+        <TrailingIcon size={14} className="shrink-0" />
+      </span>
+      <span className="block truncate text-base @min-[130px]:text-xl font-bold leading-[1.5] tracking-[-0.02em] tabular-nums-idr">
+        {amount}
+      </span>
+    </button>
+  );
+}
 
 function TransactionsContent() {
   const router = useRouter();
@@ -105,12 +136,11 @@ function TransactionsContent() {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ limit: "500" });
       if (monthFilter) {
         params.set("fromDate", `${monthFilter}-01`);
         params.set("toDate", `${monthFilter}-31`);
       }
-      if (typeFilter) params.set("type", typeFilter);
       if (accountFilter) params.set("accountId", accountFilter);
       if (search.trim()) params.set("search", search.trim());
 
@@ -127,7 +157,7 @@ function TransactionsContent() {
     } finally {
       setLoading(false);
     }
-  }, [monthFilter, typeFilter, accountFilter, search]);
+  }, [monthFilter, accountFilter, search]);
 
   useEffect(() => {
     void loadData();
@@ -267,105 +297,84 @@ function TransactionsContent() {
     if (next) searchBoxRef.current?.querySelector("input")?.focus();
   }
 
+  // The type is filtered here, so the month's totals stay whole while the list narrows.
   const groupedByDate = useMemo(() => {
     const groups = new Map<string, TransactionRecord[]>();
     for (const tx of txResult?.transactions ?? []) {
+      if (typeFilter && tx.type !== typeFilter) continue;
       const list = groups.get(tx.date) ?? [];
       list.push(tx);
       groups.set(tx.date, list);
     }
     return Array.from(groups.entries());
-  }, [txResult]);
+  }, [txResult, typeFilter]);
 
   const net = txResult?.summary.netCashflow ?? 0;
   const period =
     monthFilter === getCurrentMonthISO() ? "this month" : `in ${formatMonthLabelID(monthFilter)}`;
-  // A filtered list is only part of the month, so its result is not what is "left".
-  const isPartial = Boolean(typeFilter || accountFilter || search.trim());
-  const typeLabel = typeFilter
-    ? ([...MAIN_TYPES, ...OTHER_TYPES].find((t) => t.value === typeFilter)?.label ?? "")
-    : "";
-  const otherTypeLabel = OTHER_TYPES.some((t) => t.value === typeFilter) ? typeLabel : "";
-  const foldedFilters = [search.trim(), otherTypeLabel].filter(Boolean);
+  // One account or a search is only part of the month, so its result is not what is "left".
+  const isPartial = Boolean(accountFilter || search.trim());
   const netLabel = isPartial
-    ? [`Net ${period}`, typeLabel, chosenAccountName].filter(Boolean).join(" · ")
-    : `${net < 0 ? "Overspent" : "Left"} ${period}`;
+    ? [`net ${period}`, chosenAccountName].filter(Boolean).join(" · ")
+    : `${net < 0 ? "overspent" : "left"} ${period}`;
+  const otherTypeLabel = typeFilter
+    ? (OTHER_TYPES.find((t) => t.value === typeFilter)?.label ?? "")
+    : "";
+  const foldedFilters = [search.trim(), otherTypeLabel].filter(Boolean);
+  const toggleType = (type: string) => setTypeFilter((current) => (current === type ? "" : type));
 
   return (
     <div className="space-y-5">
-      {/* On desktop the top bar already shows this title. */}
-      <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
-        Cashflow
-      </h1>
-
-      {/* Filters come first because they change both the summary and the list. */}
       <section aria-label="Filter transactions" className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+          {/* On desktop the top bar already shows this title. */}
+          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
+            Cashflow
+          </h1>
+          <div className="col-start-2 row-start-1 flex items-center gap-1 max-lg:-mr-3 lg:gap-2">
+            <FintechSelect
+              id="filter-acc"
+              ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
+              value={accountFilter}
+              onChange={setAccountFilter}
+              options={filterAccountOptions}
+              searchPlaceholder="Search accounts or banks..."
+              className="w-11 lg:w-[190px] shrink-0"
+              toolbarIcon={<WalletIcon size={20} className="shrink-0" />}
+            />
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-expanded={searchOpen}
+              aria-controls="filter-search-box filter-types"
+              aria-label={["Search", ...foldedFilters].join(", ")}
+              data-active={foldedFilters.length > 0 ? "true" : undefined}
+              className="control-shell icon-control w-11! shrink-0 justify-center lg:hidden!"
+            >
+              <SearchIcon size={20} />
+            </button>
+            <SearchInput
+              ariaLabel="Search notes or categories"
+              placeholder="Search notes, categories..."
+              value={search}
+              onChange={setSearch}
+              className="w-[260px]! xl:w-[340px]! max-lg:hidden!"
+            />
+          </div>
           <FintechMonthPicker
             id="filter-month"
             ariaLabel="Filter by month"
             value={monthFilter}
             onChange={setMonthFilter}
-            className="max-xl:flex-1 max-xl:min-w-0 xl:w-[186px] shrink-0"
-            toolbar
-          />
-          <FintechSelect
-            id="filter-acc"
-            ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
-            value={accountFilter}
-            onChange={setAccountFilter}
-            options={filterAccountOptions}
-            searchPlaceholder="Search accounts or banks..."
-            className="w-11 xl:w-[190px] shrink-0"
-            toolbarIcon={<WalletIcon size={18} className="shrink-0" />}
-          />
-          {MAIN_TYPES.map(({ value, label, Icon, color, tint }) => {
-            const active = typeFilter === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                aria-label={`${label} only`}
-                data-active={active ? "true" : undefined}
-                onClick={() => setTypeFilter(active ? "" : value)}
-                className="control-shell toolbar-control w-11! xl:w-auto! shrink-0 justify-center gap-2 xl:px-3.5"
-                style={
-                  {
-                    "--toolbar-active-bg": tint,
-                    "--toolbar-active-text": color,
-                  } as CSSProperties
-                }
-              >
-                <Icon size={18} style={{ color }} />
-                <span className="max-xl:hidden">{label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-expanded={searchOpen}
-            aria-controls="filter-search-box filter-types"
-            aria-label={["Search", ...foldedFilters].join(", ")}
-            data-active={foldedFilters.length > 0 ? "true" : undefined}
-            className="control-shell toolbar-control w-11! shrink-0 justify-center xl:hidden!"
-          >
-            <SearchIcon size={18} />
-          </button>
-          <SearchInput
-            ariaLabel="Search notes or categories"
-            placeholder="Search notes, categories..."
-            value={search}
-            onChange={setSearch}
-            className="toolbar-control flex-1 min-w-0 max-xl:hidden!"
+            className="col-start-1 max-lg:row-start-2 lg:row-start-1 justify-self-start"
+            plain
           />
         </div>
 
         <div
           ref={searchBoxRef}
           id="filter-search-box"
-          className={`xl:hidden ${searchOpen ? "" : "hidden"}`}
+          className={`lg:hidden ${searchOpen ? "" : "hidden"}`}
         >
           <SearchInput
             id="filter-search"
@@ -373,15 +382,14 @@ function TransactionsContent() {
             placeholder="Search notes, categories..."
             value={search}
             onChange={setSearch}
-            className="toolbar-control"
           />
         </div>
 
         <div
           id="filter-types"
           className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${
-            searchOpen ? "" : "max-xl:hidden"
-          } ${otherTypeLabel ? "" : "xl:hidden"}`}
+            searchOpen ? "" : "max-lg:hidden"
+          } ${otherTypeLabel ? "" : "lg:hidden"}`}
           role="tablist"
           aria-label="Filter by other transaction types"
         >
@@ -394,7 +402,7 @@ function TransactionsContent() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTypeFilter(chip.value)}
-                className={`shrink-0 rounded-full px-3.5 py-1 max-xl:min-h-[40px] text-sm leading-[1.5] transition-colors ${
+                className={`shrink-0 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm leading-[1.5] transition-colors ${
                   active ? "font-bold" : "font-normal"
                 }`}
                 style={{
@@ -409,40 +417,46 @@ function TransactionsContent() {
         </div>
       </section>
 
-      {/* One answer first (what is left), the two numbers behind it small. */}
+      {/* One answer first (what is left), then the two totals behind it as filters. */}
       {txResult && (
         <section
           aria-label="Cashflow summary"
-          className="flex flex-col gap-2 py-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6 tabular-nums-idr"
+          className={`flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${
+            searchOpen ? "" : "max-lg:-mt-2.5"
+          }`}
         >
           <div className="min-w-0">
+            <p
+              className="text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+              style={{ color: netColor(net) }}
+            >
+              <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
+            </p>
             <p
               className="truncate text-sm font-normal leading-[1.5]"
               style={{ color: "var(--text-secondary)" }}
             >
               {netLabel}
             </p>
-            <p
-              className="text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2]"
-              style={{ color: netColor(net) }}
-            >
-              <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
-            </p>
           </div>
-          {/* The same arrows as the filter buttons, so the words explain them. */}
-          <p
-            className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-normal leading-[1.5] sm:pb-1"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowDownLeftIcon size={15} style={{ color: "var(--money-income)" }} />
-              In {formatAmount(txResult.summary.totalIncome, privacyMode)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <ArrowUpRightIcon size={15} style={{ color: "var(--money-expense)" }} />
-              Out {formatAmount(txResult.summary.totalExpense, privacyMode)}
-            </span>
-          </p>
+          <div className="flex gap-2.5">
+            <TotalButton
+              label="Income"
+              amount={formatAmount(txResult.summary.totalIncome, privacyMode)}
+              Icon={ArrowDownLeftIcon}
+              tone="income"
+              active={typeFilter === "income"}
+              onToggle={() => toggleType("income")}
+            />
+            <TotalButton
+              label="Expenses"
+              amount={formatAmount(txResult.summary.totalExpense, privacyMode)}
+              Icon={ArrowUpRightIcon}
+              tone="expense"
+              active={typeFilter === "expense"}
+              onToggle={() => toggleType("expense")}
+            />
+          </div>
         </section>
       )}
 
@@ -480,8 +494,7 @@ function TransactionsContent() {
               return (
                 <div key={dateKey} className="py-2">
                   <div
-                    className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-sm font-normal leading-[1.5]"
-                    style={{ color: "var(--text-secondary)" }}
+                    className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-base font-bold leading-[1.5]"
                   >
                     <h2>{ledgerDayHeading(dateKey)}</h2>
                     {dayNet !== null && (

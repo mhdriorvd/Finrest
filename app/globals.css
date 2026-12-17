@@ -618,30 +618,58 @@ html:not(.lenis) {
     cursor: not-allowed;
   }
 
-  /* Filters that sit on the page itself: a soft fill instead of one more frame. */
-  .toolbar-control.control-shell {
-    border-color: transparent;
-    background-color: var(--bg-subtle-hover);
-    box-shadow: none;
-    font-size: var(--type-caption);
-    font-weight: 700;
+  /* On phones and tablets a page filter is a bare icon; wide screens keep the field. */
+  @media (max-width: 1023px) {
+    .icon-control.control-shell {
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    .icon-control.control-shell:hover {
+      background-color: var(--bg-subtle-hover);
+    }
+
+    .icon-control.control-shell:focus-visible,
+    .icon-control.control-shell[data-open="true"] {
+      border-color: var(--brand-focus);
+      box-shadow: var(--ring-focus);
+    }
   }
 
-  .toolbar-control.control-shell:hover {
-    border-color: var(--border-control);
-  }
-
-  .toolbar-control.control-shell:focus-visible,
-  .toolbar-control.control-shell:has(:focus-visible),
-  .toolbar-control.control-shell[data-open="true"] {
+  .icon-control.control-shell[data-active="true"] {
     border-color: var(--brand-focus);
-    box-shadow: var(--ring-focus);
+    background-color: var(--brand-tint);
+    color: var(--brand-text-on-tint);
   }
 
-  .toolbar-control.control-shell[data-active="true"] {
-    border-color: currentColor;
-    background-color: var(--toolbar-active-bg, var(--brand-tint));
-    color: var(--toolbar-active-text, var(--brand-text-on-tint));
+  /* A total that filters the list: raised and tinted so it reads as a button, solid
+     while its filter is on. `--tone` and `--tone-soft` carry the money colour. */
+  .tone-button {
+    border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+    border-radius: 14px;
+    background-color: var(--tone-soft);
+    color: var(--tone);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--tone) 22%, transparent);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 120ms ease,
+      transform 120ms ease;
+  }
+
+  @media (hover: hover) {
+    .tone-button:hover {
+      border-color: var(--tone);
+    }
+  }
+
+  .tone-button:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .tone-button[aria-pressed="true"] {
+    border-color: var(--tone);
+    background-color: var(--tone);
+    color: var(--bg-surface);
   }
 
   .fintech-popover {
