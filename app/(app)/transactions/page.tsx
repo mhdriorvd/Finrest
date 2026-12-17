@@ -29,7 +29,7 @@ import {
   SearchInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
-import { SearchIcon, WalletIcon } from "@/src/components/ui/Icons";
+import { ArrowDownLeftIcon, ArrowUpRightIcon, SearchIcon, WalletIcon } from "@/src/components/ui/Icons";
 import { parseQrisNote } from "@/src/lib/format/qris";
 import {
   EmptyState,
@@ -46,6 +46,24 @@ const QUICK_TYPE_CHIPS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "debt_payment", label: "Debt" },
 ];
 
+/** On phones these two types are buttons beside the month instead of chips. */
+const PHONE_TYPE_BUTTONS = [
+  {
+    value: "expense",
+    label: "Expenses only",
+    Icon: ArrowUpRightIcon,
+    color: "var(--money-expense)",
+    tint: "var(--money-expense-bg)",
+  },
+  {
+    value: "income",
+    label: "Income only",
+    Icon: ArrowDownLeftIcon,
+    color: "var(--money-income)",
+    tint: "var(--money-income-bg)",
+  },
+] as const;
+
 function TransactionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,7 +73,7 @@ function TransactionsContent() {
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
   const [search, setSearch] = useState("");
-  // Phones keep the search field folded behind its icon.
+  // Phones keep the search field and the rarer types folded behind one icon.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -258,8 +276,13 @@ function TransactionsContent() {
     monthFilter === getCurrentMonthISO() ? "this month" : `in ${formatMonthLabelID(monthFilter)}`;
   // A filtered list is only part of the month, so its result is not what is "left".
   const isPartial = Boolean(typeFilter || accountFilter || search.trim());
+  const typeLabel = typeFilter
+    ? (QUICK_TYPE_CHIPS.find((chip) => chip.value === typeFilter)?.label ?? "")
+    : "";
+  const isPhoneButtonType = PHONE_TYPE_BUTTONS.some((button) => button.value === typeFilter);
+  const foldedFilters = [search.trim(), isPhoneButtonType ? "" : typeLabel].filter(Boolean);
   const netLabel = isPartial
-    ? `Net ${period}${chosenAccountName ? ` · ${chosenAccountName}` : ""}`
+    ? [`Net ${period}`, typeLabel, chosenAccountName].filter(Boolean).join(" · ")
     : `${net < 0 ? "Overspent" : "Left"} ${period}`;
 
   return (
@@ -303,15 +326,16 @@ function TransactionsContent() {
       )}
 
       {/* Compact Single-Zone Filter Toolbar (replaces bulky 4-label form box) */}
-      <section aria-label="Filter transactions" className="bento-card p-3 space-y-2.5">
+      <section aria-label="Filter transactions" className="bento-card p-3 flex flex-col gap-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-          <div className="flex sm:grid sm:grid-cols-2 lg:flex items-center gap-2.5 shrink-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <FintechMonthPicker
               id="filter-month"
               ariaLabel="Filter by month"
               value={monthFilter}
               onChange={setMonthFilter}
               className="max-sm:flex-1 max-sm:min-w-0 lg:w-[186px]"
+              phoneCompact
             />
             <FintechSelect
               id="filter-acc"
@@ -320,22 +344,39 @@ function TransactionsContent() {
               onChange={setAccountFilter}
               options={filterAccountOptions}
               searchPlaceholder="Search accounts or banks..."
-              className="max-sm:w-11 max-sm:shrink-0 lg:w-[204px]"
+              className="w-11 max-[359px]:w-10 shrink-0 sm:w-auto lg:w-[204px]"
               phoneIcon={<WalletIcon size={18} />}
             />
-            <div className="relative w-11 shrink-0 sm:hidden">
+            {PHONE_TYPE_BUTTONS.map(({ value, label, Icon, color, tint }) => {
+              const active = typeFilter === value;
+              return (
+                <div key={value} className="w-11 max-[359px]:w-10 shrink-0 sm:hidden">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={label}
+                    onClick={() => setTypeFilter(active ? "" : value)}
+                    className="control-shell justify-center"
+                    style={active ? { backgroundColor: tint, borderColor: color } : undefined}
+                  >
+                    <Icon size={18} style={{ color }} />
+                  </button>
+                </div>
+              );
+            })}
+            <div className="relative w-11 max-[359px]:w-10 shrink-0 sm:hidden">
               <button
                 type="button"
                 onClick={toggleSearch}
                 aria-expanded={searchOpen}
-                aria-controls="filter-search-box"
-                aria-label={search ? `Search: ${search}` : "Search"}
+                aria-controls="filter-search-box filter-types"
+                aria-label={["Search", ...foldedFilters].join(", ")}
                 data-open={searchOpen ? "true" : "false"}
                 className="control-shell justify-center"
               >
                 <SearchIcon size={18} style={{ color: "var(--text-secondary)" }} />
               </button>
-              {search && <ActiveFilterDot />}
+              {foldedFilters.length > 0 && <ActiveFilterDot />}
             </div>
           </div>
 
@@ -355,7 +396,10 @@ function TransactionsContent() {
         </div>
 
         <div
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"
+          id="filter-types"
+          className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 ${
+            searchOpen ? "" : "max-sm:hidden"
+          }`}
           role="tablist"
           aria-label="Filter by transaction type"
         >
@@ -370,7 +414,7 @@ function TransactionsContent() {
                 onClick={() => setTypeFilter(chip.value)}
                 className={`shrink-0 rounded-full px-3.5 py-1 max-sm:min-h-[40px] text-sm leading-[1.5] transition-colors ${
                   active ? "font-bold" : "font-normal"
-                }`}
+                } ${PHONE_TYPE_BUTTONS.some((b) => b.value === chip.value) ? "max-sm:hidden" : ""}`}
                 style={{
                   backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle)",
                   color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",

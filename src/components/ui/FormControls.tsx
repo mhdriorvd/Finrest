@@ -1092,12 +1092,15 @@ export function FintechMonthPicker({
   onChange,
   ariaLabel = "Select month",
   className = "",
+  phoneCompact = false,
 }: {
   id?: string;
   value: string;
   onChange: (nextYm: string) => void;
   ariaLabel?: string;
   className?: string;
+  /** On phones only the month itself: tap it to pick another one. */
+  phoneCompact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -1237,13 +1240,15 @@ export function FintechMonthPicker({
     <div
       ref={triggerRef}
       data-open={open ? "true" : "false"}
-      className={`control-shell justify-between gap-1 px-1.5 py-1 ${className}`}
+      className={`control-shell justify-between gap-1 px-1.5 py-1 ${phoneCompact ? "max-sm:px-1" : ""} ${className}`}
     >
       <button
         type="button"
         onClick={() => stepMonth(-1)}
         aria-label="Previous month"
-        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
+          phoneCompact ? "max-sm:hidden" : ""
+        }`}
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronLeftIcon size={15} />
@@ -1258,7 +1263,11 @@ export function FintechMonthPicker({
         onClick={() => setOpen((prev) => !prev)}
         className="@container tap-target flex min-h-[36px] flex-1 items-center justify-center gap-2 min-w-0 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
       >
-        <CalendarIcon size={15} style={{ color: "var(--brand-primary)" }} className="shrink-0" />
+        <CalendarIcon
+          size={15}
+          style={{ color: "var(--brand-primary)" }}
+          className={`shrink-0 ${phoneCompact ? "@max-[84px]:hidden" : ""}`}
+        />
         <span className="whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr">
           {/* A narrow picker shows the short month instead of a cut-off one. */}
           <span className="hidden @min-[154px]:inline">{label}</span>
@@ -1272,7 +1281,9 @@ export function FintechMonthPicker({
         type="button"
         onClick={() => stepMonth(1)}
         aria-label="Next month"
-        className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+        className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
+          phoneCompact ? "max-sm:hidden" : ""
+        }`}
         style={{ color: "var(--text-secondary)" }}
       >
         <ChevronRightIcon size={15} />
