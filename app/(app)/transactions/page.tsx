@@ -49,11 +49,12 @@ import {
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
-  CalendarIcon,
   CloseIcon,
   FilterIcon,
   SearchIcon,
   SortIcon,
+  TrendDownIcon,
+  TrendUpIcon,
   WalletIcon,
 } from "@/src/components/ui/Icons";
 import { parseQrisNote } from "@/src/lib/format/qris";
@@ -71,18 +72,52 @@ const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "debt_payment", label: "Debt" },
 ];
 
-const expenseMark = <ArrowUpRightIcon size={16} style={{ color: "var(--money-expense)" }} />;
-const incomeMark = <ArrowDownLeftIcon size={16} style={{ color: "var(--money-income)" }} />;
-const dayMark = <CalendarIcon size={16} style={{ color: "var(--text-secondary)" }} />;
+/** A big arrow for the largest, a small one for the smallest, in boxes of one size. */
+function SortMark({ Icon, color, size }: { Icon: typeof SortIcon; color: string; size: number }) {
+  return (
+    <span className="flex size-5 items-center justify-center" style={{ color: `var(${color})` }}>
+      {/* The line keeps its weight while the arrow grows or shrinks. */}
+      <Icon size={size} strokeWidth={Math.min(3, 44 / size)} className="max-w-none shrink-0" />
+    </span>
+  );
+}
+
+const BIG = 28;
+const SMALL = 14;
+const TREND = 18;
 
 /** An order by amount belongs to one type, named before the colon. */
 const SORT_OPTIONS: readonly FintechSelectOption[] = [
-  { value: "expense:highest", label: "Largest expense", leading: expenseMark },
-  { value: "expense:lowest", label: "Smallest expense", leading: expenseMark },
-  { value: "income:highest", label: "Largest income", leading: incomeMark },
-  { value: "income:lowest", label: "Smallest income", leading: incomeMark },
-  { value: "busiest", label: "Most entries per day", leading: dayMark },
-  { value: "quietest", label: "Fewest entries per day", leading: dayMark },
+  {
+    value: "expense:highest",
+    label: "Largest expense",
+    leading: <SortMark Icon={ArrowUpRightIcon} color="--money-expense" size={BIG} />,
+  },
+  {
+    value: "expense:lowest",
+    label: "Smallest expense",
+    leading: <SortMark Icon={ArrowUpRightIcon} color="--money-expense" size={SMALL} />,
+  },
+  {
+    value: "income:highest",
+    label: "Largest income",
+    leading: <SortMark Icon={ArrowDownLeftIcon} color="--money-income" size={BIG} />,
+  },
+  {
+    value: "income:lowest",
+    label: "Smallest income",
+    leading: <SortMark Icon={ArrowDownLeftIcon} color="--money-income" size={SMALL} />,
+  },
+  {
+    value: "busiest",
+    label: "Most entries per day",
+    leading: <SortMark Icon={TrendUpIcon} color="--text-secondary" size={TREND} />,
+  },
+  {
+    value: "quietest",
+    label: "Fewest entries per day",
+    leading: <SortMark Icon={TrendDownIcon} color="--text-secondary" size={TREND} />,
+  },
 ];
 
 /** Shown until the month is loaded: a zero would look like a real total. */

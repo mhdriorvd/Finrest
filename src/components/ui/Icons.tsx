@@ -394,6 +394,24 @@ export function ArrowDownLeftIcon(props: IconProps) {
   );
 }
 
+export function TrendUpIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3 17l6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </BaseIcon>
+  );
+}
+
+export function TrendDownIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3 7l6 6 4-4 8 8" />
+      <path d="M15 17h6v-6" />
+    </BaseIcon>
+  );
+}
+
 export function StarIcon({
   filled = false,
   ...props
