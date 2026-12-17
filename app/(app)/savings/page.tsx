@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
@@ -55,6 +56,7 @@ interface SavingsApiResponse {
 export default function SavingsPage() {
   const { privacyMode } = useAppPreferences();
   const { notify } = useFeedback();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"goals" | "calculators">("goals");
   const [data, setData] = useState<SavingsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -128,6 +130,24 @@ export default function SavingsPage() {
     setFormError(null);
     setFormOpen(true);
   }
+
+  // Payday Split sends people here for the goal that its split is missing.
+  useEffect(() => {
+    if (!data) return;
+    const wanted = new URLSearchParams(window.location.search).get("new");
+    if (wanted !== "emergency" && wanted !== "general") return;
+    router.replace("/savings", { scroll: false });
+    openCreateGoal(
+      wanted === "emergency"
+        ? {
+            name: "Emergency Fund",
+            type: "emergency",
+            target: data.emergency.calculation.recommendedTarget,
+          }
+        : undefined
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   function openContribute(goal: SavingsGoalRecord) {
     const otherAcc = (data?.accounts ?? []).find((a) => a.id !== goal.accountId);

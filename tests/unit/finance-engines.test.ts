@@ -248,6 +248,7 @@ describe("Smart Split 3-phase optimizer", () => {
           remainingAmount: 10_000_000,
           annualInterestRate: 24,
           minimumPayment: 1_000_000,
+          customPriority: 1,
           paymentBankName: "BCA",
           paymentAccountNumber: "0001234567",
         },
@@ -274,6 +275,77 @@ describe("Smart Split 3-phase optimizer", () => {
     });
     expect(res.phase).toBe(3);
     expect(res.amounts.emergencyAmount + res.amounts.goalsAmount).toBe(7_000_000);
+  });
+
+  const debt = (id: string, remainingAmount: number, rate: number, customPriority: number) => ({
+    id,
+    name: id,
+    remainingAmount,
+    annualInterestRate: rate,
+    minimumPayment: 500_000,
+    customPriority,
+    paymentBankName: "BCA",
+    paymentAccountNumber: "0001234567",
+  });
+  const split = (changes: Partial<Parameters<typeof calculateSmartSplit>[0]> = {}) =>
+    calculateSmartSplit({
+      incomeAmount: 12_000_000,
+      essentialExpenseAmount: 4_000_000,
+      emergencyTargetAmount: 24_000_000,
+      currentEmergencyAmount: 5_000_000,
+      debts: [debt("card", 10_000_000, 24, 2), debt("family", 8_000_000, 0, 1)],
+      goals: baseGoals,
+      debtStrategy: "avalanche",
+      ...changes,
+    });
+  const sum = (groups: object) => Object.values(groups).reduce((total, v) => total + v, 0);
+
+  it("accounts for the whole paycheck, minimum payments counted as debt", () => {
+    const res = split();
+    expect(res.groups.debts).toBe(1_000_000 + res.amounts.extraDebtAmount);
+    expect(res.groups.unassigned).toBe(0);
+    expect(sum(res.groups)).toBe(12_000_000);
+    expect(res.checklistItems.reduce((total, i) => total + i.amount, 0)).toBe(8_000_000);
+  });
+
+  it("sends the extra to the first debt of the chosen order, the user's own included", () => {
+    const extraFor = (debtStrategy: "avalanche" | "snowball" | "custom") =>
+      split({ debtStrategy }).checklistItems.find((i) => i.category === "debt_extra")?.debtId;
+    expect(extraFor("avalanche")).toBe("card");
+    expect(extraFor("snowball")).toBe("family");
+    expect(extraFor("custom")).toBe("family");
+  });
+
+  it("names money without a destination instead of dropping it", () => {
+    const noGoals = split({ goals: [], debts: [], currentEmergencyAmount: 0 });
+    expect(noGoals.checklistItems).toEqual([]);
+    expect(noGoals.groups.unassigned).toBe(8_000_000);
+    expect(noGoals.missingGoal).toBe("emergency");
+
+    const funded = { emergencyTargetAmount: 24_000_000, currentEmergencyAmount: 24_000_000 };
+    const onlyEmergency = split({ ...funded, goals: [baseGoals[0]!], debts: [] });
+    expect(onlyEmergency.groups.unassigned).toBe(8_000_000);
+    expect(onlyEmergency.missingGoal).toBe("general");
+
+    // What is left once every debt is gone stays visible too.
+    const smallDebt = split({ ...funded, goals: [baseGoals[0]!], debts: [debt("card", 900_000, 24, 1)] });
+    expect(smallDebt.groups.debts).toBe(900_000);
+    expect(smallDebt.groups.unassigned).toBe(7_100_000);
+    expect(sum(smallDebt.groups)).toBe(12_000_000);
+
+    const ownShares = split({
+      override: { emergencyPercent: 20, extraDebtPercent: 20, goalsPercent: 10 },
+    });
+    expect(ownShares.groups.unassigned).toBe(3_500_000);
+    expect(ownShares.missingGoal).toBeNull();
+  });
+
+  it("says by how much a paycheck falls short", () => {
+    const res = split({ incomeAmount: 4_200_000 });
+    expect(res.surplusAmount).toBe(0);
+    expect(res.shortfallAmount).toBe(800_000);
+    expect(res.groups.debts).toBe(1_000_000);
+    expect(res.groups.unassigned).toBe(0);
   });
 });
 

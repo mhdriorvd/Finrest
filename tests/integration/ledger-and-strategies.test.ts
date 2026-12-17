@@ -30,8 +30,11 @@ import {
 } from "@/src/modules/recurring/service";
 import {
   createPaydayChecklist,
-  executePaydayChecklistItem,
+  deletePaydayChecklist,
+  getPaydaySetup,
   listPaydayChecklists,
+  markPaydayTransferSent,
+  undoPaydayTransferSent,
 } from "@/src/modules/planner/service";
 import { getAnalyticsOverview } from "@/src/modules/analytics/service";
 import {
@@ -417,28 +420,34 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
       customPriority: 1,
     });
 
-    const checklist = await createPaydayChecklist(d1, user.id, {
+    const splitInput = {
       month: "2026-12",
       sourceAccountId: gajiAcc.id,
       incomeAmount: 12_000_000,
       essentialExpenseAmount: 3_000_000,
-      debtStrategy: "avalanche",
-    });
+      debtStrategy: "avalanche" as const,
+    };
+    const checklist = await createPaydayChecklist(d1, user.id, splitInput);
     expect(checklist.split.phase).toBe(1);
 
     const savedChecklists = await listPaydayChecklists(d1, user.id);
     const items = savedChecklists[0]!.items;
     expect(items.length).toBeGreaterThanOrEqual(2);
+    expect(items.map((i) => i.title)).toContain("Kartu Kredit Bank A");
+
+    // A double tap leaves one checklist, with its items once.
+    await expect(createPaydayChecklist(d1, user.id, splitInput)).rejects.toThrow(/already has/);
+    expect(await listPaydayChecklists(d1, user.id)).toEqual(savedChecklists);
 
     const efItem = items.find((i) => i.savingsGoalId === efGoal.id)!;
-    await executePaydayChecklistItem(d1, user.id, efItem.id, "2026-12-06");
+    await markPaydayTransferSent(d1, user.id, efItem.id, "2026-12-06");
     expect((await getAccountById(d1, user.id, efAcc.id))?.currentBalance).toBe(
       1_500_000 + efItem.amount
     );
 
-    // Re-executing an already completed checklist item must fail.
+    // Marking the same transfer twice must fail.
     await expect(
-      executePaydayChecklistItem(d1, user.id, efItem.id, "2026-12-06")
+      markPaydayTransferSent(d1, user.id, efItem.id, "2026-12-06")
     ).rejects.toThrow();
 
     // 6. Recurring rules & due reminders
@@ -517,5 +526,149 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
     const restored = await restoreUserBackupJson(d1, user.id, backup);
     expect(restored.restoredAccounts).toBe(backup.accounts.length);
     expect(restored.restoredTransactions).toBe(backup.transactions.length);
+  });
+});
+
+describe("Payday checklist", () => {
+  async function setUp(email: string) {
+    const d1 = createTestD1();
+    const { user } = await registerUser(d1, {
+      email,
+      password: "PasswordBudi123",
+      displayName: "Budi Santoso",
+    });
+    const account = (name: string, initialBalance: number) =>
+      createAccount(d1, user.id, {
+        name,
+        bankName: name,
+        accountNumber: "8820123456",
+        accountHolder: "Budi Santoso",
+        role: "operational",
+        initialBalance,
+        color: "#065F46",
+      });
+    const salary = await account("BCA", 10_000_000);
+    const debt = await createDebt(d1, user.id, {
+      name: "Card",
+      creditor: "Bank A",
+      debtType: "credit_card",
+      principalAmount: 6_000_000,
+      remainingAmount: 5_000_000,
+      annualInterestRate: 24,
+      interestType: "effective",
+      minimumPayment: 1_000_000,
+      dueDay: 10,
+      defaultSourceAccountId: salary.id,
+      paymentBankName: "",
+      paymentAccountNumber: "",
+      customPriority: 1,
+    });
+    const create = (month: string) =>
+      createPaydayChecklist(d1, user.id, {
+        month,
+        sourceAccountId: salary.id,
+        incomeAmount: 4_000_000,
+        essentialExpenseAmount: 3_000_000,
+        debtStrategy: "avalanche",
+      });
+    const read = async () => ({
+      balance: (await getAccountById(d1, user.id, salary.id))?.currentBalance,
+      debt: (await getDebtById(d1, user.id, debt.id))?.remainingAmount,
+      sent: (await listPaydayChecklists(d1, user.id)).flatMap((c) => c.items.map((i) => i.sent)),
+    });
+    return { d1, user, salary, debt, create, read };
+  }
+
+  it("takes a sent transfer back, from its own page or by deleting it in Cashflow", async () => {
+    const { d1, user, create, read } = await setUp("undo@finrest.test");
+    await create("2026-12");
+    const before = await read();
+    expect(before).toEqual({ balance: 10_000_000, debt: 5_000_000, sent: [false] });
+    const [{ items }] = await listPaydayChecklists(d1, user.id);
+    const item = items[0]!;
+
+    const first = await markPaydayTransferSent(d1, user.id, item.id, "2026-12-25");
+    expect(await read()).toEqual({ balance: 9_000_000, debt: 4_000_000, sent: [true] });
+    await undoPaydayTransferSent(d1, user.id, item.id);
+    expect(await read()).toEqual(before);
+    await expect(undoPaydayTransferSent(d1, user.id, item.id)).rejects.toThrow();
+
+    const second = await markPaydayTransferSent(d1, user.id, item.id, "2026-12-25");
+    expect(second.transactionId).not.toBe(first.transactionId);
+    await deleteTransaction(d1, user.id, second.transactionId);
+    expect(await read()).toEqual(before);
+  });
+
+  it("never raises a debt above what was owed when a transfer is taken back", async () => {
+    const { d1, user, salary, debt, create, read } = await setUp("over@finrest.test");
+    await create("2026-12");
+    const [{ items }] = await listPaydayChecklists(d1, user.id);
+    const pay = (amount: number) =>
+      recordDebtPayment(d1, user.id, debt.id, {
+        sourceAccountId: salary.id,
+        amount,
+        interestAmount: 0,
+        adminFee: 0,
+        date: "2026-12-20",
+        note: "",
+      });
+    await pay(4_700_000);
+    await markPaydayTransferSent(d1, user.id, items[0]!.id, "2026-12-25");
+    expect((await read()).debt).toBe(0);
+    await undoPaydayTransferSent(d1, user.id, items[0]!.id);
+    expect((await read()).debt).toBe(300_000);
+
+    await pay(300_000);
+    await expect(
+      markPaydayTransferSent(d1, user.id, items[0]!.id, "2026-12-25")
+    ).rejects.toThrow(/already paid off/);
+  });
+
+  it("deletes the list but keeps what was sent, and only for its owner", async () => {
+    const { d1, user, create, read } = await setUp("delete@finrest.test");
+    const { id } = await create("2026-12");
+    await create("2027-01");
+    expect((await listPaydayChecklists(d1, user.id)).map((c) => c.month)).toEqual([
+      "2027-01",
+      "2026-12",
+    ]);
+    const item = (await listPaydayChecklists(d1, user.id))[1]!.items[0]!;
+    await markPaydayTransferSent(d1, user.id, item.id, "2026-12-25");
+
+    await expect(deletePaydayChecklist(d1, "someone-else", id)).rejects.toThrow();
+    await deletePaydayChecklist(d1, user.id, id);
+    expect(await read()).toEqual({ balance: 9_000_000, debt: 4_000_000, sent: [false] });
+    await create("2026-12");
+  });
+
+  it("starts from the salary recorded in the month and the real spending", async () => {
+    const { d1, user, salary } = await setUp("setup@finrest.test");
+    const empty = await getPaydaySetup(d1, user.id, "2026-12");
+    expect(empty.paycheck).toBeNull();
+    expect(empty.essentials).toBeNull();
+
+    const categories = await listCategories(d1, user.id);
+    const add = (type: "income" | "expense", name: string, amount: number, date: string) =>
+      createTransaction(d1, user.id, {
+        type,
+        amount,
+        adminFee: 0,
+        interestAmount: 0,
+        date,
+        accountId: salary.id,
+        categoryId: categories.find((c) => c.name === name && c.type === type)!.id,
+        note: "",
+        tags: [],
+      });
+    await add("income", "Salary", 9_000_000, "2026-12-01");
+    await add("income", "Bonus", 2_000_000, "2026-12-02");
+    await add("income", "Salary", 8_000_000, "2026-11-01");
+    await add("expense", "Food & Beverage", 1_000_000, "2026-11-03");
+    await add("expense", "Food & Beverage", 3_000_000, "2026-12-03");
+
+    const setup = await getPaydaySetup(d1, user.id, "2026-12");
+    expect(setup.paycheck).toEqual({ amount: 9_000_000, accountId: salary.id });
+    expect(setup.essentials).toEqual({ amount: 2_000_000, monthsCount: 2 });
+    expect(setup.basis.debts).toHaveLength(1);
   });
 });

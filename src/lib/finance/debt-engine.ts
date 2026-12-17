@@ -81,10 +81,9 @@ function computeMonthlyInterest(debt: DebtInput, currentBalance: number): number
   return Math.round(currentBalance * monthlyRate);
 }
 
-export function sortDebtsByStrategy(
-  debts: readonly DebtInput[],
-  strategy: DebtStrategy
-): DebtInput[] {
+export function sortDebtsByStrategy<
+  T extends Pick<DebtInput, "name" | "remainingAmount" | "annualInterestRate" | "customPriority">,
+>(debts: readonly T[], strategy: DebtStrategy): T[] {
   return [...debts].sort((a, b) => {
     if (strategy === "avalanche") {
       return (

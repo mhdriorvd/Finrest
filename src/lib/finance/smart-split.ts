@@ -1,3 +1,6 @@
+import { sortDebtsByStrategy } from "./debt-engine";
+import type { DebtOrder } from "./debt-plan";
+
 export interface SmartSplitGoalInput {
   id: string;
   name: string;
@@ -18,6 +21,7 @@ export interface SmartSplitDebtInput {
   remainingAmount: number;
   annualInterestRate: number;
   minimumPayment: number;
+  customPriority: number;
   paymentBankName: string;
   paymentAccountNumber: string;
 }
@@ -40,14 +44,41 @@ export interface SmartSplitAllocationItem {
   destinationAccountId?: string;
 }
 
+/** Everything the split needs besides the two amounts and the choices of the user. */
+export interface SmartSplitBasis {
+  emergencyTargetAmount: number;
+  currentEmergencyAmount: number;
+  debts: readonly SmartSplitDebtInput[];
+  goals: readonly SmartSplitGoalInput[];
+}
+
+export interface SmartSplitInput extends SmartSplitBasis {
+  incomeAmount: number;
+  essentialExpenseAmount: number;
+  debtStrategy: DebtOrder;
+  override?: SmartSplitOverride;
+}
+
+/** Where the paycheck goes. Together these are the paycheck, or more when it falls short. */
+export interface SmartSplitGroups {
+  essentials: number;
+  /** Minimum payments and the extra on top of them. */
+  debts: number;
+  emergency: number;
+  goals: number;
+  /** Has nowhere to go yet, so no transfer carries it. */
+  unassigned: number;
+}
+
 export interface SmartSplitResult {
   phase: 1 | 2 | 3;
-  phaseTitle: string;
-  phaseReason: string;
+  reason: string;
   incomeAmount: number;
   essentialBudgetAmount: number;
   minimumDebtTotal: number;
   surplusAmount: number;
+  /** What the paycheck lacks to cover the essentials and the minimum payments. */
+  shortfallAmount: number;
   ratios: {
     emergencyPercent: number;
     extraDebtPercent: number;
@@ -58,6 +89,9 @@ export interface SmartSplitResult {
     extraDebtAmount: number;
     goalsAmount: number;
   };
+  groups: SmartSplitGroups;
+  /** The savings goal that would take in the unassigned amount, if one would. */
+  missingGoal: "emergency" | "general" | null;
   checklistItems: SmartSplitAllocationItem[];
 }
 
@@ -86,16 +120,7 @@ function distributeByWeights(total: number, weights: number[]): number[] {
   return allocations;
 }
 
-export function calculateSmartSplit(input: {
-  incomeAmount: number;
-  essentialExpenseAmount: number;
-  emergencyTargetAmount: number;
-  currentEmergencyAmount: number;
-  debts: readonly SmartSplitDebtInput[];
-  goals: readonly SmartSplitGoalInput[];
-  debtStrategy: "avalanche" | "snowball" | "custom";
-  override?: SmartSplitOverride;
-}): SmartSplitResult {
+export function calculateSmartSplit(input: SmartSplitInput): SmartSplitResult {
   const incomeAmount = Math.max(0, Math.round(input.incomeAmount));
   const essentialBudgetAmount = Math.max(0, Math.round(input.essentialExpenseAmount));
   const activeDebts = input.debts.filter((d) => d.remainingAmount > 0);
@@ -103,7 +128,9 @@ export function calculateSmartSplit(input: {
     (sum, d) => sum + Math.min(Math.round(d.minimumPayment), Math.round(d.remainingAmount)),
     0
   );
-  const surplusAmount = Math.max(0, incomeAmount - essentialBudgetAmount - minimumDebtTotal);
+  const balance = incomeAmount - essentialBudgetAmount - minimumDebtTotal;
+  const surplusAmount = Math.max(0, balance);
+  const shortfallAmount = Math.max(0, -balance);
 
   const hasHighInterestDebt = activeDebts.some(
     (d) => d.annualInterestRate > HIGH_INTEREST_THRESHOLD
@@ -117,24 +144,18 @@ export function calculateSmartSplit(input: {
     essentialBudgetAmount === 0 || input.currentEmergencyAmount >= essentialBudgetAmount;
 
   let phase: 1 | 2 | 3 = 3;
-  let phaseTitle = "Phase 3: Steady saving";
-  let phaseReason =
-    "Your initial emergency buffer is covered and you have no high-interest debt above 12% APR. Top up your emergency fund and put the rest toward your savings goals.";
+  let reason = "Nothing urgent, so each goal gets a part.";
   let ratios = { emergencyPercent: 50, extraDebtPercent: 0, goalsPercent: 50 };
 
   if (!hasInitialEmergencyBuffer) {
     phase = 1;
-    phaseTitle = "Phase 1: Build your initial buffer";
-    phaseReason =
-      "Your emergency fund is below 1 month of essential expenses. Direct 70% of your surplus here first so unexpected costs do not turn into new debt.";
+    reason = "Emergency fund first, it is under one month.";
     ratios = hasAnyDebt
       ? { emergencyPercent: 70, extraDebtPercent: 20, goalsPercent: 10 }
       : { emergencyPercent: 70, extraDebtPercent: 0, goalsPercent: 30 };
   } else if (hasHighInterestDebt) {
     phase = 2;
-    phaseTitle = "Phase 2: Clear high-interest debt";
-    phaseReason =
-      "You have active debt above 12% APR. Put 65% of your surplus toward extra payments to cut down interest costs.";
+    reason = `High-interest debt first, above ${HIGH_INTEREST_THRESHOLD}% a year.`;
     ratios =
       emergencyGap > 0
         ? { emergencyPercent: 25, extraDebtPercent: 65, goalsPercent: 10 }
@@ -157,17 +178,11 @@ export function calculateSmartSplit(input: {
   );
 
   if (input.override) {
-    const ePct = Math.max(0, Math.round(input.override.emergencyPercent));
-    const dPct = Math.max(0, Math.round(input.override.extraDebtPercent));
-    const gPct = Math.max(0, Math.round(input.override.goalsPercent));
-    const totalPct = ePct + dPct + gPct;
-    if (totalPct > 0 && totalPct <= 100) {
-      ratios = {
-        emergencyPercent: ePct,
-        extraDebtPercent: dPct,
-        goalsPercent: gPct,
-      };
-    }
+    ratios = {
+      emergencyPercent: Math.max(0, Math.round(input.override.emergencyPercent)),
+      extraDebtPercent: Math.max(0, Math.round(input.override.extraDebtPercent)),
+      goalsPercent: Math.max(0, Math.round(input.override.goalsPercent)),
+    };
   } else {
     // Rebalance unused buckets when user has no general goals or no active debts.
     if (!hasAnyDebt && ratios.extraDebtPercent > 0) {
@@ -184,7 +199,10 @@ export function calculateSmartSplit(input: {
     }
   }
 
-  const totalRatio = ratios.emergencyPercent + ratios.extraDebtPercent + ratios.goalsPercent;
+  const totalRatio = Math.min(
+    100,
+    ratios.emergencyPercent + ratios.extraDebtPercent + ratios.goalsPercent
+  );
   const [emergencyAmount, extraDebtAmount, goalsAmount] =
     totalRatio > 0
       ? distributeByWeights(Math.round((surplusAmount * totalRatio) / 100), [
@@ -196,15 +214,8 @@ export function calculateSmartSplit(input: {
 
   const checklistItems: SmartSplitAllocationItem[] = [];
 
-  const sortedDebts = [...activeDebts].sort((a, b) => {
-    if (input.debtStrategy === "snowball") {
-      return a.remainingAmount - b.remainingAmount || b.annualInterestRate - a.annualInterestRate;
-    }
-    return b.annualInterestRate - a.annualInterestRate || a.remainingAmount - b.remainingAmount;
-  });
-
   let remainingExtraDebt = extraDebtAmount;
-  for (const debt of sortedDebts) {
+  for (const debt of sortDebtsByStrategy(activeDebts, input.debtStrategy)) {
     const minPay = Math.min(Math.round(debt.minimumPayment), Math.round(debt.remainingAmount));
     const roomForExtra = Math.max(0, Math.round(debt.remainingAmount) - minPay);
     const extraForThis = Math.min(roomForExtra, remainingExtraDebt);
@@ -215,11 +226,8 @@ export function calculateSmartSplit(input: {
       checklistItems.push({
         itemType: "debt_payment",
         category: extraForThis > 0 ? "debt_extra" : "debt_minimum",
-        title:
-          extraForThis > 0
-            ? `Payment + extra: ${debt.name}`
-            : `Minimum payment: ${debt.name}`,
-        bankName: debt.paymentBankName || "Debt payment account",
+        title: debt.name,
+        bankName: debt.paymentBankName,
         accountNumber: debt.paymentAccountNumber,
         amount: totalForDebt,
         debtId: debt.id,
@@ -231,7 +239,7 @@ export function calculateSmartSplit(input: {
     checklistItems.push({
       itemType: "saving_contribution",
       category: "emergency_fund",
-      title: `Transfer to ${emergencyGoal.name}`,
+      title: emergencyGoal.name,
       bankName: emergencyGoal.bankName,
       accountNumber: emergencyGoal.accountNumber,
       amount: emergencyAmount,
@@ -249,7 +257,7 @@ export function calculateSmartSplit(input: {
         checklistItems.push({
           itemType: "saving_contribution",
           category: "savings_goal",
-          title: `Transfer to ${goal.name}`,
+          title: goal.name,
           bankName: goal.bankName,
           accountNumber: goal.accountNumber,
           amount,
@@ -260,20 +268,38 @@ export function calculateSmartSplit(input: {
     });
   }
 
+  const extraDebtPaid = extraDebtAmount - remainingExtraDebt;
+  const groups: SmartSplitGroups = {
+    essentials: essentialBudgetAmount,
+    debts: minimumDebtTotal + extraDebtPaid,
+    emergency: emergencyGoal ? emergencyAmount : 0,
+    goals: generalGoals.length > 0 ? goalsAmount : 0,
+    unassigned: 0,
+  };
+  groups.unassigned = surplusAmount - extraDebtPaid - groups.emergency - groups.goals;
+
+  let missingGoal: SmartSplitResult["missingGoal"] = null;
+  if (groups.unassigned > 0) {
+    if (!emergencyGoal && emergencyAmount > 0) missingGoal = "emergency";
+    else if (generalGoals.length === 0) missingGoal = "general";
+  }
+
   return {
     phase,
-    phaseTitle,
-    phaseReason,
+    reason,
     incomeAmount,
     essentialBudgetAmount,
     minimumDebtTotal,
     surplusAmount,
+    shortfallAmount,
     ratios,
     amounts: {
       emergencyAmount,
       extraDebtAmount,
       goalsAmount,
     },
+    groups,
+    missingGoal,
     checklistItems,
   };
 }

@@ -166,6 +166,18 @@ export function PageHeader({
   );
 }
 
+/** One line of a sheet's `dl`: what it is, and its value at the other end. */
+export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+      <dt className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+        {label}
+      </dt>
+      <dd className="text-base font-bold leading-[1.5] tabular-nums-idr">{children}</dd>
+    </div>
+  );
+}
+
 export function CopyAccountNumber({
   accountNumber,
   bankName,

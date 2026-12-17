@@ -17,10 +17,16 @@ import { AlertIcon, CheckIcon, CloseIcon } from "./Icons";
 
 type NoticeTone = "success" | "info" | "error";
 
+interface NoticeAction {
+  label: string;
+  onAction: () => void;
+}
+
 interface Notice {
   id: number;
   message: string;
   tone: NoticeTone;
+  action?: NoticeAction;
 }
 
 interface ConfirmOptions {
@@ -31,17 +37,17 @@ interface ConfirmOptions {
 
 interface FeedbackContextValue {
   /** A short message at the top of the screen, visible wherever the page is scrolled to. */
-  notify: (message: string, tone?: NoticeTone) => void;
+  notify: (message: string, tone?: NoticeTone, action?: NoticeAction) => void;
   /** Asks before something is removed. Resolves to true only when the user agrees. */
   confirm: (options: ConfirmOptions) => Promise<boolean>;
 }
 
 const FeedbackContext = createContext<FeedbackContextValue | null>(null);
 
-/** Long enough to read: longer messages stay longer, and errors stay twice as long. */
-function readingTime({ message, tone }: Notice): number {
+/** Long enough to read, and twice as long for an error or with something to press. */
+function readingTime({ message, tone, action }: Notice): number {
   const base = Math.max(4000, message.length * 70);
-  return tone === "error" ? base * 2 : base;
+  return tone === "error" || action ? base * 2 : base;
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
@@ -50,10 +56,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const answerRef = useRef<((agreed: boolean) => void) | null>(null);
   const nextId = useRef(0);
 
-  const notify = useCallback((message: string, tone: NoticeTone = "success") => {
-    nextId.current += 1;
-    setNotice({ id: nextId.current, message, tone });
-  }, []);
+  const notify = useCallback<FeedbackContextValue["notify"]>(
+    (message, tone = "success", action) => {
+      nextId.current += 1;
+      setNotice({ id: nextId.current, message, tone, action });
+    },
+    []
+  );
 
   const confirm = useCallback((options: ConfirmOptions) => {
     answerRef.current?.(false);
@@ -147,6 +156,19 @@ function NoticeCard({
           <p className="min-w-0 py-0.5 text-sm font-bold leading-[1.5]" style={{ color: "var(--text-primary)" }}>
             {notice.message}
           </p>
+          {notice.action && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose(null);
+                notice.action?.onAction();
+              }}
+              className="tap-target shrink-0 px-1.5 py-0.5 text-sm font-bold leading-[1.5]"
+              style={{ color: "var(--brand-accent)" }}
+            >
+              {notice.action.label}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onClose(null)}

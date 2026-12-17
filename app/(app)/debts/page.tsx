@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   compareDebtStrategies,
@@ -40,6 +40,7 @@ import { useFeedback } from "@/src/components/ui/Feedback";
 import { ProgressRow, ProgressSummary } from "@/src/components/ui/ProgressPanels";
 import {
   CopyAccountNumber,
+  DetailRow,
   EmptyState,
   ErrorPanel,
   LoadingPanel,
@@ -81,17 +82,6 @@ function DebtLogo({ debt }: { debt: DebtRecord }) {
         <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
       )}
     </span>
-  );
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-      <dt className="text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-        {label}
-      </dt>
-      <dd className="text-base font-bold leading-[1.5] tabular-nums-idr">{children}</dd>
-    </div>
   );
 }
 

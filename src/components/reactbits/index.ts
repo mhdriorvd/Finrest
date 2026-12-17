@@ -5,7 +5,6 @@ export { DecryptedText, type DecryptedTextProps } from './DecryptedText';
 export { GlareHover, type GlareHoverProps } from './GlareHover';
 export { SpotlightCard, type SpotlightCardProps, type SpotlightShape } from './SpotlightCard';
 export { BorderGlow, type BorderGlowProps } from './BorderGlow';
-export { SpringCheck, type SpringCheckProps, type StrikeSide } from './SpringCheck';
 export { SquishSwitch, type SquishSwitchProps } from './SquishSwitch';
 export { HoldButton, type HoldButtonProps, type HoldButtonSize, type HoldButtonDirection } from './HoldButton';
 export { SwipeRow, type SwipeRowProps, type SwipeAction } from './SwipeRow';
