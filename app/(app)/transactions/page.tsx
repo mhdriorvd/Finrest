@@ -21,7 +21,7 @@ import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimit
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import { getIncomeCategoryRank } from "@/src/lib/format/category";
-import { dailySpending, ledgerDayHeading, otherAccountLabel } from "@/src/lib/format/ledger";
+import { dailyNet, ledgerDayHeading, netColor, otherAccountLabel } from "@/src/lib/format/ledger";
 import {
   ActiveFilterDot,
   FintechMonthPicker,
@@ -283,14 +283,7 @@ function TransactionsContent() {
           </p>
           <p
             className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
-            style={{
-              color:
-                net > 0
-                  ? "var(--money-income)"
-                  : net < 0
-                    ? "var(--money-expense)"
-                    : "var(--text-primary)",
-            }}
+            style={{ color: netColor(net) }}
           >
             <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
           </p>
@@ -419,7 +412,7 @@ function TransactionsContent() {
             refreshKey={`${monthFilter}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
           >
             {groupedByDate.map(([dateKey, items]) => {
-              const spending = dailySpending(items);
+              const dayNet = dailyNet(items);
               return (
                 <div key={dateKey} className="space-y-1.5">
                   <div
@@ -427,10 +420,13 @@ function TransactionsContent() {
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <h2>{ledgerDayHeading(dateKey)}</h2>
-                    {spending !== null && (
-                      <span className="tabular-nums-idr shrink-0">
-                        <span className="sr-only">Total expenses </span>
-                        {formatAmount(spending, privacyMode)}
+                    {dayNet !== null && (
+                      <span
+                        className="tabular-nums-idr shrink-0"
+                        style={{ color: netColor(dayNet) }}
+                      >
+                        <span className="sr-only">{dayNet < 0 ? "Overspent " : "Surplus "}</span>
+                        {formatAmount(Math.abs(dayNet), privacyMode)}
                       </span>
                     )}
                   </div>

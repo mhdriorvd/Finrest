@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { formatAmount, formatShortDate, setActiveCurrency } from "@/src/lib/format/currency";
-import { dailySpending, ledgerDayHeading, otherAccountLabel } from "@/src/lib/format/ledger";
+import { dailyNet, ledgerDayHeading, otherAccountLabel } from "@/src/lib/format/ledger";
 
 const now = new Date(2026, 11, 17);
 
@@ -35,24 +35,27 @@ describe("ledgerDayHeading", () => {
   });
 });
 
-describe("dailySpending", () => {
+describe("dailyNet", () => {
   const tx = (type: "income" | "expense" | "transfer" | "debt_payment", amount: number, adminFee = 0) => ({
     type,
     amount,
     adminFee,
   });
 
-  it("adds up the day's expenses and leaves income and transfers out", () => {
-    expect(dailySpending([tx("expense", 50000), tx("debt_payment", 20000), tx("income", 900000), tx("transfer", 70000)])).toBe(70000);
+  it("takes expenses from income and leaves transfers out", () => {
+    expect(dailyNet([tx("income", 900000), tx("expense", 50000), tx("debt_payment", 20000), tx("transfer", 70000)])).toBe(830000);
+    expect(dailyNet([tx("income", 30000), tx("expense", 50000)])).toBe(-20000);
+    expect(dailyNet([tx("expense", 50000), tx("expense", 20000)])).toBe(-70000);
   });
 
-  it("counts fees, so the days add up to the month's Out", () => {
-    expect(dailySpending([tx("expense", 50000, 1000), tx("expense", 20000), tx("transfer", 70000, 2500)])).toBe(73500);
+  it("counts fees, so the days add up to the month's result", () => {
+    expect(dailyNet([tx("expense", 50000, 1000), tx("expense", 20000), tx("transfer", 70000, 2500)])).toBe(-73500);
   });
 
-  it("is empty when one expense already says it all", () => {
-    expect(dailySpending([tx("expense", 50000), tx("income", 900000)])).toBeNull();
-    expect(dailySpending([])).toBeNull();
+  it("is empty when one row already says it all", () => {
+    expect(dailyNet([tx("expense", 50000), tx("transfer", 900000)])).toBeNull();
+    expect(dailyNet([tx("income", 50000)])).toBeNull();
+    expect(dailyNet([])).toBeNull();
   });
 });
 

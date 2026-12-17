@@ -10,23 +10,35 @@ export function ledgerDayHeading(dateIso: string, now = new Date()): string {
 }
 
 /**
- * What a day cost, counted like the month's "Out" (fees included). Null when the
- * day has fewer than two expenses: the total would repeat the only row.
+ * Money in minus money out for a day, counted like the month's result (fees
+ * included). Null when the day has fewer than two incomes or expenses: the total
+ * would repeat the only row.
  */
-export function dailySpending(
+export function dailyNet(
   items: readonly Pick<TransactionRecord, "type" | "amount" | "adminFee">[]
 ): number | null {
-  let total = 0;
-  let expenses = 0;
+  let net = 0;
+  let entries = 0;
   for (const tx of items) {
-    if (tx.type === "income") continue;
-    if (tx.type === "expense" || tx.type === "debt_payment") {
-      total += tx.amount;
-      expenses += 1;
+    if (tx.type === "income") {
+      net += tx.amount;
+      entries += 1;
+      continue;
     }
-    total += tx.adminFee;
+    if (tx.type === "expense" || tx.type === "debt_payment") {
+      net -= tx.amount;
+      entries += 1;
+    }
+    net -= tx.adminFee;
   }
-  return expenses >= 2 ? total : null;
+  return entries >= 2 ? net : null;
+}
+
+/** Green for a surplus, red for a deficit. */
+export function netColor(net: number): string {
+  if (net > 0) return "var(--money-income)";
+  if (net < 0) return "var(--money-expense)";
+  return "var(--text-primary)";
 }
 
 /** The account line of a row. With one account chosen, only the other side of a transfer is news. */
