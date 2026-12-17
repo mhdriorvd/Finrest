@@ -27,6 +27,31 @@ export function formatHealthGradeLabel(grade: FinancialHealthScoreResult["gradeL
   }
 }
 
+const NO_INCOME = "No income recorded this month";
+
+const PILLAR_PROBLEMS: Record<HealthPillarScore["key"], string> = {
+  savings_rate: "Savings rate is low",
+  dti_ratio: "Debt payments are high",
+  emergency_fund: "Emergency fund is low",
+  budget_adherence: "Some budgets are over their limit",
+};
+
+/** The one thing to fix first, in a few words. What is not set up yet comes after real problems. */
+export function describeWeakestPillar(pillars: readonly HealthPillarScore[]): string {
+  for (const status of ["critical", "warning", "not_configured"] as const) {
+    const [weakest] = pillars
+      .filter((p) => p.status === status)
+      .sort((a, b) => a.score / a.maxScore - b.score / b.maxScore);
+    if (!weakest) continue;
+    if (weakest.metricText === NO_INCOME) return NO_INCOME;
+    if (status !== "not_configured") return PILLAR_PROBLEMS[weakest.key];
+    return weakest.key === "emergency_fund"
+      ? "No emergency fund target yet"
+      : "No monthly budgets yet";
+  }
+  return "Everything looks good";
+}
+
 export interface BurnRateResult {
   averageMonthlyExpense: number;
   liquidAssets: number;
@@ -119,7 +144,7 @@ export function calculateFinancialHealthScore(input: {
       label: "Savings rate",
       score: savingsScore,
       maxScore: 25,
-      metricText: income > 0 ? `${savingsRatePct}% of income` : "No income recorded this month",
+      metricText: income > 0 ? `${savingsRatePct}% of income` : NO_INCOME,
       status: savingsStatus,
     },
     {

@@ -5,7 +5,7 @@ import { maskAccountNumber } from "@/src/lib/format/currency";
 import { AnimatedIDR } from "@/src/components/motion/GsapPrimitives";
 import { GlareHover } from "@/src/components/reactbits";
 import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
-import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "@/src/components/ui/Icons";
+import { CheckIcon, CopyIcon } from "@/src/components/ui/Icons";
 
 export interface AtmCardTheme {
   gradient: string;
@@ -234,9 +234,9 @@ export interface AtmBankCardProps {
   isMaster?: boolean;
   isArchived?: boolean;
   privacyMode?: boolean;
-  onTogglePrivacy?: () => void;
   variant?: "hero" | "compact";
-  footerExtra?: ReactNode;
+  /** Takes the place of the logo and the title, such as an account picker. */
+  heading?: ReactNode;
   topRightExtra?: ReactNode;
   className?: string;
 }
@@ -254,9 +254,8 @@ export function AtmBankCard({
   isMaster = false,
   isArchived = false,
   privacyMode = false,
-  onTogglePrivacy,
   variant = "compact",
-  footerExtra,
+  heading,
   topRightExtra,
   className = "",
 }: AtmBankCardProps) {
@@ -277,11 +276,10 @@ export function AtmBankCard({
     }
   }
 
-  const sizeClasses = isMaster
-    ? "min-h-[268px] sm:min-h-[284px] p-5 sm:p-7"
-    : isHero
-      ? "h-[216px] sm:h-[224px] p-5 sm:p-6"
-      : "h-[216px] sm:h-[224px] p-5";
+  // The hero keeps one size, whichever account it shows.
+  const sizeClasses = isHero
+    ? "h-full min-h-[208px] p-5 sm:min-h-[216px] sm:p-6"
+    : "h-[216px] sm:h-[224px] p-5";
 
   return (
     <GlareHover
@@ -312,38 +310,24 @@ export function AtmBankCard({
         <circle cx="60" cy="230" r="110" fill={cardTheme.accentDot} fillOpacity="0.28" />
       </svg>
 
-      <div className={`relative z-10 flex h-full flex-col justify-between ${isMaster ? "gap-5" : "gap-3"}`}>
+      <div className="relative z-10 flex h-full flex-col justify-between gap-3">
         {/* Card Header: Bank Brand + Chip + Contactless / Controls */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {isMaster ? (
-              <span
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-bold text-base leading-[1.2] tracking-tight"
-                aria-hidden="true"
-              >
-                F
-              </span>
-            ) : bankName ? (
-              <div className="shrink-0 drop-shadow-sm">
-                <BankLogoMark bankName={bankName} size="sm" />
-              </div>
-            ) : null}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-base font-bold leading-[1.2] truncate text-white">
-                  {title}
-                </p>
-                {badge && isHero && (
-                  <span className="shrink-0 rounded-full bg-white/14 border border-white/16 px-2.5 py-0.5 text-xs font-bold leading-[1.2] text-white/95 max-[359px]:hidden">
-                    {badge}
-                  </span>
+          {heading ?? (
+            <div className="flex items-center gap-3 min-w-0">
+              {bankName && (
+                <div className="shrink-0 drop-shadow-sm">
+                  <BankLogoMark bankName={bankName} size="sm" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-base font-bold leading-[1.2] truncate text-white">{title}</p>
+                {subtitle && (
+                  <p className="text-xs font-normal leading-[1.5] text-white/80 truncate mt-0.5">{subtitle}</p>
                 )}
               </div>
-              {subtitle && (
-                <p className="text-xs font-normal leading-[1.5] text-white/80 truncate mt-0.5">{subtitle}</p>
-              )}
             </div>
-          </div>
+          )}
 
           <div className="flex items-center gap-2 shrink-0">
             {secondaryPill && (
@@ -351,25 +335,21 @@ export function AtmBankCard({
                 {secondaryPill}
               </span>
             )}
-            {onTogglePrivacy && (
-              <button
-                type="button"
-                onClick={onTogglePrivacy}
-                aria-label={privacyMode ? "Show balance" : "Hide balance"}
-                className="hero-glass-btn tap-target inline-flex h-9 w-9 items-center justify-center rounded-full"
-              >
-                {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-              </button>
-            )}
             {topRightExtra}
-            {!onTogglePrivacy && !topRightExtra && <ContactlessSvg />}
+            {!isHero && !topRightExtra && <ContactlessSvg />}
           </div>
         </div>
 
         {/* Middle: EMV Chip + Main Balance */}
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.08em] font-normal leading-[1.5] text-white/75">
+            <p
+              className={
+                isHero
+                  ? "text-sm font-normal leading-[1.5] text-white/80"
+                  : "text-xs uppercase tracking-[0.08em] font-normal leading-[1.5] text-white/75"
+              }
+            >
               {balanceLabel}
             </p>
             <div
@@ -402,45 +382,41 @@ export function AtmBankCard({
           </div>
         </div>
 
-        {/* Bottom: Card/Account Number + Copy + Holder/Network */}
-        <div className="pt-3 border-t border-white/12 flex flex-nowrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono-account text-xs font-normal leading-[1.5] tracking-[0.08em] text-white/90 truncate">
-              {accountNumber
-                ? formatGroupedAccountNumber(accountNumber, privacyMode)
-                : isMaster
-                  ? "FINREST · ALL ACCOUNTS"
+        {/* Bottom: Card/Account Number + Copy + Holder/Network. All accounts together have none. */}
+        {!isMaster && (
+          <div className="pt-3 border-t border-white/12 flex flex-nowrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono-account text-xs font-normal leading-[1.5] tracking-[0.08em] text-white/90 truncate">
+                {accountNumber
+                  ? formatGroupedAccountNumber(accountNumber, privacyMode)
                   : "CASH WALLET"}
-            </span>
-            {accountNumber.trim() && (
-              <button
-                type="button"
-                onClick={handleCopy}
-                aria-label={`Copy account number for ${title}`}
-                className="tap-target shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white transition-colors"
-              >
-                {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
-                <span>{copied ? "Copied" : "Copy"}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {holderName && (
-              <span className="hidden sm:inline-block text-xs font-normal leading-[1.5] uppercase tracking-wider text-white/80 truncate max-w-[96px]">
-                {holderName}
               </span>
-            )}
-            {/* Dual overlapping fintech emblem */}
-            <span className="inline-flex items-center" aria-hidden="true">
-              <span className="h-5 w-5 rounded-full bg-white/30" />
-              <span className="-ml-2 h-5 w-5 rounded-full border border-white/40" style={{ backgroundColor: cardTheme.accentDot, opacity: 0.78 }} />
-            </span>
-          </div>
-        </div>
+              {accountNumber.trim() && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  aria-label={`Copy account number for ${title}`}
+                  className="tap-target shrink-0 inline-flex items-center gap-1 rounded-full bg-white/14 hover:bg-white/24 border border-white/16 px-2.5 py-1 text-xs font-bold leading-[1.2] text-white transition-colors"
+                >
+                  {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+              )}
+            </div>
 
-        {footerExtra && (
-          <div className="pt-1 border-t border-white/10">{footerExtra}</div>
+            <div className="flex items-center gap-2 shrink-0">
+              {holderName && (
+                <span className="hidden sm:inline-block text-xs font-normal leading-[1.5] uppercase tracking-wider text-white/80 truncate max-w-[96px]">
+                  {holderName}
+                </span>
+              )}
+              {/* Dual overlapping fintech emblem */}
+              <span className="inline-flex items-center" aria-hidden="true">
+                <span className="h-5 w-5 rounded-full bg-white/30" />
+                <span className="-ml-2 h-5 w-5 rounded-full border border-white/40" style={{ backgroundColor: cardTheme.accentDot, opacity: 0.78 }} />
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </GlareHover>

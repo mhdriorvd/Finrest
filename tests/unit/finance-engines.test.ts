@@ -15,7 +15,11 @@ import {
   calculateSavingsGoalProgress,
 } from "@/src/lib/finance/savings-planner";
 import { calculateSmartSplit } from "@/src/lib/finance/smart-split";
-import { calculateBurnRate, calculateFinancialHealthScore } from "@/src/lib/finance/health-score";
+import {
+  calculateBurnRate,
+  calculateFinancialHealthScore,
+  describeWeakestPillar,
+} from "@/src/lib/finance/health-score";
 
 describe("Web Crypto security helpers", () => {
   it("hashes passwords with unique salts and verifies accurately", async () => {
@@ -304,5 +308,32 @@ describe("Financial Health Score & Burn Rate", () => {
     const burn = calculateBurnRate({ monthlyExpenses: [4_000_000, 5_000_000, 0], liquidAssets: 27_000_000 });
     expect(burn.averageMonthlyExpense).toBe(4_500_000);
     expect(burn.runwayMonths).toBe(6);
+  });
+
+  it("names the one thing to fix first", () => {
+    const weakest = (changes: Partial<Parameters<typeof calculateFinancialHealthScore>[0]>) =>
+      describeWeakestPillar(
+        calculateFinancialHealthScore({
+          monthlyIncome: 10_000_000,
+          monthlyExpense: 5_000_000,
+          monthlyDebtPayments: 0,
+          currentEmergencyBalance: 10_000_000,
+          emergencyTargetAmount: 10_000_000,
+          totalBudgetCategories: 4,
+          withinBudgetCategories: 4,
+          ...changes,
+        }).pillars
+      );
+    expect(weakest({})).toBe("Everything looks good");
+    expect(weakest({ currentEmergencyBalance: 2_500_000 })).toBe("Emergency fund is low");
+    expect(weakest({ monthlyDebtPayments: 6_000_000 })).toBe("Debt payments are high");
+    expect(weakest({ withinBudgetCategories: 1 })).toBe("Some budgets are over their limit");
+    expect(weakest({ monthlyExpense: 11_000_000 })).toBe("Savings rate is low");
+    expect(weakest({ monthlyIncome: 0, monthlyExpense: 0 })).toBe("No income recorded this month");
+    // A real problem comes before something that is only not set up.
+    expect(weakest({ emergencyTargetAmount: 0 })).toBe("No emergency fund target yet");
+    expect(weakest({ emergencyTargetAmount: 0, withinBudgetCategories: 3 })).toBe(
+      "Some budgets are over their limit"
+    );
   });
 });
