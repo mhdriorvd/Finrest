@@ -23,7 +23,7 @@ import { usePwaInstall } from "@/src/components/pwa/PwaProvider";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
 import { useFeedback } from "@/src/components/ui/Feedback";
-import { ErrorPanel, LoadingPanel } from "@/src/components/ui/Primitives";
+import { ErrorPanel, LoadingPanel, PageHeader } from "@/src/components/ui/Primitives";
 import { FintechSelect, FintechSwitch, PasswordInput } from "@/src/components/ui/FormControls";
 import { UserAvatar } from "@/src/components/ui/UserAvatar";
 
@@ -241,16 +241,14 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <div>
-        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">
-          {isId ? "Pengaturan Aplikasi" : "App Settings"}
-        </h1>
-        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-          {isId
+      <PageHeader
+        title={isId ? "Pengaturan Aplikasi" : "App Settings"}
+        description={
+          isId
             ? "Atur kategori cashflow, tampilan, profil, dan keamanan akun."
-            : "Manage cashflow categories, display, profile, and account security."}
-        </p>
-      </div>
+            : "Manage cashflow categories, display, profile, and account security."
+        }
+      />
 
       {error && <ErrorPanel message={error} onRetry={loadProfile} />}
 

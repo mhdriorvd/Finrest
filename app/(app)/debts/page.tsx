@@ -39,6 +39,7 @@ import {
   ErrorPanel,
   LoadingPanel,
   Modal,
+  PageHeader,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -83,7 +84,7 @@ export default function DebtsPage() {
   const [payDebt, setPayDebt] = useState<DebtRecord | null>(null);
   const [paySourceId, setPaySourceId] = useState("");
   const [payAmount, setPayAmount] = useState("");
-  const [payInterest, setPayInterest] = useState("0");
+  const [payInterest, setPayInterest] = useState("");
   const [payDate, setPayDate] = useState(getTodayISO());
   const [payNote, setPayNote] = useState("");
   const [paySaving, setPaySaving] = useState(false);
@@ -171,7 +172,7 @@ export default function DebtsPage() {
     setPayDebt(debt);
     setPaySourceId(debt.defaultSourceAccountId ?? accounts[0]?.id ?? "");
     setPayAmount(String(Math.min(debt.minimumPayment, debt.remainingAmount)));
-    setPayInterest("0");
+    setPayInterest("");
     setPayDate(getTodayISO());
     setPayNote(`Payment for ${debt.name}`);
   }
@@ -251,22 +252,19 @@ export default function DebtsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Debt Payoff</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            Compare Avalanche, Snowball, and Custom Priority to minimize interest.
-          </p>
-        </div>
+      <PageHeader
+        title="Debt Payoff"
+        description="Compare Avalanche, Snowball, and Custom Priority to minimize interest."
+      >
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
+          className="btn-primary px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Debt</span>
         </button>
-      </div>
+      </PageHeader>
 
       {/* Clean Data-First Debt Summary Strip */}
       <section className="bento-card p-5 sm:p-6 space-y-4">
@@ -635,7 +633,7 @@ export default function DebtsPage() {
                       type="button"
                       onClick={() => openPayModal(debt)}
                       disabled={accounts.length === 0}
-                      className="btn-primary flex-1 text-sm"
+                      className="btn-secondary flex-1 text-sm"
                     >
                       Record Payment
                     </button>

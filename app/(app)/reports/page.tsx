@@ -19,7 +19,7 @@ import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
 import { UploadFlow } from "@/src/components/upload/UploadFlow";
 import { useFeedback } from "@/src/components/ui/Feedback";
-import { ErrorPanel, LoadingPanel, Modal } from "@/src/components/ui/Primitives";
+import { ErrorPanel, LoadingPanel, Modal, PageHeader } from "@/src/components/ui/Primitives";
 import {
   FintechMonthPicker,
   FintechSwitch,
@@ -163,12 +163,10 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Exports &amp; Backup</h1>
-        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-          Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON.
-        </p>
-      </div>
+      <PageHeader
+        title="Exports & Backup"
+        description="Download monthly PDF reports, export or import spreadsheets, and back up your account as JSON."
+      />
 
       {error && <ErrorPanel message={error} onRetry={loadBase} />}
 
@@ -252,7 +250,7 @@ export default function ReportsPage() {
               borderTop: "1px solid var(--border-subtle)",
             }}
           >
-            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm">
+            <button type="button" disabled={busy} onClick={handleBackupDownload} className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm">
               Download JSON Backup
             </button>
             <label className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm">

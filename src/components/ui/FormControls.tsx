@@ -1263,7 +1263,7 @@ export function FintechMonthPicker({
     <div
       ref={triggerRef}
       data-open={open ? "true" : "false"}
-      className={`control-shell justify-between gap-1 px-1.5 py-1 ${className}`}
+      className={`control-shell justify-between gap-1 px-1.5 py-[3px] ${className}`}
     >
       <button
         type="button"

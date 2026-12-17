@@ -42,8 +42,6 @@ interface TonePalette {
   fgLight: string;
   bgDark: string;
   fgDark: string;
-  chartLight: readonly string[];
-  chartDark: readonly string[];
 }
 
 const TONE_PALETTES: Record<CategoryToneFamily, TonePalette> = {
@@ -52,40 +50,30 @@ const TONE_PALETTES: Record<CategoryToneFamily, TonePalette> = {
     fgLight: "#006BA6",
     bgDark: "rgba(56, 189, 248, 0.16)",
     fgDark: "#7DD3FC",
-    chartLight: ["#0077B6", "#023E8A", "#0096C7"],
-    chartDark: ["#38BDF8", "#0EA5E9", "#90E0EF"],
   },
   indigo: {
     bgLight: "#ECEFFE",
     fgLight: "#4338CA",
     bgDark: "rgba(129, 140, 248, 0.17)",
     fgDark: "#A5B4FC",
-    chartLight: ["#4338CA", "#6366F1", "#312E81"],
-    chartDark: ["#818CF8", "#A5B4FC", "#6366F1"],
   },
   amber: {
     bgLight: "#FEF3E2",
     fgLight: "#B45309",
     bgDark: "rgba(251, 191, 36, 0.16)",
     fgDark: "#FCD34D",
-    chartLight: ["#D97706", "#B45309", "#F59E0B"],
-    chartDark: ["#FBBF24", "#FCD34D", "#F59E0B"],
   },
   rose: {
     bgLight: "#FFF1F2",
     fgLight: "#BE123C",
     bgDark: "rgba(251, 113, 133, 0.16)",
     fgDark: "#FDA4AF",
-    chartLight: ["#E11D48", "#BE123C", "#F43F5E"],
-    chartDark: ["#FB7185", "#FDA4AF", "#F43F5E"],
   },
   slate: {
     bgLight: "#EDF2F7",
     fgLight: "#475569",
     bgDark: "rgba(148, 163, 184, 0.16)",
     fgDark: "#CBD5E1",
-    chartLight: ["#475569", "#64748B", "#334155"],
-    chartDark: ["#94A3B8", "#CBD5E1", "#64748B"],
   },
 };
 
@@ -387,17 +375,6 @@ export function resolveCategoryMeta(name: string, type?: string): CategoryVisual
   }
 
   return { tone: "slate", kind: "other" };
-}
-
-export function resolveCategoryChartColor(
-  name: string,
-  theme: "light" | "dark",
-  shadeIndex = 0,
-  type?: string
-): string {
-  const { tone } = resolveCategoryMeta(name, type);
-  const ramp = theme === "dark" ? TONE_PALETTES[tone].chartDark : TONE_PALETTES[tone].chartLight;
-  return ramp[shadeIndex % ramp.length];
 }
 
 function Glyph({ kind, ...props }: { kind: CategoryIconKind } & SVGProps<SVGSVGElement>) {

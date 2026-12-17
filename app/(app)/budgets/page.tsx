@@ -30,6 +30,7 @@ import {
   ErrorPanel,
   LoadingPanel,
   Modal,
+  PageHeader,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -188,39 +189,33 @@ export default function BudgetsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Compact Neo-Bank Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Monthly Budgets</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            Category spending caps with alerts at 80% and 100%.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:flex-auto">
-          <FintechMonthPicker
-            id="budget-month"
-            ariaLabel="Select budget month"
-            value={month}
-            onChange={setMonth}
-            className="sm:w-[196px]"
-          />
-          <button
-            type="button"
-            onClick={handleCopyPrev}
-            className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
-          >
-            Copy Last Month
-          </button>
-          <button
-            type="button"
-            onClick={() => openAdd()}
-            className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
-          >
-            <PlusIcon size={16} />
-            <span>Set Limit</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Monthly Budgets"
+        description="Category spending caps with alerts at 80% and 100%."
+      >
+        <FintechMonthPicker
+          id="budget-month"
+          ariaLabel="Select budget month"
+          value={month}
+          onChange={setMonth}
+          className="sm:w-[168px]"
+        />
+        <button
+          type="button"
+          onClick={handleCopyPrev}
+          className="btn-secondary px-3.5 text-sm"
+        >
+          Copy Last Month
+        </button>
+        <button
+          type="button"
+          onClick={() => openAdd()}
+          className="btn-primary px-4 text-sm"
+        >
+          <PlusIcon size={16} />
+          <span>Set Limit</span>
+        </button>
+      </PageHeader>
 
       {/* Clean Data-First Summary Bento Card with Segmented Allocation Bar + Daily Allowance */}
       {data && (

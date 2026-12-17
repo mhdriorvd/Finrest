@@ -366,6 +366,7 @@ export function CategoryManager({
     }
   }
 
+  const Heading = compactHeader ? "h2" : "h1";
   const headerTitle =
     title ?? (isManage ? "Manage Categories" : "Select Category");
 
@@ -383,21 +384,27 @@ export function CategoryManager({
               type="button"
               onClick={onBack}
               aria-label="Go back"
-              className="tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)]"
+              className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)] ${
+                compactHeader ? "" : "lg:w-auto lg:gap-1 lg:pl-1.5 lg:pr-3"
+              }`}
               style={{ color: "var(--text-primary)" }}
             >
               <ChevronLeftIcon size={20} />
+              {!compactHeader && (
+                <span className="hidden text-sm font-bold leading-[1.5] lg:inline">Back</span>
+              )}
             </button>
           )}
-          <h2
+          {/* Not compact means a page of its own, whose title the desktop top bar shows. */}
+          <Heading
             className={`${
               compactHeader
                 ? "text-xl font-bold leading-[1.2] tracking-[-0.015em]"
-                : "text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]"
+                : "text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only"
             } truncate`}
           >
             {headerTitle}
-          </h2>
+          </Heading>
         </div>
 
         {allowModeSwitch && (

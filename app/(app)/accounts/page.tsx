@@ -29,6 +29,7 @@ import {
   ErrorPanel,
   LoadingPanel,
   Modal,
+  PageHeader,
 } from "@/src/components/ui/Primitives";
 
 const ROLE_LABELS: Record<AccountRole, string> = {
@@ -80,7 +81,7 @@ export default function AccountsPage() {
   const [accountNumber, setAccountNumber] = useState("");
   const [accountHolder, setAccountHolder] = useState("");
   const [role, setRole] = useState<AccountRole>("operational");
-  const [initialBalance, setInitialBalance] = useState("0");
+  const [initialBalance, setInitialBalance] = useState("");
   const [color, setColor] = useState("#0066AE");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function AccountsPage() {
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [tfAmount, setTfAmount] = useState("");
-  const [tfFee, setTfFee] = useState("0");
+  const [tfFee, setTfFee] = useState("");
   const [tfDate, setTfDate] = useState(getTodayISO());
   const [tfNote, setTfNote] = useState("");
   const [tfError, setTfError] = useState<string | null>(null);
@@ -181,7 +182,7 @@ export default function AccountsPage() {
     setAccountNumber("");
     setAccountHolder("");
     setRole("operational");
-    setInitialBalance("0");
+    setInitialBalance("");
     setColor("#0066AE");
     setFormError(null);
     setFormOpen(true);
@@ -228,7 +229,7 @@ export default function AccountsPage() {
     setFromId(chosenFrom);
     setToId(chosenTo);
     setTfAmount("");
-    setTfFee("0");
+    setTfFee("");
     setTfDate(getTodayISO());
     setTfNote("");
     setTfError(null);
@@ -309,35 +310,29 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Compact Neo-Bank Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Cards &amp; Accounts</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
-            Copy account numbers directly from any card or move funds between accounts.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 max-sm:[&>*]:flex-auto max-sm:[&>*]:whitespace-nowrap">
-          {activeAccounts.length >= 2 && (
-            <button
-              type="button"
-              onClick={() => openTransfer()}
-              className="btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 text-sm"
-            >
-              <TransferIcon size={16} />
-              <span>Transfer</span>
-            </button>
-          )}
+      <PageHeader
+        title="Cards & Accounts"
+        description="Copy account numbers directly from any card or move funds between accounts."
+      >
+        {activeAccounts.length >= 2 && (
           <button
             type="button"
-            onClick={openCreate}
-            className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
+            onClick={() => openTransfer()}
+            className="btn-secondary px-3.5 text-sm"
           >
-            <PlusIcon size={16} />
-            <span>Add Debit Card</span>
+            <TransferIcon size={16} />
+            <span>Transfer</span>
           </button>
-        </div>
-      </div>
+        )}
+        <button
+          type="button"
+          onClick={openCreate}
+          className="btn-primary px-4 text-sm"
+        >
+          <PlusIcon size={16} />
+          <span>Add Debit Card</span>
+        </button>
+      </PageHeader>
 
       {/* Clean Data-First Balance Header (replaces heavy blue banner so ATM cards stand out) */}
       <section className="bento-card p-5 space-y-4">

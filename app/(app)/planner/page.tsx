@@ -31,6 +31,7 @@ import {
   EmptyState,
   ErrorPanel,
   LoadingPanel,
+  PageHeader,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -190,12 +191,10 @@ export default function PlannerPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Payday Split</h1>
-        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-          Allocate your paycheck across essentials, debt payoff, and dedicated 1-to-1 savings accounts.
-        </p>
-      </div>
+      <PageHeader
+        title="Payday Split"
+        description="Allocate your paycheck across essentials, debt payoff, and dedicated 1-to-1 savings accounts."
+      />
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Loading Payday Split planner..." />}

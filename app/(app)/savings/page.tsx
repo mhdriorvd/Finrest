@@ -35,6 +35,7 @@ import {
   ErrorPanel,
   LoadingPanel,
   Modal,
+  PageHeader,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -78,7 +79,7 @@ export default function SavingsPage() {
   const [newAccName, setNewAccName] = useState("");
   const [newAccBank, setNewAccBank] = useState("Bank Jago");
   const [newAccNumber, setNewAccNumber] = useState("");
-  const [newAccBalance, setNewAccBalance] = useState("0");
+  const [newAccBalance, setNewAccBalance] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -123,7 +124,7 @@ export default function SavingsPage() {
     setNewAccName(preset?.name ? `${preset.name} Account` : "");
     setNewAccBank("Bank Jago");
     setNewAccNumber("");
-    setNewAccBalance("0");
+    setNewAccBalance("");
     setFormError(null);
     setFormOpen(true);
   }
@@ -216,22 +217,19 @@ export default function SavingsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Savings &amp; Emergency Fund</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            Each goal links 1-to-1 to its own bank account so savings stay separate.
-          </p>
-        </div>
+      <PageHeader
+        title="Savings Goals"
+        description="Each goal links 1-to-1 to its own bank account so savings stay separate."
+      >
         <button
           type="button"
           onClick={() => openCreateGoal()}
-          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
+          className="btn-primary px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Create Goal</span>
         </button>
-      </div>
+      </PageHeader>
 
       {/* Clean Data-First Savings Summary Strip */}
       <section className="bento-card p-5 sm:p-6 space-y-4">
@@ -391,7 +389,7 @@ export default function SavingsPage() {
                       type="button"
                       onClick={() => openContribute(goal)}
                       disabled={data.accounts.length < 2}
-                      className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm max-sm:flex-auto"
+                      className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm max-sm:flex-auto"
                     >
                       Transfer to Goal
                     </button>
@@ -474,7 +472,7 @@ export default function SavingsPage() {
                     target: data.emergency.calculation.recommendedTarget,
                   })
                 }
-                className="btn-primary w-full"
+                className="btn-secondary w-full"
               >
                 Apply as Dedicated Emergency Fund Goal
               </button>

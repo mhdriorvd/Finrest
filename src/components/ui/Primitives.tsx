@@ -133,6 +133,39 @@ export function Modal({
   );
 }
 
+/** The top of a page. From `lg` the top bar already shows the title, so only the text stays. */
+export function PageHeader({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  /** The page's actions. They stay together: without room beside the title, all go below it. */
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-56">
+        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
+          {title}
+        </h1>
+        <p
+          className="mt-0.5 hidden text-sm font-normal leading-[1.5] sm:block lg:mt-0"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {description}
+        </p>
+      </div>
+      {children && (
+        <div className="flex items-center gap-2 whitespace-nowrap max-sm:w-full max-sm:flex-wrap max-sm:[&>button]:flex-auto">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CopyAccountNumber({
   accountNumber,
   bankName,

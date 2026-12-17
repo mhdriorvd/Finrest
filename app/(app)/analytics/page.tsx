@@ -16,6 +16,7 @@ import {
 import { apiRequest } from "@/src/lib/api/client";
 import { formatIDR, formatMonthLabelID, getCurrentMonthISO } from "@/src/lib/format/currency";
 import { formatShortCategory } from "@/src/lib/format/category";
+import { splitTopCategories } from "@/src/lib/format/category-share";
 import { formatHealthGradeLabel } from "@/src/lib/finance/health-score";
 import type { AnalyticsOverview } from "@/src/modules/analytics/service";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -25,22 +26,39 @@ import {
   GsapRevealSection,
 } from "@/src/components/motion/GsapPrimitives";
 import { MotionTabPill } from "@/src/components/motion/MotionPrimitives";
-import { ErrorPanel, LoadingPanel, StatusChip } from "@/src/components/ui/Primitives";
+import { ErrorPanel, LoadingPanel, PageHeader, StatusChip } from "@/src/components/ui/Primitives";
 import {
   CategoryAvatar,
-  resolveCategoryChartColor,
   resolveCategoryMeta,
   type CategoryToneFamily,
 } from "@/src/components/ui/CategoryAvatar";
 import { FintechMonthPicker } from "@/src/components/ui/FormControls";
+import { ChevronDownIcon } from "@/src/components/ui/Icons";
+
+/** The colour of a category in the donut, near the tint of its icon elsewhere. */
+const TONE_SLOTS: Record<CategoryToneFamily, number> = {
+  ocean: 0,
+  amber: 1,
+  indigo: 2,
+  slate: 3,
+  rose: 4,
+};
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "var(--bg-surface-strong)",
+  borderColor: "var(--border-control)",
+  borderRadius: "12px",
+  boxShadow: "var(--shadow-popover)",
+  color: "var(--text-primary)",
+  fontSize: "14px",
+  lineHeight: 1.5,
+};
 
 export default function AnalyticsPage() {
-  const { theme, privacyMode } = useAppPreferences();
-  const isDark = theme === "dark";
-  const barIncomeColor = isDark ? "#34D399" : "#059669";
-  const barExpenseColor = isDark ? "#FB7185" : "#E11D48";
+  const { privacyMode } = useAppPreferences();
   const [month, setMonth] = useState(getCurrentMonthISO());
   const [range, setRange] = useState<6 | 12>(6);
+  const [restOpen, setRestOpen] = useState(false);
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,83 +82,87 @@ export default function AnalyticsPage() {
     void loadData();
   }, [loadData]);
 
-  const formattedCategoryBreakdown = useMemo(() => {
-    const familyCounts: Record<CategoryToneFamily, number> = {
-      ocean: 0,
-      indigo: 0,
-      amber: 0,
-      rose: 0,
-      slate: 0,
-    };
-    return (data?.categoryBreakdown ?? []).map((c) => {
-      const { tone } = resolveCategoryMeta(c.categoryName, "expense");
-      const shadeIdx = familyCounts[tone];
-      familyCounts[tone] = shadeIdx + 1;
-      return {
+  const categories = useMemo(() => {
+    const { top, rest } = splitTopCategories(
+      data?.categoryBreakdown ?? [],
+      (c) => TONE_SLOTS[resolveCategoryMeta(c.categoryName, "expense").tone]
+    );
+    return {
+      top: top.map((c) => ({
         ...c,
-        displayName: formatShortCategory(c.categoryName),
-        chartColor: resolveCategoryChartColor(c.categoryName, theme, shadeIdx, "expense"),
-      };
-    });
-  }, [data, theme]);
+        name: formatShortCategory(c.categoryName),
+        color: `var(--series-${c.slot + 1})`,
+      })),
+      rest: rest.map((c) => ({
+        ...c,
+        name: formatShortCategory(c.categoryName),
+        color: "var(--series-rest)",
+      })),
+    };
+  }, [data]);
 
-  const totalCategorySpent = useMemo(
-    () => formattedCategoryBreakdown.reduce((s, c) => s + c.amount, 0),
-    [formattedCategoryBreakdown]
-  );
+  const totalCategorySpent = data?.categoryBreakdown.reduce((s, c) => s + c.amount, 0) ?? 0;
+  const restAmount = categories.rest.reduce((s, c) => s + c.amount, 0);
+  // One small category left over is shown by its name; more are folded into one row.
+  const restFolded = categories.rest.length > 1;
+  const donutSlices = restFolded
+    ? [
+        ...categories.top,
+        {
+          categoryId: "rest",
+          name: `${categories.rest.length} more categories`,
+          color: "var(--series-rest)",
+          amount: restAmount,
+        },
+      ]
+    : [...categories.top, ...categories.rest];
 
   return (
     <div className="space-y-5">
-      {/* Compact Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Analytics &amp; Score</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
-            Cashflow trends, category breakdown, burn rate, and 4-pillar financial health.
-          </p>
+      <PageHeader
+        title="Analytics & Score"
+        description="Cashflow trends, category breakdown, burn rate, and 4-pillar financial health."
+      >
+        <FintechMonthPicker
+          id="an-month"
+          ariaLabel="Select analytics month"
+          value={month}
+          onChange={setMonth}
+          className="min-w-0 flex-1 sm:w-[168px] sm:flex-none"
+        />
+        <div
+          className="inline-flex shrink-0 rounded-full p-1"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+          }}
+          role="tablist"
+          aria-label="Trend range"
+        >
+          {([6, 12] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="tab"
+              aria-selected={range === r}
+              onClick={() => setRange(r)}
+              className="tap-target relative min-h-[34px] rounded-full px-3.5 text-sm font-bold leading-[1.5]"
+              style={{
+                color: range === r ? "var(--brand-btn-text)" : "var(--text-secondary)",
+              }}
+            >
+              {range === r && (
+                <MotionTabPill
+                  layoutId="analytics-range-pill"
+                  className="absolute inset-0 rounded-full"
+                  style={{ backgroundColor: "var(--brand-primary)" }}
+                />
+              )}
+              <span className="relative z-10">{r}M</span>
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-2">
-          <FintechMonthPicker
-            id="an-month"
-            ariaLabel="Select analytics month"
-            value={month}
-            onChange={setMonth}
-            className="min-w-0 flex-1 sm:w-[196px] sm:flex-none"
-          />
-          <div
-            className="inline-flex shrink-0 rounded-full p-1"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-            }}
-            role="tablist"
-            aria-label="Trend range"
-          >
-            {([6, 12] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="tab"
-                aria-selected={range === r}
-                onClick={() => setRange(r)}
-                className="tap-target relative min-h-[34px] rounded-full px-3.5 text-sm font-bold leading-[1.5]"
-                style={{
-                  color: range === r ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                }}
-              >
-                {range === r && (
-                  <MotionTabPill
-                    layoutId="analytics-range-pill"
-                    className="absolute inset-0 rounded-full"
-                    style={{ backgroundColor: "var(--brand-primary)" }}
-                  />
-                )}
-                <span className="relative z-10">{r}M</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      </PageHeader>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Calculating trends and financial score..." />}
@@ -325,7 +347,7 @@ export default function AnalyticsPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: barIncomeColor }}
+                      style={{ backgroundColor: "var(--chart-income)" }}
                       aria-hidden="true"
                     />
                     <span style={{ color: "var(--text-secondary)" }}>Income</span>
@@ -333,7 +355,7 @@ export default function AnalyticsPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: barExpenseColor }}
+                      style={{ backgroundColor: "var(--chart-expense)" }}
                       aria-hidden="true"
                     />
                     <span style={{ color: "var(--text-secondary)" }}>Expenses</span>
@@ -345,8 +367,11 @@ export default function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.trends}
-                    margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
-                    barGap={6}
+                    margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+                    // The two bars of a month sit together, with clear space before the next.
+                    barGap={2}
+                    barCategoryGap="16%"
+                    maxBarSize={18}
                   >
                     <CartesianGrid
                       vertical={false}
@@ -360,6 +385,7 @@ export default function AnalyticsPage() {
                       tick={{ fill: "var(--text-secondary)", fontSize: 14 }}
                     />
                     <YAxis
+                      width={44}
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: "var(--text-secondary)", fontSize: 14 }}
@@ -370,28 +396,19 @@ export default function AnalyticsPage() {
                     <Tooltip
                       cursor={{ fill: "var(--bg-subtle)", opacity: 0.6 }}
                       formatter={(value: unknown) => formatIDR(Number(value) || 0, privacyMode)}
-                      contentStyle={{
-                        backgroundColor: "var(--bg-surface-strong)",
-                        borderColor: "var(--border-control)",
-                        borderRadius: "12px",
-                        boxShadow: "var(--shadow-popover)",
-                        color: "var(--text-primary)",
-                        fontSize: "14px",
-                        lineHeight: 1.5,
-                      }}
+                      contentStyle={TOOLTIP_STYLE}
+                      itemStyle={{ color: "var(--text-primary)" }}
                     />
                     <Bar
                       dataKey="income"
                       name="Income"
-                      fill={barIncomeColor}
-                      barSize={18}
+                      fill="var(--chart-income)"
                       radius={[6, 6, 2, 2]}
                     />
                     <Bar
                       dataKey="expense"
                       name="Expenses"
-                      fill={barExpenseColor}
-                      barSize={18}
+                      fill="var(--chart-expense)"
                       radius={[6, 6, 2, 2]}
                     />
                   </BarChart>
@@ -400,22 +417,16 @@ export default function AnalyticsPage() {
             </section>
           </GsapRevealSection>
 
-          {/* Row 3: Split Donut with Center Total KPI + Horizontal Breakdown Bars */}
+          {/* Row 3: The month's spending by category, the largest in colour and the rest as one */}
           <GsapRevealSection delay={0.05}>
             <section className="bento-card p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-xl font-bold leading-[1.2] tracking-tight">
-                    Spending by Category ({formatMonthLabelID(data.month)})
-                  </h2>
-                  <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
-                    Proportional share compared against your recent 3-month average.
-                  </p>
-                </div>
-                <span className="text-sm font-bold leading-[1.5] tabular-nums-idr" style={{ color: "var(--text-secondary)" }}>
-                  {data.categoryBreakdown.length}{" "}
-                  {data.categoryBreakdown.length === 1 ? "category" : "categories"}
-                </span>
+              <div>
+                <h2 className="text-xl font-bold leading-[1.2] tracking-tight">
+                  Spending by Category
+                </h2>
+                <p className="text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
+                  The month&apos;s spending, transfer fees included.
+                </p>
               </div>
 
               {data.categoryBreakdown.length === 0 ? (
@@ -429,29 +440,22 @@ export default function AnalyticsPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={formattedCategoryBreakdown}
+                          data={donutSlices}
                           dataKey="amount"
-                          nameKey="displayName"
+                          nameKey="name"
                           innerRadius={70}
                           outerRadius={100}
                           paddingAngle={2.5}
                           stroke="none"
                         >
-                          {formattedCategoryBreakdown.map((entry) => (
-                            <Cell key={entry.categoryId} fill={entry.chartColor} />
+                          {donutSlices.map((slice) => (
+                            <Cell key={slice.categoryId} fill={slice.color} />
                           ))}
                         </Pie>
                         <Tooltip
                           formatter={(value: unknown) => formatIDR(Number(value) || 0, privacyMode)}
-                          contentStyle={{
-                            backgroundColor: "var(--bg-surface-strong)",
-                            borderColor: "var(--border-control)",
-                            borderRadius: "12px",
-                            boxShadow: "var(--shadow-popover)",
-                            color: "var(--text-primary)",
-                            fontSize: "14px",
-                            lineHeight: 1.5,
-                          }}
+                          contentStyle={TOOLTIP_STYLE}
+                          itemStyle={{ color: "var(--text-primary)" }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -470,34 +474,43 @@ export default function AnalyticsPage() {
 
                   {/* Ranked Horizontal Category Breakdown Bars */}
                   <ul className="lg:col-span-7 space-y-3.5 text-sm leading-[1.5] tabular-nums-idr">
-                    {formattedCategoryBreakdown.slice(0, 6).map((c) => (
-                      <li key={c.categoryId} className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <CategoryAvatar name={c.categoryName} size="xs" />
-                            <span className="truncate font-bold">{c.displayName}</span>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <strong className="font-bold">{formatIDR(c.amount, privacyMode)}</strong>{" "}
-                            <span className="text-sm font-normal" style={{ color: "var(--text-secondary)" }}>
-                              ({c.sharePercent}%)
-                            </span>
-                          </div>
-                        </div>
-                        <div
-                          className="h-1.5 w-full rounded-full overflow-hidden"
-                          style={{ backgroundColor: "var(--bg-subtle)" }}
-                        >
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${Math.min(100, c.sharePercent)}%`,
-                              backgroundColor: c.chartColor,
-                            }}
-                          />
-                        </div>
-                      </li>
+                    {categories.top.map((c) => (
+                      <CategoryShareRow key={c.categoryId} {...c} privacyMode={privacyMode} />
                     ))}
+                    {restFolded && (
+                      <li>
+                        <button
+                          type="button"
+                          aria-expanded={restOpen}
+                          onClick={() => setRestOpen((open) => !open)}
+                          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[10px] text-left sm:min-h-[36px]"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5 font-bold">
+                            <span
+                              className="flex h-7 w-7 shrink-0 items-center justify-center"
+                              style={{ color: "var(--text-secondary)" }}
+                              aria-hidden="true"
+                            >
+                              <ChevronDownIcon
+                                size={16}
+                                className={`transition-transform ${restOpen ? "rotate-180" : ""}`}
+                              />
+                            </span>
+                            {categories.rest.length} more categories
+                          </span>
+                          <span className="shrink-0">
+                            <strong className="font-bold">{formatIDR(restAmount, privacyMode)}</strong>{" "}
+                            <span className="font-normal" style={{ color: "var(--text-secondary)" }}>
+                              ({Math.round((restAmount / totalCategorySpent) * 100)}%)
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    )}
+                    {(!restFolded || restOpen) &&
+                      categories.rest.map((c) => (
+                        <CategoryShareRow key={c.categoryId} {...c} privacyMode={privacyMode} />
+                      ))}
                   </ul>
                 </div>
               )}
@@ -506,5 +519,47 @@ export default function AnalyticsPage() {
         </>
       )}
     </div>
+  );
+}
+
+function CategoryShareRow({
+  categoryName,
+  name,
+  amount,
+  sharePercent,
+  color,
+  privacyMode,
+}: {
+  categoryName: string;
+  name: string;
+  amount: number;
+  sharePercent: number;
+  color: string;
+  privacyMode: boolean;
+}) {
+  return (
+    <li className="space-y-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CategoryAvatar name={categoryName} size="xs" />
+          <span className="truncate font-bold">{name}</span>
+        </div>
+        <div className="shrink-0 text-right">
+          <strong className="font-bold">{formatIDR(amount, privacyMode)}</strong>{" "}
+          <span className="text-sm font-normal" style={{ color: "var(--text-secondary)" }}>
+            ({sharePercent > 0 ? `${sharePercent}%` : "<1%"})
+          </span>
+        </div>
+      </div>
+      <div
+        className="h-1.5 w-full rounded-full overflow-hidden"
+        style={{ backgroundColor: "var(--bg-subtle)" }}
+      >
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${Math.min(100, sharePercent)}%`, backgroundColor: color }}
+        />
+      </div>
+    </li>
   );
 }

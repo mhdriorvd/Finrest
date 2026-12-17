@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import { formatDateID, formatIDR, getTodayISO } from "@/src/lib/format/currency";
 import { formatShortCategory } from "@/src/lib/format/category";
+import { urgencyColor } from "@/src/lib/format/reminder";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { DueReminderItem, RecurringRuleRecord } from "@/src/modules/recurring/service";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
@@ -29,6 +30,7 @@ import {
   ErrorPanel,
   LoadingPanel,
   Modal,
+  PageHeader,
   StatusChip,
 } from "@/src/components/ui/Primitives";
 
@@ -163,23 +165,20 @@ export default function RecurringPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Recurring Bills</h1>
-          <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            Track upcoming bills and fixed monthly schedules due in the next 7 days.
-          </p>
-        </div>
+      <PageHeader
+        title="Recurring Bills"
+        description="Track upcoming bills and fixed monthly schedules due in the next 7 days."
+      >
         <button
           type="button"
           onClick={openCreate}
           disabled={accounts.length === 0}
-          className="btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-sm"
+          className="btn-primary px-4 text-sm"
         >
           <PlusIcon size={16} />
           <span>Add Schedule</span>
         </button>
-      </div>
+      </PageHeader>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Checking upcoming bills..." />}
@@ -195,12 +194,6 @@ export default function RecurringPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {reminders.map((rem) => {
-                  const urgencyColor =
-                    rem.urgency === "overdue" || rem.urgency === "today"
-                      ? "var(--status-danger)"
-                      : rem.urgency === "h1" || rem.urgency === "h3"
-                        ? "var(--status-warning)"
-                        : "var(--text-secondary)";
                   return (
                     <article key={rem.id} className="bento-card bento-card-interactive p-5 space-y-3.5">
                       <div className="flex items-start justify-between gap-2.5">
@@ -226,7 +219,7 @@ export default function RecurringPage() {
                                 {rem.paymentBankName ? "· " : ""}
                                 Due {formatDateID(rem.dueDate)}
                               </span>
-                              <span className="whitespace-nowrap font-bold" style={{ color: urgencyColor }}>
+                              <span className="whitespace-nowrap font-bold" style={{ color: urgencyColor(rem.urgency) }}>
                                 · {rem.urgencyLabel}
                               </span>
                             </div>
@@ -245,12 +238,12 @@ export default function RecurringPage() {
                           <button
                             type="button"
                             onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
-                            className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
+                            className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm"
                           >
                             Record Now
                           </button>
                         ) : (
-                          <Link href="/debts" className="btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-sm">
+                          <Link href="/debts" className="btn-secondary min-h-[44px] sm:min-h-[38px] px-4 text-sm">
                             Pay on Debts
                           </Link>
                         )}

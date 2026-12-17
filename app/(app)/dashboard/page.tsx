@@ -28,6 +28,7 @@ import {
 import { otherAccountLabel } from "@/src/lib/format/ledger";
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { formatShortCategory } from "@/src/lib/format/category";
+import { urgencyColor } from "@/src/lib/format/reminder";
 import {
   ErrorPanel,
   LoadingPanel,
@@ -594,7 +595,13 @@ export default function DashboardPage() {
                           )}
                           <span>
                             {r.paymentBankName ? "· " : ""}
-                            {formatDateID(r.dueDate)} · {r.urgencyLabel}
+                            {formatDateID(r.dueDate)}
+                          </span>
+                          <span
+                            className="whitespace-nowrap font-bold"
+                            style={{ color: urgencyColor(r.urgency) }}
+                          >
+                            · {r.urgencyLabel}
                           </span>
                         </div>
                       </div>
