@@ -174,7 +174,7 @@ Sistem dibagi menjadi 10 modul terpisah dengan dependensi satu arah (terdokument
   - KPI Utama: **Saldo Total** semua rekening, **Sisa Bulan Ini** (Masuk, Keluar, Surplus/Defisit), dan ringkasan Skor Kesehatan. Total tabungan dan sisa hutang ada di halamannya masing-masing; **Net Worth** (`Total Aset Rekening & Tabungan - Total Sisa Hutang`) ada di Laporan PDF.
   - Indikator status cepat: Peringatan Budget (>= 80%), Pengingat Jatuh Tempo Terdekat (7 hari), dan Shortcut Payday Checklist.
 - **Analitik Tren 6-12 Bulan:**
-  - **Pengeluaran per kategori (donat)** untuk bulan yang dipilih: lima kategori terbesar, sisanya satu baris yang bisa dibuka. Kategori yang dipilih menampilkan nominal dan porsinya, dengan tautan ke transaksinya di Arus Kas.
+  - **Pengeluaran per kategori (donat)** untuk bulan yang dipilih: lima kategori terbesar, sisanya satu baris yang bisa dibuka. Setiap kategori punya satu warna tetap, sama di donat dan di ikonnya. Kategori yang dipilih menampilkan nominal dan porsinya, dengan tautan ke transaksinya di Arus Kas.
   - **Pemasukan dan pengeluaran (batang)** per bulan, dengan pilihan rentang 6 bulan & 12 bulan.
   - **Laju pengeluaran (garis):** pengeluaran bulan berjalan per hari dibanding tanggal yang sama bulan lalu, beserta selisihnya.
   - **Burn Rate & Runway:** Rata-rata pengeluaran dari 3 bulan penuh terakhir dan estimasi daya tahan hidup (dalam bulan) berdasarkan saldo likuid + dana darurat. Hanya ditampilkan di Laporan PDF.

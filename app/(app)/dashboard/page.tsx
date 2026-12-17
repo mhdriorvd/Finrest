@@ -451,7 +451,12 @@ export default function DashboardPage() {
                 {data.reminders.slice(0, 4).map((r) => (
                   <li key={r.id}>
                     <Link href="/recurring" className={ROW_LINK}>
-                      <CategoryAvatar name={r.title} type={r.type} size="sm" />
+                      <CategoryAvatar
+                        name={r.categoryName ?? r.title}
+                        type={r.type}
+                        icon={r.categoryIcon}
+                        size="sm"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block max-w-[55cqw] truncate text-base font-bold leading-[1.5]">
                           {r.title}

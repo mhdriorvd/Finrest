@@ -3,24 +3,17 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { formatShortCategory } from "@/src/lib/format/category";
-import { splitTopCategories } from "@/src/lib/format/category-share";
+import { categoryColors } from "@/src/lib/format/category-color";
 import { formatAmount, formatIDR, formatMonthLabelID, getCurrentMonthISO } from "@/src/lib/format/currency";
 import { monthName } from "@/src/lib/format/period";
 import type { CategorySpending, MonthSpending } from "@/src/modules/analytics/spending";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { resolveCategoryMeta, type CategoryToneFamily } from "@/src/components/ui/CategoryAvatar";
 import { FintechMonthPicker } from "@/src/components/ui/FormControls";
 import { ChevronDownIcon } from "@/src/components/ui/Icons";
 import { Donut } from "./Donut";
 
-/** The colour of a category in the donut, near the tint of its icon elsewhere. */
-const TONE_SLOTS: Record<CategoryToneFamily, number> = {
-  ocean: 0,
-  amber: 1,
-  indigo: 2,
-  slate: 3,
-  rose: 4,
-};
+/** The largest have a slice each. A sixth one alone is not worth folding away. */
+const OWN_SLICES = 5;
 
 /** All the small categories together, as one slice and one row that opens. */
 const REST = "rest";
@@ -61,19 +54,17 @@ export function SpendingCard({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const { top, rest, total } = useMemo(() => {
-    const split = splitTopCategories(
-      spending.categories,
-      (c) => TONE_SLOTS[resolveCategoryMeta(c.name, "expense").tone]
-    );
+    const { categories } = spending;
+    const count = categories.length > OWN_SLICES + 1 ? OWN_SLICES : categories.length;
+    const colors = categoryColors(categories.slice(0, count).map((c) => c.name));
     return {
-      top: split.top.map((c) => toItem(c, `var(--series-${c.slot + 1})`)),
-      rest: split.rest.map((c) => toItem(c, REST_COLOR)),
-      total: spending.categories.reduce((sum, c) => sum + c.amount, 0),
+      top: categories.slice(0, count).map((c, i) => toItem(c, colors[i])),
+      rest: categories.slice(count).map((c) => toItem(c, REST_COLOR)),
+      total: categories.reduce((sum, c) => sum + c.amount, 0),
     };
   }, [spending]);
 
-  // One small category left over is shown by its name; more are folded into one row.
-  const folded = rest.length > 1;
+  const folded = rest.length > 0;
   const restItem: Item = {
     id: REST,
     name: `${rest.length} more categories`,
@@ -81,14 +72,14 @@ export function SpendingCard({
     color: REST_COLOR,
     categoryId: null,
   };
-  const slices = folded ? [...top, restItem] : [...top, ...rest];
+  const slices = folded ? [...top, restItem] : top;
 
   const find = (id: string | null) => [...slices, ...rest].find((item) => item.id === id) ?? null;
   const chosen = find(chosenId);
   const shown = find(hoveredId) ?? chosen;
-  const isSmall = (item: Item | null) => folded && rest.some((c) => c.id === item?.id);
+  const isSmall = (item: Item | null) => rest.some((c) => c.id === item?.id);
   // The small ones stay in view while one of them is chosen.
-  const restOpen = folded && (chosen?.id === REST || isSmall(chosen));
+  const restOpen = chosen?.id === REST || isSmall(chosen);
 
   const toggle = (id: string) => setChosenId(chosenId === id ? null : id);
   const isLoading = spending.month !== month && !error;
@@ -189,7 +180,7 @@ export function SpendingCard({
               </div>
               <ul className="w-full min-w-0 flex-1 @min-[500px]:self-center">
                 {top.map(row)}
-                {folded ? (
+                {folded && (
                   <CategoryRow
                     item={restItem}
                     label={
@@ -205,8 +196,6 @@ export function SpendingCard({
                   >
                     {rest.map(row)}
                   </CategoryRow>
-                ) : (
-                  rest.map(row)
                 )}
               </ul>
             </div>
