@@ -8,7 +8,7 @@ import { getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
 import { listAccounts, type AccountRecord } from "@/src/modules/accounts/repository";
 import { listBudgetsForMonth, type BudgetItem } from "@/src/modules/budgets/repository";
 import { listDebts, type DebtRecord } from "@/src/modules/debts/repository";
-import { listDueReminders, type DueReminderItem } from "@/src/modules/recurring/service";
+import { listDueReminders, type BillRecord } from "@/src/modules/recurring/service";
 import {
   getEmergencyFundSummary,
   listSavingsGoals,
@@ -56,7 +56,7 @@ export interface AnalyticsOverview {
   trends: MonthlyTrendPoint[];
   categoryBreakdown: CategoryBreakdownItem[];
   budgetAlerts: BudgetItem[];
-  reminders: DueReminderItem[];
+  reminders: BillRecord[];
   accounts: AccountRecord[];
   activeDebts: DebtRecord[];
   savingsGoals: SavingsGoalRecord[];

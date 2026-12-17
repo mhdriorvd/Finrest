@@ -3,12 +3,13 @@ import { getD1 } from "@/src/db";
 import { handleApiError, jsonOk, requireApiSession } from "@/src/lib/api/http";
 import { executeRecurringRule } from "@/src/modules/recurring/service";
 
-const executeSchema = z
-  .object({
-    amount: z.number().int().positive().optional(),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  })
-  .optional();
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const executeSchema = z.object({
+  amount: z.number().int().positive("The amount must be above 0."),
+  date: dateSchema,
+  dueDate: dateSchema,
+});
 
 export async function POST(
   request: Request,
@@ -18,12 +19,7 @@ export async function POST(
     const auth = await requireApiSession(request);
     if ("response" in auth) return auth.response;
     const { id } = await context.params;
-    let body: z.infer<typeof executeSchema> = undefined;
-    try {
-      body = executeSchema.parse(await request.json());
-    } catch {
-      body = undefined;
-    }
+    const body = executeSchema.parse(await request.json());
     const d1 = await getD1();
     const result = await executeRecurringRule(d1, auth.session.user.id, id, body);
     return jsonOk(result, 201);

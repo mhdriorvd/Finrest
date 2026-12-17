@@ -451,8 +451,7 @@ export default function DashboardPage() {
                       <CategoryAvatar name={r.title} type={r.type} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block max-w-[55cqw] truncate text-base font-bold leading-[1.5]">
-                          {/* Every row here is a payment, so the word only takes room. */}
-                          {r.source === "debt" ? r.title.replace(/ payment$/, "") : r.title}
+                          {r.title}
                         </span>
                         <span
                           className="block text-sm font-bold leading-[1.5]"

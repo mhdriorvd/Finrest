@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
 import { getAccountById } from "@/src/modules/accounts/repository";
 import { DEFAULT_USER_CATEGORIES } from "@/src/modules/auth/defaults";
+import { dueAgainAfterDeleting } from "@/src/modules/recurring/service";
 
 export const TRANSACTION_TYPES = [
   "income",
@@ -1182,6 +1183,7 @@ export async function deleteTransaction(
       account_id: string;
       destination_account_id: string | null;
       debt_id: string | null;
+      recurring_id: string | null;
     }>();
 
   if (!existing) {
@@ -1246,6 +1248,21 @@ export async function deleteTransaction(
           .bind(nextRemaining, nowIso, debt.id, userId)
       );
     }
+  }
+
+  // Without its payment the bill is due again, instead of only next month.
+  const dueAgain = existing.recurring_id
+    ? await dueAgainAfterDeleting(d1, userId, existing.recurring_id, txId)
+    : null;
+  if (dueAgain) {
+    statements.push(
+      d1
+        .prepare(
+          `UPDATE recurring_rules SET next_run_date = ?, updated_at = ?
+           WHERE id = ? AND user_id = ? AND next_run_date = ?`
+        )
+        .bind(dueAgain.due, nowIso, existing.recurring_id, userId, dueAgain.movedTo)
+    );
   }
 
   statements.push(

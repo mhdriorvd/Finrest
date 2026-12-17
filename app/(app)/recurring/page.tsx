@@ -1,84 +1,170 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { apiRequest } from "@/src/lib/api/client";
-import { formatDateID, formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, apiRequest } from "@/src/lib/api/client";
+import { daysBetween, type Frequency } from "@/src/lib/finance/due-dates";
+import {
+  formatAmount,
+  formatDateID,
+  formatIDR,
+  formatMonthLabelID,
+  formatShortDate,
+  getTodayISO,
+} from "@/src/lib/format/currency";
 import { formatShortCategory } from "@/src/lib/format/category";
 import { urgencyColor } from "@/src/lib/format/reminder";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
-import type { DueReminderItem, RecurringRuleRecord } from "@/src/modules/recurring/service";
+import type { BillRecord, BillsOverview } from "@/src/modules/recurring/service";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
-import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
-import { PlusIcon, TrashIcon } from "@/src/components/ui/Icons";
-import { AccountInlineBadge } from "@/src/components/ui/BankLogos";
-import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
-import {
-  FintechDatePicker,
-  FintechSelect,
-  FintechSwitch,
-  IDRInput,
-  SegmentedControl,
-  buildAccountOptions,
-  buildCategoryOptions,
-} from "@/src/components/ui/FormControls";
+import { BillForm } from "@/src/components/recurring/BillForm";
 import { useFeedback } from "@/src/components/ui/Feedback";
+import { IDRInput } from "@/src/components/ui/FormControls";
+import { PlusIcon } from "@/src/components/ui/Icons";
+import { ProgressSummary } from "@/src/components/ui/ProgressPanels";
+import { RowLogo } from "@/src/components/ui/RowLogo";
 import {
   CopyAccountNumber,
+  DetailRow,
   EmptyState,
   ErrorPanel,
   LoadingPanel,
   Modal,
   PageHeader,
-  StatusChip,
 } from "@/src/components/ui/Primitives";
 
-const FREQ_LABELS = {
+const FREQUENCY_LABELS: Record<Frequency, string> = {
   weekly: "Weekly",
   monthly: "Monthly",
   yearly: "Yearly",
 };
 
+/** One sheet at a time: a bill's details lead on to editing it. */
+type Sheet = { kind: "details" | "edit"; billId: string } | { kind: "add" };
+
+interface PageData extends BillsOverview {
+  accounts: AccountRecord[];
+  categories: CategoryRecord[];
+}
+
+/** "Jan 5", with the year only when it is at least a year away. */
+function nearDate(isoDate: string): string {
+  const far = daysBetween(getTodayISO(), isoDate) >= 365;
+  return formatShortDate(isoDate, far ? {} : { now: new Date(`${isoDate}T00:00`) });
+}
+
+/** How long until it is due in the last week before, the date when it is further away. */
+function dueText(bill: BillRecord): string {
+  if (bill.type === "income" && bill.daysUntilDue < 0) {
+    return `Expected ${nearDate(bill.dueDate)}`;
+  }
+  return bill.daysUntilDue <= 7 ? bill.urgencyLabel : nearDate(bill.dueDate);
+}
+
+/** Money that still has to come in is nothing to warn about. */
+function dueColor(bill: BillRecord): string {
+  return bill.type === "income" ? "var(--text-secondary)" : urgencyColor(bill.urgency);
+}
+
+function BillRows({
+  heading,
+  bills,
+  onOpen,
+}: {
+  heading: string;
+  bills: readonly BillRecord[];
+  onOpen: (bill: BillRecord) => void;
+}) {
+  const { privacyMode } = useAppPreferences();
+  if (bills.length === 0) return null;
+  return (
+    <div>
+      <h2 className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
+        {heading}
+      </h2>
+      <ul className={`mt-1 grid grid-cols-1 gap-x-10 ${bills.length > 1 ? "md:grid-cols-2" : ""}`}>
+        {bills.map((bill) => (
+          <li key={bill.id} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => onOpen(bill)}
+              aria-haspopup="dialog"
+              className="@container -mx-2.5 flex min-h-[64px] w-[calc(100%+1.25rem)] items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)]"
+            >
+              <RowLogo
+                banks={
+                  bill.source === "debt" ? [bill.paymentBankName, bill.creditor, bill.title] : []
+                }
+                name={bill.categoryName ?? bill.title}
+                type={bill.type}
+                icon={bill.categoryIcon}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="max-w-[55cqw] truncate text-base font-bold leading-[1.5]">
+                    {bill.title}
+                  </span>
+                  <span
+                    className="shrink-0 text-base font-bold leading-[1.5] tabular-nums-idr"
+                    style={{
+                      color: bill.type === "income" ? "var(--money-income)" : "var(--text-primary)",
+                    }}
+                  >
+                    {formatAmount(bill.amount, privacyMode)}
+                  </span>
+                </span>
+                <span
+                  className="flex items-center justify-between gap-3 text-sm font-normal leading-[1.5]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <span
+                    className={bill.daysUntilDue <= 3 && bill.type !== "income" ? "font-bold" : ""}
+                    style={{ color: dueColor(bill) }}
+                  >
+                    {dueText(bill)}
+                  </span>
+                  {bill.dueThisMonth > 1 && bill.type !== "income" ? (
+                    <span className="shrink-0">{bill.dueThisMonth} to pay</span>
+                  ) : (
+                    bill.frequency !== "monthly" && (
+                      <span className="shrink-0">{FREQUENCY_LABELS[bill.frequency]}</span>
+                    )
+                  )}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function RecurringPage() {
   const { privacyMode } = useAppPreferences();
-  const [rules, setRules] = useState<RecurringRuleRecord[]>([]);
-  const [reminders, setReminders] = useState<DueReminderItem[]>([]);
-  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
-  const [categories, setCategories] = useState<CategoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const { notify, confirm } = useFeedback();
+  const [data, setData] = useState<PageData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState<"income" | "expense">("expense");
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [amount, setAmount] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [frequency, setFrequency] = useState<"weekly" | "monthly" | "yearly">("monthly");
-  const [nextRunDate, setNextRunDate] = useState(getTodayISO());
-  const [autoPost, setAutoPost] = useState(false);
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // State only changes after a render, too late for the second tap of a double tap.
+  const submitting = useRef(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
-      const [recRes, accRes, catRes] = await Promise.all([
-        apiRequest<{ rules: RecurringRuleRecord[]; reminders: DueReminderItem[] }>("/api/recurring"),
+      const [overview, { accounts }, { categories }] = await Promise.all([
+        apiRequest<BillsOverview>(`/api/recurring?today=${getTodayISO()}`),
         apiRequest<{ accounts: AccountRecord[] }>("/api/accounts"),
         apiRequest<{ categories: CategoryRecord[] }>("/api/categories"),
       ]);
-      setRules(recRes.rules);
-      setReminders(recRes.reminders);
-      setAccounts(accRes.accounts);
-      setCategories(catRes.categories);
+      setData({ ...overview, accounts, categories });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load recurring schedules.");
-    } finally {
-      setLoading(false);
+      setError(err instanceof Error ? err.message : "Could not load your recurring bills.");
     }
   }, []);
 
@@ -86,93 +172,104 @@ export default function RecurringPage() {
     void loadData();
   }, [loadData]);
 
-  function openCreate() {
-    setTitle("");
-    setType("expense");
-    setAmount("");
-    setAccountId(accounts[0]?.id ?? "");
-    const firstCat = categories.find((c) => c.type === "expense");
-    setCategoryId(firstCat?.id ?? "");
-    setFrequency("monthly");
-    setNextRunDate(getTodayISO());
-    setAutoPost(false);
-    setNote("");
-    setFormOpen(true);
+  const bills = data?.bills ?? [];
+  const income = data?.income ?? [];
+  const paidCount = data?.paidCount ?? 0;
+  const thisMonth = bills.filter((b) => b.dueThisMonth > 0);
+  const leftToPay = thisMonth.reduce((sum, b) => sum + b.amount * b.dueThisMonth, 0);
+  const totalCount = paidCount + thisMonth.reduce((sum, b) => sum + b.dueThisMonth, 0);
+
+  const opened =
+    sheet && "billId" in sheet
+      ? [...bills, ...income].find((b) => b.id === sheet.billId)
+      : undefined;
+
+  function openBill(bill: BillRecord) {
+    setAmount(String(bill.amount));
+    setSheet({ kind: "details", billId: bill.id });
   }
 
-  async function handleSave(e: FormEvent) {
-    e.preventDefault();
-    setSaving(true);
+  async function undoRecord(bill: BillRecord, transactionId: string) {
     try {
-      await apiRequest("/api/recurring", {
+      await apiRequest(`/api/transactions/${transactionId}`, { method: "DELETE" });
+      notify(`${bill.title} is no longer recorded.`);
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not undo this entry.", "error");
+    }
+  }
+
+  async function handleRecord(e: FormEvent, bill: BillRecord) {
+    e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const { transactionId, nextRunDate } = await apiRequest<{
+        transactionId: string;
+        nextRunDate: string;
+      }>(`/api/recurring/${bill.sourceId}/execute`, {
         method: "POST",
         body: JSON.stringify({
-          title,
-          type,
           amount: Math.round(Number(amount) || 0),
-          accountId,
-          categoryId: categoryId || null,
-          frequency,
-          nextRunDate,
-          autoPost,
-          note,
+          date: getTodayISO(),
+          dueDate: bill.dueDate,
         }),
       });
-      setFormOpen(false);
-      await loadData();
-    } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "Could not create recurring schedule.",
-        "error"
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleExecuteRule(ruleId: string, ruleTitle: string) {
-    try {
-      const res = await apiRequest<{ nextRunDate: string }>(`/api/recurring/${ruleId}/execute`, {
-        method: "POST",
-        body: JSON.stringify({}),
+      closeSheet();
+      notify(`${bill.title} recorded, next on ${nearDate(nextRunDate)}.`, "success", {
+        label: "Undo",
+        onAction: () => void undoRecord(bill, transactionId),
       });
-      notify(
-        `Recorded "${ruleTitle}" in Cashflow. Next due date: ${formatDateID(res.nextRunDate)}.`
-      );
       await loadData();
     } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "Could not record this scheduled entry.",
-        "error"
-      );
+      notify(err instanceof Error ? err.message : "Could not record this entry.", "error");
+      if (err instanceof ApiError && err.status === 409) {
+        // Recorded on another device already, so what this sheet shows is behind.
+        closeSheet();
+        await loadData();
+      }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
   }
 
-  async function handleDeleteRule(rule: RecurringRuleRecord) {
+  async function handleDelete(bill: BillRecord) {
     const agreed = await confirm({
-      title: `Delete ${rule.title}?`,
+      title: `Delete ${bill.title}?`,
       message: "Entries you already recorded stay in Cashflow.",
       confirmLabel: "Delete",
     });
     if (!agreed) return;
     try {
-      await apiRequest(`/api/recurring/${rule.id}`, { method: "DELETE" });
+      await apiRequest(`/api/recurring/${bill.sourceId}`, { method: "DELETE" });
+      closeSheet();
+      notify(`${bill.title} deleted.`);
       await loadData();
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not delete this schedule.", "error");
     }
   }
 
+  function sheetHeading(): { title: string; description?: string } {
+    if (sheet?.kind === "add") return { title: "Add Schedule" };
+    if (!sheet || !opened) return { title: "" };
+    if (sheet.kind === "edit") return { title: "Edit Schedule", description: opened.title };
+    if (opened.source === "debt") return { title: opened.title, description: "Debt payment" };
+    return {
+      title: opened.title,
+      description: opened.categoryName ? formatShortCategory(opened.categoryName) : undefined,
+    };
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Recurring Bills"
-        description="Track upcoming bills and fixed monthly schedules due in the next 7 days."
-      >
+      <PageHeader title="Recurring Bills" description="What is due, and what you already paid.">
         <button
           type="button"
-          onClick={openCreate}
-          disabled={accounts.length === 0}
+          onClick={() => setSheet({ kind: "add" })}
+          disabled={!data}
           className="btn-primary px-4 text-sm"
         >
           <PlusIcon size={16} />
@@ -181,314 +278,132 @@ export default function RecurringPage() {
       </PageHeader>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
-      {loading && <LoadingPanel label="Checking upcoming bills..." />}
+      {!data && !error && <LoadingPanel label="Loading your recurring bills..." />}
 
-      {!loading && (
-        <>
-          <section className="space-y-3">
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Due in the Next 7 Days</h2>
-            {reminders.length === 0 ? (
-              <div className="bento-card p-5 text-sm font-normal leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
-                All clear. No bills or debt payments are due within the next 7 days.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {reminders.map((rem) => {
-                  return (
-                    <article key={rem.id} className="bento-card bento-card-interactive p-5 space-y-3.5">
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <CategoryAvatar
-                            name={rem.title}
-                            type={rem.source === "debt" ? "debt_payment" : "expense"}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <h3 className="font-bold text-base leading-[1.2] line-clamp-2">{rem.title}</h3>
-                            <div
-                              className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
-                              style={{ color: "var(--text-secondary)" }}
-                            >
-                              {rem.paymentBankName && (
-                                <AccountInlineBadge
-                                  bankName={rem.paymentBankName}
-                                  label={rem.paymentBankName}
-                                />
-                              )}
-                              <span>
-                                {rem.paymentBankName ? "· " : ""}
-                                Due {formatDateID(rem.dueDate)}
-                              </span>
-                              <span className="whitespace-nowrap font-bold" style={{ color: urgencyColor(rem.urgency) }}>
-                                · {rem.urgencyLabel}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+      {data && bills.length === 0 && income.length === 0 && (
+        <EmptyState
+          title="No recurring bills yet"
+          description="Save rent, internet or your salary once, then record it each month without typing it again."
+          actionLabel="Add first schedule"
+          onAction={() => setSheet({ kind: "add" })}
+        />
+      )}
 
-                      <div className="flex items-center justify-between gap-3">
-                        <p
-                          className="text-xl font-bold leading-[1.2] tabular-nums-idr"
-                          style={{ color: "var(--money-expense)" }}
-                        >
-                          {formatIDR(rem.amount, privacyMode)}
-                        </p>
-                        {rem.source === "recurring" ? (
-                          <button
-                            type="button"
-                            onClick={() => handleExecuteRule(rem.sourceId, rem.title)}
-                            className="btn-secondary min-h-[44px] lg:min-h-[38px] px-4 text-sm"
-                          >
-                            Record Now
-                          </button>
-                        ) : (
-                          <Link href="/debts" className="btn-secondary min-h-[44px] lg:min-h-[38px] px-4 text-sm">
-                            Pay on Debts
-                          </Link>
-                        )}
-                      </div>
+      {data && bills.length > 0 && (
+        <ProgressSummary
+          label={`Left to pay in ${formatMonthLabelID(data.month).split(" ")[0]}`}
+          value={leftToPay}
+          percent={totalCount > 0 ? Math.round((paidCount / totalCount) * 100) : 0}
+          barColor={paidCount === totalCount ? "var(--money-income)" : undefined}
+          note={totalCount > 0 ? `${paidCount} of ${totalCount} paid` : "No bills this month"}
+          privacyMode={privacyMode}
+        />
+      )}
 
-                      {rem.paymentAccountNumber && (
-                        <div>
-                          <CopyAccountNumber
-                            accountNumber={rem.paymentAccountNumber}
-                            bankName={rem.paymentBankName}
-                          />
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <GsapRevealSection className="space-y-3">
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">Saved Recurring Schedules</h2>
-            {rules.length === 0 ? (
-              <EmptyState
-                title="No recurring schedules yet"
-                description="Save monthly salary, rent, internet, utilities, or subscriptions so you can log them in one click."
-                actionLabel={accounts.length > 0 ? "Create first schedule" : undefined}
-                onAction={accounts.length > 0 ? openCreate : undefined}
-              />
-            ) : (
-              <div className="neo-list-group">
-                <ul className="soft-divide">
-                  {rules.map((r) => (
-                    <li
-                      key={r.id}
-                      className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CategoryAvatar
-                          name={r.categoryName || r.title}
-                          type={r.type}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-base leading-[1.2]">{r.title}</span>
-                            <StatusChip tone={r.type === "income" ? "success" : "neutral"}>
-                              {FREQ_LABELS[r.frequency]}
-                            </StatusChip>
-                          </div>
-                          <div
-                            className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-normal leading-[1.5]"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            <AccountInlineBadge
-                              bankName={r.accountBankName}
-                              label={r.accountName}
-                            />
-                            <span>· Next {formatDateID(r.nextRunDate)}</span>
-                            {r.categoryName && <span>· {formatShortCategory(r.categoryName)}</span>}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center sm:justify-end gap-2">
-                        <span
-                          className="font-bold tabular-nums-idr text-base leading-[1.2] mr-auto sm:mr-1"
-                          style={{
-                            color:
-                              r.type === "income"
-                                ? "var(--money-income)"
-                                : "var(--money-expense)",
-                          }}
-                        >
-                          {formatIDR(r.amount, privacyMode)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleExecuteRule(r.id, r.title)}
-                          className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
-                        >
-                          Record
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRule(r)}
-                          aria-label={`Delete recurring schedule ${r.title}`}
-                          title="Delete schedule"
-                          className="inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
-                        >
-                          <TrashIcon size={15} />
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </GsapRevealSection>
-        </>
+      {bills.length + income.length > 0 && (
+        <section aria-label="Recurring bills" className="bento-card space-y-4 p-5 pb-2.5">
+          <BillRows heading="This month" bills={thisMonth} onOpen={openBill} />
+          <BillRows
+            heading="Later"
+            bills={bills.filter((b) => b.dueThisMonth === 0)}
+            onOpen={openBill}
+          />
+          <BillRows heading="Income" bills={income} onOpen={openBill} />
+        </section>
       )}
 
       <Modal
-        open={formOpen}
-        title="Add Recurring Schedule"
-        onClose={() => setFormOpen(false)}
+        open={sheet?.kind === "add" || opened !== undefined}
+        {...sheetHeading()}
+        onClose={closeSheet}
       >
-        <form onSubmit={handleSave} className="space-y-4">
-          <SegmentedControl
-            layoutId="rec-type-tab"
-            value={type}
-            onChange={(next) => {
-              setType(next);
-              setCategoryId(categories.find((c) => c.type === next)?.id ?? "");
-            }}
-            options={[
-              { value: "expense", label: "Recurring Expense", tone: "expense" },
-              { value: "income", label: "Recurring Income", tone: "income" },
-            ]}
-          />
-
-          <div>
-            <label htmlFor="rec-title" className="field-label">
-              Schedule title
-            </label>
-            <input
-              id="rec-title"
-              required
-              placeholder="e.g. Monthly Salary or Home Internet"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="control-input"
-            />
+        {sheet?.kind === "details" && opened?.source === "debt" && (
+          <div className="space-y-4">
+            <dl className="soft-divide -mt-2.5">
+              <DetailRow label="Amount">{formatIDR(opened.amount, privacyMode)}</DetailRow>
+              <DetailRow label={opened.urgencyLabel}>{formatDateID(opened.dueDate)}</DetailRow>
+              {opened.paymentAccountNumber && (
+                <DetailRow label={opened.paymentBankName || "Pay to"}>
+                  <CopyAccountNumber
+                    accountNumber={opened.paymentAccountNumber}
+                    bankName={opened.paymentBankName || opened.creditor}
+                    compact
+                  />
+                </DetailRow>
+              )}
+            </dl>
+            <Link href={`/debts?pay=${opened.sourceId}`} className="btn-primary w-full">
+              Record Payment
+            </Link>
           </div>
+        )}
 
-          <div>
-            <label htmlFor="rec-amt" className="field-label">
-              Amount (IDR)
-            </label>
-            <IDRInput
-              id="rec-amt"
-              variant="hero"
-              tone={type}
-              required
-              value={amount}
-              onChange={setAmount}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {sheet?.kind === "details" && opened?.source === "recurring" && (
+          <form onSubmit={(e) => void handleRecord(e, opened)} className="space-y-4">
             <div>
-              <label htmlFor="rec-freq" className="field-label">
-                Frequency
+              <label htmlFor="record-amount" className="field-label">
+                Amount (IDR)
               </label>
-              <FintechSelect
-                id="rec-freq"
-                ariaLabel="Schedule frequency"
-                value={frequency}
-                onChange={(v) => setFrequency(v as "weekly" | "monthly" | "yearly")}
-                searchable={false}
-                options={[
-                  { value: "monthly", label: "Monthly" },
-                  { value: "weekly", label: "Weekly" },
-                  { value: "yearly", label: "Yearly" },
-                ]}
+              <IDRInput
+                id="record-amount"
+                variant="hero"
+                required
+                value={amount}
+                onChange={setAmount}
               />
             </div>
-            <div>
-              <label htmlFor="rec-date" className="field-label">
-                Next due date
-              </label>
-              <FintechDatePicker
-                id="rec-date"
-                ariaLabel="Next due date"
-                value={nextRunDate}
-                onChange={setNextRunDate}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label htmlFor="rec-acc" className="field-label">
-                Linked account
-              </label>
-              <FintechSelect
-                id="rec-acc"
-                ariaLabel="Linked account"
-                value={accountId}
-                onChange={setAccountId}
-                options={buildAccountOptions(accounts, { privacyMode })}
-                searchPlaceholder="Search accounts..."
-              />
-            </div>
-            <div>
-              <label htmlFor="rec-cat" className="field-label">
-                Category
-              </label>
-              <FintechSelect
-                id="rec-cat"
-                ariaLabel="Category"
-                value={categoryId}
-                onChange={setCategoryId}
-                options={buildCategoryOptions(
-                  categories.filter((c) => c.type === type),
-                  { includeEmptyLabel: "Uncategorized" }
-                )}
-                searchPlaceholder="Search categories..."
-              />
-            </div>
-          </div>
-
-          <div
-            className="flex items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5"
-            style={{
-              backgroundColor: "var(--bg-input)",
-              border: "1px solid var(--border-input)",
-              boxShadow: "var(--shadow-input)",
-            }}
-          >
-            <label htmlFor="rec-fixed-switch" className="cursor-pointer">
-              <p className="text-sm font-bold leading-[1.5]">Fixed amount</p>
-              <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Ready for one-click recording without editing the amount
+            <dl className="soft-divide">
+              <DetailRow label={opened.type === "income" ? "Expected" : opened.urgencyLabel}>
+                {formatDateID(opened.dueDate)}
+              </DetailRow>
+              <DetailRow label={opened.type === "income" ? "Paid into" : "Paid from"}>
+                {opened.accountName}
+              </DetailRow>
+              <DetailRow label="Repeats">{FREQUENCY_LABELS[opened.frequency]}</DetailRow>
+            </dl>
+            <div className="space-y-2.5">
+              <button type="submit" disabled={busy} className="btn-primary w-full">
+                {busy ? "Recording..." : opened.type === "income" ? "Record Income" : "Record Payment"}
+              </button>
+              <p
+                className="text-sm font-normal leading-[1.5]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                It goes into Cashflow, dated today.
               </p>
-            </label>
-            <FintechSwitch
-              id="rec-fixed-switch"
-              checked={autoPost}
-              onChange={setAutoPost}
-              ariaLabel="Mark as fixed amount"
-            />
-          </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSheet({ kind: "edit", billId: opened.id })}
+                  className="btn-secondary"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDelete(opened)}
+                  className="btn-danger"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
 
-          <div
-            className="flex justify-end gap-2 pt-3"
-            style={{ borderTop: "1px solid var(--border-subtle)" }}
-          >
-            <button type="button" onClick={() => setFormOpen(false)} className="btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="btn-primary px-5">
-              {saving ? "Saving..." : "Save Schedule"}
-            </button>
-          </div>
-        </form>
+        {data && (sheet?.kind === "add" || (sheet?.kind === "edit" && opened)) && (
+          <BillForm
+            bill={opened ?? null}
+            accounts={data.accounts}
+            categories={data.categories}
+            onSaved={() => {
+              closeSheet();
+              notify("Schedule saved.");
+              void loadData();
+            }}
+            onCancel={closeSheet}
+          />
+        )}
       </Modal>
     </div>
   );

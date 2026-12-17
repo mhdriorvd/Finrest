@@ -1,22 +1,22 @@
+import { z } from "zod";
 import { getD1 } from "@/src/db";
 import { handleApiError, jsonOk, requireApiSession } from "@/src/lib/api/http";
 import {
   createRecurringRule,
   createRecurringSchema,
-  listDueReminders,
-  listRecurringRules,
+  getBillsOverview,
 } from "@/src/modules/recurring/service";
+
+/** The day where the user is, which can be another one than on the server. */
+const todaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export async function GET(request: Request) {
   try {
     const auth = await requireApiSession(request);
     if ("response" in auth) return auth.response;
+    const today = todaySchema.parse(new URL(request.url).searchParams.get("today"));
     const d1 = await getD1();
-    const [rules, reminders] = await Promise.all([
-      listRecurringRules(d1, auth.session.user.id),
-      listDueReminders(d1, auth.session.user.id),
-    ]);
-    return jsonOk({ rules, reminders });
+    return jsonOk(await getBillsOverview(d1, auth.session.user.id, today));
   } catch (error) {
     return handleApiError(error, "GET /api/recurring");
   }

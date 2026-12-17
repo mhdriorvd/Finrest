@@ -6,6 +6,16 @@ export interface ApiResponse<T> {
   error?: string;
 }
 
+/** A refusal by the server, with its HTTP status for pages that answer to one of them. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
@@ -23,7 +33,7 @@ export async function apiRequest<T>(
 
   const payload = (await res.json().catch(() => ({}))) as ApiResponse<T>;
   if (!res.ok || !payload.ok) {
-    throw new Error(payload.error || "Request failed. Try again.");
+    throw new ApiError(payload.error || "Request failed. Try again.", res.status);
   }
   return payload.data as T;
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   compareDebtStrategies,
@@ -28,8 +29,6 @@ import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { DebtRecord } from "@/src/modules/debts/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "@/src/components/ui/Icons";
-import { BankLogoMark, matchBankBrand } from "@/src/components/ui/BankLogos";
-import { CategoryAvatar } from "@/src/components/ui/CategoryAvatar";
 import {
   FintechDatePicker,
   FintechSelect,
@@ -38,6 +37,7 @@ import {
 } from "@/src/components/ui/FormControls";
 import { useFeedback } from "@/src/components/ui/Feedback";
 import { ProgressRow, ProgressSummary } from "@/src/components/ui/ProgressPanels";
+import { RowLogo } from "@/src/components/ui/RowLogo";
 import {
   CopyAccountNumber,
   DetailRow,
@@ -68,26 +68,21 @@ function planKey(userId: string): string {
   return `finrest_debt_plan_${userId}`;
 }
 
-/** A bank logo and an avatar differ in size, so both stand in a slot of one width. */
+/** The bank to pay to often is not filled in, while a name does say which one it is. */
 function DebtLogo({ debt }: { debt: DebtRecord }) {
-  const bank =
-    matchBankBrand(debt.paymentBankName || "") ||
-    matchBankBrand(debt.creditor || "") ||
-    matchBankBrand(debt.name || "");
   return (
-    <span className="flex w-10 shrink-0 justify-center">
-      {bank ? (
-        <BankLogoMark bankName={bank.name} size="xs" />
-      ) : (
-        <CategoryAvatar name={debt.name} type="debt_payment" size="sm" />
-      )}
-    </span>
+    <RowLogo
+      banks={[debt.paymentBankName, debt.creditor, debt.name]}
+      name={debt.name}
+      type="debt_payment"
+    />
   );
 }
 
 export default function DebtsPage() {
   const { privacyMode } = useAppPreferences();
   const { notify, confirm } = useFeedback();
+  const router = useRouter();
   const [debts, setDebts] = useState<DebtRecord[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,6 +114,8 @@ export default function DebtsPage() {
   const [payDate, setPayDate] = useState(getTodayISO());
   const [payNote, setPayNote] = useState("");
   const [paySaving, setPaySaving] = useState(false);
+  // State only changes after a render, too late for the second tap of a double tap.
+  const paying = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -213,6 +210,19 @@ export default function DebtsPage() {
     setSheet({ kind: "pay", debt });
   }
 
+  // Recurring Bills sends people here to pay one of these debts.
+  useEffect(() => {
+    if (loading) return;
+    const wanted = new URLSearchParams(window.location.search).get("pay");
+    if (!wanted) return;
+    router.replace("/debts", { scroll: false });
+    const debt = activeDebts.find((d) => d.id === wanted);
+    if (!debt) return;
+    if (accounts.length > 0) openPayment(debt);
+    else setSheet({ kind: "details", debt });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, router]);
+
   async function handleSaveDebt(e: FormEvent) {
     e.preventDefault();
     const editing = sheet?.kind === "edit" ? sheet.debt : null;
@@ -249,7 +259,8 @@ export default function DebtsPage() {
 
   async function handleRecordPayment(e: FormEvent) {
     e.preventDefault();
-    if (sheet?.kind !== "pay") return;
+    if (sheet?.kind !== "pay" || paying.current) return;
+    paying.current = true;
     setPaySaving(true);
     try {
       await apiRequest(`/api/debts/${sheet.debt.id}/pay`, {
@@ -269,6 +280,7 @@ export default function DebtsPage() {
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not record debt payment.", "error");
     } finally {
+      paying.current = false;
       setPaySaving(false);
     }
   }

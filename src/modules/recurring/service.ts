@@ -1,5 +1,16 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
+import {
+  classifyUrgency,
+  countDueBy,
+  dayInMonth,
+  daysBetween,
+  dueTags,
+  nextDueDate,
+  settledDueDate,
+  type Frequency,
+  type Urgency,
+} from "@/src/lib/finance/due-dates";
 import { getTodayISO } from "@/src/lib/format/currency";
 import { getAccountById } from "@/src/modules/accounts/repository";
 
@@ -19,25 +30,8 @@ export const updateRecurringSchema = createRecurringSchema.partial().extend({
   isActive: z.boolean().optional(),
 });
 
-export interface RecurringRuleRecord {
-  id: string;
-  userId: string;
-  title: string;
-  type: "income" | "expense";
-  amount: number;
-  accountId: string;
-  accountName: string;
-  accountBankName: string;
-  categoryId: string | null;
-  categoryName: string | null;
-  frequency: "weekly" | "monthly" | "yearly";
-  nextRunDate: string;
-  autoPost: boolean;
-  isActive: boolean;
-  note: string;
-}
-
-export interface DueReminderItem {
+/** One bill or income with its nearest due date. Debts are bills too, with their monthly payment. */
+export interface BillRecord {
   id: string;
   source: "recurring" | "debt";
   sourceId: string;
@@ -46,120 +40,37 @@ export interface DueReminderItem {
   amount: number;
   dueDate: string;
   daysUntilDue: number;
-  urgency: "overdue" | "today" | "h1" | "h3" | "upcoming";
+  urgency: Urgency;
   urgencyLabel: string;
+  /** How many times it is still due this month, missed ones included. */
+  dueThisMonth: number;
+  frequency: Frequency;
   accountId: string | null;
+  accountName: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryIcon: string | null;
+  creditor: string;
   paymentBankName: string;
   paymentAccountNumber: string;
 }
 
-export function advanceDateByFrequency(
-  isoDate: string,
-  frequency: "weekly" | "monthly" | "yearly"
-): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  if (frequency === "weekly") {
-    dt.setUTCDate(dt.getUTCDate() + 7);
-  } else if (frequency === "monthly") {
-    const targetMonth = dt.getUTCMonth() + 1;
-    dt.setUTCDate(1);
-    dt.setUTCMonth(targetMonth);
-    const maxDay = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
-    dt.setUTCDate(Math.min(d, maxDay));
-  } else {
-    dt.setUTCFullYear(dt.getUTCFullYear() + 1);
-  }
-  const ny = dt.getUTCFullYear();
-  const nm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const nd = String(dt.getUTCDate()).padStart(2, "0");
-  return `${ny}-${nm}-${nd}`;
+export interface BillsOverview {
+  month: string;
+  /** By due date. */
+  bills: BillRecord[];
+  income: BillRecord[];
+  /** Payments made this month, for bills and debts together. */
+  paidCount: number;
 }
 
-function diffDaysISO(fromISO: string, toISO: string): number {
-  const [fy, fm, fd] = fromISO.split("-").map(Number);
-  const [ty, tm, td] = toISO.split("-").map(Number);
-  const a = Date.UTC(fy, fm - 1, fd);
-  const b = Date.UTC(ty, tm - 1, td);
-  return Math.round((b - a) / (1000 * 60 * 60 * 24));
-}
-
-function classifyUrgency(days: number): {
-  urgency: DueReminderItem["urgency"];
-  urgencyLabel: string;
-} {
-  if (days < 0) {
-    const overdue = Math.abs(days);
-    return { urgency: "overdue", urgencyLabel: `Overdue by ${overdue} ${overdue === 1 ? "day" : "days"}` };
-  }
-  if (days === 0) return { urgency: "today", urgencyLabel: "Due today" };
-  if (days === 1) return { urgency: "h1", urgencyLabel: "Due tomorrow" };
-  if (days <= 3) return { urgency: "h3", urgencyLabel: `In ${days} days` };
-  return { urgency: "upcoming", urgencyLabel: `In ${days} days` };
-}
-
-export async function listRecurringRules(
-  d1: D1Database,
-  userId: string
-): Promise<RecurringRuleRecord[]> {
-  const { results } = await d1
-    .prepare(
-      `SELECT
-         r.*,
-         a.name AS account_name,
-         a.bank_name AS account_bank_name,
-         c.name AS category_name
-       FROM recurring_rules r
-       INNER JOIN accounts a ON a.id = r.account_id AND a.user_id = r.user_id
-       LEFT JOIN categories c ON c.id = r.category_id AND c.user_id = r.user_id
-       WHERE r.user_id = ?
-       ORDER BY r.is_active DESC, r.next_run_date ASC`
-    )
-    .bind(userId)
-    .all<{
-      id: string;
-      user_id: string;
-      title: string;
-      type: string;
-      amount: number;
-      account_id: string;
-      account_name: string;
-      account_bank_name: string;
-      category_id: string | null;
-      category_name: string | null;
-      frequency: string;
-      next_run_date: string;
-      auto_post: number;
-      is_active: number;
-      note: string;
-    }>();
-
-  return results.map((r) => ({
-    id: r.id,
-    userId: r.user_id,
-    title: r.title,
-    type: r.type as "income" | "expense",
-    amount: Number(r.amount),
-    accountId: r.account_id,
-    accountName: r.account_name,
-    accountBankName: r.account_bank_name,
-    categoryId: r.category_id,
-    categoryName: r.category_name,
-    frequency: r.frequency as "weekly" | "monthly" | "yearly",
-    nextRunDate: r.next_run_date,
-    autoPost: Boolean(r.auto_post),
-    isActive: Boolean(r.is_active),
-    note: r.note,
-  }));
-}
-
-export async function createRecurringRule(
+/** A schedule only points at things of its own user. */
+async function checkOwnership(
   d1: D1Database,
   userId: string,
-  input: z.infer<typeof createRecurringSchema>
-): Promise<{ id: string }> {
-  const acc = await getAccountById(d1, userId, input.accountId);
-  if (!acc) {
+  input: { accountId?: string; categoryId?: string | null }
+): Promise<void> {
+  if (input.accountId && !(await getAccountById(d1, userId, input.accountId))) {
     throw new AppError("Account not found.", 404);
   }
   if (input.categoryId) {
@@ -171,6 +82,14 @@ export async function createRecurringRule(
       throw new AppError("Category not found.", 404);
     }
   }
+}
+
+export async function createRecurringRule(
+  d1: D1Database,
+  userId: string,
+  input: z.infer<typeof createRecurringSchema>
+): Promise<{ id: string }> {
+  await checkOwnership(d1, userId, input);
 
   const id = crypto.randomUUID();
   const nowIso = new Date().toISOString();
@@ -227,6 +146,7 @@ export async function updateRecurringRule(
   if (!existing) {
     throw new AppError("Schedule not found.", 404);
   }
+  await checkOwnership(d1, userId, input);
 
   const nowIso = new Date().toISOString();
   await d1
@@ -268,11 +188,32 @@ export async function deleteRecurringRule(
   }
 }
 
+async function listSettledDueDates(
+  d1: D1Database,
+  userId: string,
+  ruleId: string
+): Promise<{ id: string; due: string }[]> {
+  const { results } = await d1
+    .prepare("SELECT id, date, tags_json FROM transactions WHERE recurring_id = ? AND user_id = ?")
+    .bind(ruleId, userId)
+    .all<{ id: string; date: string; tags_json: string }>();
+  return results.map((r) => ({ id: r.id, due: settledDueDate(r) }));
+}
+
+function latestBefore(settled: readonly { due: string }[], due: string): string | undefined {
+  return settled
+    .map((s) => s.due)
+    .filter((d) => d < due)
+    .sort()
+    .at(-1);
+}
+
+/** Records the payment that is due and moves the schedule on. Each due date is recorded once. */
 export async function executeRecurringRule(
   d1: D1Database,
   userId: string,
   ruleId: string,
-  override?: { amount?: number; date?: string }
+  input: { amount?: number; date?: string; dueDate?: string } = {}
 ): Promise<{ transactionId: string; nextRunDate: string }> {
   const rule = await d1
     .prepare("SELECT * FROM recurring_rules WHERE id = ? AND user_id = ?")
@@ -284,7 +225,7 @@ export async function executeRecurringRule(
       amount: number;
       account_id: string;
       category_id: string | null;
-      frequency: "weekly" | "monthly" | "yearly";
+      frequency: Frequency;
       next_run_date: string;
       note: string;
     }>();
@@ -293,143 +234,218 @@ export async function executeRecurringRule(
     throw new AppError("Schedule not found.", 404);
   }
 
-  const amount = override?.amount ?? Number(rule.amount);
-  const date = override?.date ?? rule.next_run_date;
-  const nextRunDate = advanceDateByFrequency(rule.next_run_date, rule.frequency);
+  const due = input.dueDate ?? rule.next_run_date;
+  const amount = input.amount ?? Number(rule.amount);
+  const previousDue = latestBefore(await listSettledDueDates(d1, userId, ruleId), due);
+  const nextRunDate = nextDueDate(due, rule.frequency, previousDue);
   const txId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
-  const balanceDeltaSql =
-    rule.type === "income"
-      ? "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ? AND user_id = ?"
-      : "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ? AND user_id = ?";
+  const delta = rule.type === "income" ? amount : -amount;
+  // The schedule moves on in the same batch, so a second tap finds nothing that is still due.
+  const stillDue =
+    "EXISTS (SELECT 1 FROM recurring_rules WHERE id = ? AND user_id = ? AND next_run_date = ?)";
 
-  await d1.batch([
+  const [inserted] = await d1.batch([
     d1
       .prepare(
         `INSERT INTO transactions (
            id, user_id, type, amount, admin_fee, interest_amount, date,
            account_id, destination_account_id, category_id, debt_id, savings_goal_id,
            recurring_id, note, tags_json, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, 0, 0, ?, ?, NULL, ?, NULL, NULL, ?, ?, '[]', ?, ?)`
+         ) SELECT ?, ?, ?, ?, 0, 0, ?, ?, NULL, ?, NULL, NULL, ?, ?, ?, ?, ? WHERE ${stillDue}`
       )
       .bind(
         txId,
         userId,
         rule.type,
         amount,
-        date,
+        input.date ?? getTodayISO(),
         rule.account_id,
         rule.category_id,
         rule.id,
         rule.note || rule.title,
+        dueTags(due),
         nowIso,
-        nowIso
+        nowIso,
+        rule.id,
+        userId,
+        due
       ),
-    d1.prepare(balanceDeltaSql).bind(amount, nowIso, rule.account_id, userId),
     d1
-      .prepare("UPDATE recurring_rules SET next_run_date = ?, updated_at = ? WHERE id = ? AND user_id = ?")
-      .bind(nextRunDate, nowIso, rule.id, userId),
+      .prepare(
+        `UPDATE accounts SET current_balance = current_balance + ?, updated_at = ?
+         WHERE id = ? AND user_id = ? AND ${stillDue}`
+      )
+      .bind(delta, nowIso, rule.account_id, userId, rule.id, userId, due),
+    d1
+      .prepare(
+        `UPDATE recurring_rules SET next_run_date = ?, updated_at = ?
+         WHERE id = ? AND user_id = ? AND next_run_date = ?`
+      )
+      .bind(nextRunDate, nowIso, rule.id, userId, due),
   ]);
 
+  if (Number(inserted.meta.changes ?? 0) === 0) {
+    throw new AppError(`${rule.title} is already recorded for this date.`, 409);
+  }
   return { transactionId: txId, nextRunDate };
 }
 
+/**
+ * Where a schedule goes back to when one of its payments is deleted: the due date it settled, but
+ * only for the last one, and not when the schedule was changed or paid twice since.
+ */
+export async function dueAgainAfterDeleting(
+  d1: D1Database,
+  userId: string,
+  ruleId: string,
+  transactionId: string
+): Promise<{ due: string; movedTo: string } | null> {
+  const [rule, settled] = await Promise.all([
+    d1
+      .prepare("SELECT frequency, next_run_date FROM recurring_rules WHERE id = ? AND user_id = ?")
+      .bind(ruleId, userId)
+      .first<{ frequency: Frequency; next_run_date: string }>(),
+    listSettledDueDates(d1, userId, ruleId),
+  ]);
+  const own = settled.find((s) => s.id === transactionId);
+  if (!rule || !own || settled.some((s) => s !== own && s.due === own.due)) return null;
+  const movedTo = nextDueDate(own.due, rule.frequency, latestBefore(settled, own.due));
+  return movedTo === rule.next_run_date ? { due: own.due, movedTo } : null;
+}
+
+export async function getBillsOverview(
+  d1: D1Database,
+  userId: string,
+  todayISO: string
+): Promise<BillsOverview> {
+  const month = todayISO.slice(0, 7);
+  const nextMonth = nextDueDate(`${month}-01`, "monthly").slice(0, 7);
+
+  const [{ results: rules }, { results: debts }, { results: paid }] = await Promise.all([
+    d1
+      .prepare(
+        `SELECT r.*, a.name AS account_name, c.name AS category_name, c.icon AS category_icon
+         FROM recurring_rules r
+         INNER JOIN accounts a ON a.id = r.account_id AND a.user_id = r.user_id
+         LEFT JOIN categories c ON c.id = r.category_id AND c.user_id = r.user_id
+         WHERE r.user_id = ? AND r.is_active = 1`
+      )
+      .bind(userId)
+      .all<{
+        id: string;
+        title: string;
+        type: "income" | "expense";
+        amount: number;
+        account_id: string;
+        account_name: string;
+        category_id: string | null;
+        category_name: string | null;
+        category_icon: string | null;
+        frequency: Frequency;
+        next_run_date: string;
+      }>(),
+    d1
+      .prepare("SELECT * FROM debts WHERE user_id = ? AND status = 'active' AND remaining_amount > 0")
+      .bind(userId)
+      .all<{
+        id: string;
+        name: string;
+        creditor: string;
+        minimum_payment: number;
+        remaining_amount: number;
+        due_day: number;
+        default_source_account_id: string | null;
+        payment_bank_name: string;
+        payment_account_number: string;
+      }>(),
+    d1
+      .prepare(
+        `SELECT debt_id, COUNT(*) AS payments FROM transactions
+         WHERE user_id = ? AND date >= ? AND date <= ?
+           AND ((type = 'debt_payment' AND debt_id IS NOT NULL)
+             OR (type = 'expense' AND recurring_id IS NOT NULL))
+         GROUP BY debt_id`
+      )
+      .bind(userId, `${month}-01`, `${month}-31`)
+      .all<{ debt_id: string | null; payments: number }>(),
+  ]);
+
+  function withDue(dueDate: string, frequency: Frequency) {
+    const daysUntilDue = daysBetween(todayISO, dueDate);
+    return {
+      dueDate,
+      daysUntilDue,
+      ...classifyUrgency(daysUntilDue),
+      dueThisMonth: countDueBy(month, dueDate, frequency),
+      frequency,
+    };
+  }
+
+  const scheduled = rules.map(
+    (r): BillRecord => ({
+      id: `rec:${r.id}`,
+      source: "recurring",
+      sourceId: r.id,
+      title: r.title,
+      type: r.type,
+      amount: Number(r.amount),
+      ...withDue(r.next_run_date, r.frequency),
+      accountId: r.account_id,
+      accountName: r.account_name,
+      categoryId: r.category_id,
+      categoryName: r.category_name,
+      categoryIcon: r.category_icon,
+      creditor: "",
+      paymentBankName: "",
+      paymentAccountNumber: "",
+    })
+  );
+
+  // Any payment in a month settles the debt for that month.
+  const paidDebts = new Set(paid.map((p) => p.debt_id));
+  const payments = debts.map(
+    (d): BillRecord => ({
+      id: `debt:${d.id}`,
+      source: "debt",
+      sourceId: d.id,
+      title: d.name,
+      type: "debt_payment",
+      amount: Math.min(Number(d.minimum_payment), Number(d.remaining_amount)),
+      ...withDue(
+        dayInMonth(paidDebts.has(d.id) ? nextMonth : month, Number(d.due_day)),
+        "monthly"
+      ),
+      accountId: d.default_source_account_id,
+      accountName: null,
+      categoryId: null,
+      categoryName: null,
+      categoryIcon: null,
+      creditor: d.creditor,
+      paymentBankName: d.payment_bank_name,
+      paymentAccountNumber: d.payment_account_number,
+    })
+  );
+
+  const byDue = (a: BillRecord, b: BillRecord) =>
+    a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title);
+  return {
+    month,
+    bills: [...scheduled.filter((b) => b.type === "expense"), ...payments].sort(byDue),
+    income: scheduled.filter((b) => b.type === "income").sort(byDue),
+    // Several payments to one debt still settle one bill.
+    paidCount: paid.reduce((sum, p) => sum + (p.debt_id === null ? Number(p.payments) : 1), 0),
+  };
+}
+
+/** What is overdue or due in the next 7 days, for Home. */
 export async function listDueReminders(
   d1: D1Database,
   userId: string,
   todayISO = getTodayISO()
-): Promise<DueReminderItem[]> {
-  const currentMonth = todayISO.slice(0, 7);
-  const [yearNum, monthNum] = currentMonth.split("-").map(Number);
-  const maxDayThisMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
-
-  const [{ results: rules }, { results: activeDebts }, { results: paidDebtsThisMonth }] =
-    await Promise.all([
-      d1
-        .prepare("SELECT * FROM recurring_rules WHERE user_id = ? AND is_active = 1")
-        .bind(userId)
-        .all<{
-          id: string;
-          title: string;
-          type: "income" | "expense";
-          amount: number;
-          account_id: string;
-          next_run_date: string;
-        }>(),
-      d1
-        .prepare("SELECT * FROM debts WHERE user_id = ? AND status = 'active' AND remaining_amount > 0")
-        .bind(userId)
-        .all<{
-          id: string;
-          name: string;
-          minimum_payment: number;
-          remaining_amount: number;
-          due_day: number;
-          default_source_account_id: string | null;
-          payment_bank_name: string;
-          payment_account_number: string;
-        }>(),
-      d1
-        .prepare(
-          `SELECT DISTINCT debt_id FROM transactions
-           WHERE user_id = ? AND type = 'debt_payment' AND debt_id IS NOT NULL
-             AND date >= ? AND date <= ?`
-        )
-        .bind(userId, `${currentMonth}-01`, `${currentMonth}-31`)
-        .all<{ debt_id: string }>(),
-    ]);
-
-  const paidDebtSet = new Set(paidDebtsThisMonth.map((r) => r.debt_id));
-  const reminders: DueReminderItem[] = [];
-
-  for (const r of rules) {
-    const days = diffDaysISO(todayISO, r.next_run_date);
-    if (days <= 7) {
-      const { urgency, urgencyLabel } = classifyUrgency(days);
-      reminders.push({
-        id: `rec:${r.id}`,
-        source: "recurring",
-        sourceId: r.id,
-        title: r.title,
-        type: r.type,
-        amount: Number(r.amount),
-        dueDate: r.next_run_date,
-        daysUntilDue: days,
-        urgency,
-        urgencyLabel,
-        accountId: r.account_id,
-        paymentBankName: "",
-        paymentAccountNumber: "",
-      });
-    }
-  }
-
-  for (const d of activeDebts) {
-    if (paidDebtSet.has(d.id)) {
-      continue;
-    }
-    const clampedDay = Math.min(Math.max(1, Number(d.due_day)), maxDayThisMonth);
-    const dueDate = `${currentMonth}-${String(clampedDay).padStart(2, "0")}`;
-    const days = diffDaysISO(todayISO, dueDate);
-    if (days <= 7) {
-      const { urgency, urgencyLabel } = classifyUrgency(days);
-      reminders.push({
-        id: `debt:${d.id}`,
-        source: "debt",
-        sourceId: d.id,
-        title: `${d.name} payment`,
-        type: "debt_payment",
-        amount: Math.min(Number(d.minimum_payment), Number(d.remaining_amount)),
-        dueDate,
-        daysUntilDue: days,
-        urgency,
-        urgencyLabel,
-        accountId: d.default_source_account_id,
-        paymentBankName: d.payment_bank_name,
-        paymentAccountNumber: d.payment_account_number,
-      });
-    }
-  }
-
-  return reminders.sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+): Promise<BillRecord[]> {
+  const { bills, income } = await getBillsOverview(d1, userId, todayISO);
+  return [...bills, ...income]
+    .filter((b) => b.daysUntilDue <= 7)
+    .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 }
