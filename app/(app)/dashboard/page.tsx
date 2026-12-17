@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatAmount,
-  formatIDR,
   formatMonthLabelID,
   formatShortDate,
 } from "@/src/lib/format/currency";
@@ -26,7 +25,7 @@ import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { formatShortCategory } from "@/src/lib/format/category";
 import { urgencyColor } from "@/src/lib/format/reminder";
 import { ErrorPanel, LoadingPanel, StatusChip } from "@/src/components/ui/Primitives";
-import { ChevronDownIcon, ChevronRightIcon, FinrestMark } from "@/src/components/ui/Icons";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, FinrestMark } from "@/src/components/ui/Icons";
 
 const ALL_ACCOUNTS = "all";
 
@@ -131,6 +130,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [chosenAccountId, setChosenAccountId] = useState(ALL_ACCOUNTS);
   const [accountsOpen, setAccountsOpen] = useState(false);
+  const accountsRef = useRef<HTMLDivElement | null>(null);
   const accountsToggleRef = useRef<HTMLButtonElement | null>(null);
 
   const loadData = useCallback(async () => {
@@ -150,6 +150,26 @@ export default function DashboardPage() {
     void loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!accountsOpen) return;
+    function handleOutside(e: Event) {
+      if (!accountsRef.current?.contains(e.target as Node)) setAccountsOpen(false);
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setAccountsOpen(false);
+      accountsToggleRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountsOpen]);
+
   if (loading) {
     return <LoadingPanel label="Loading your financial overview..." />;
   }
@@ -166,7 +186,6 @@ export default function DashboardPage() {
     {
       id: ALL_ACCOUNTS,
       name: "Finrest Card",
-      balance: totalAssets,
       logo: (
         <span
           className="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[7px]"
@@ -180,14 +199,12 @@ export default function DashboardPage() {
     ...data.accounts.map((acc) => ({
       id: acc.id,
       name: acc.name,
-      balance: acc.currentBalance,
       logo: <BankLogoMark bankName={acc.bankName} size="xs" />,
     })),
   ];
 
   function chooseAccount(id: string) {
     setChosenAccountId(id);
-    // Folded again, so the card just below shows the choice.
     setAccountsOpen(false);
     accountsToggleRef.current?.focus({ preventScroll: true });
   }
@@ -222,14 +239,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
-          <section aria-labelledby="home-accounts" className="space-y-2">
-            <h2
-              id="home-accounts"
-              className="text-sm font-bold leading-[1.5]"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Your Accounts
-            </h2>
+          <section aria-label="Your accounts">
             {data.accounts.length === 0 ? (
               <Link
                 href="/accounts"
@@ -252,14 +262,14 @@ export default function DashboardPage() {
                 </span>
               </Link>
             ) : (
-              <div className="bento-card overflow-hidden">
+              <div ref={accountsRef} className="relative">
                 <button
                   ref={accountsToggleRef}
                   type="button"
                   onClick={() => setAccountsOpen((open) => !open)}
                   aria-expanded={accountsOpen}
                   aria-controls="home-account-list"
-                  className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:outline-offset-[-3px]"
+                  className="bento-card bento-card-interactive flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left"
                 >
                   <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
                     {data.accounts.slice(0, 3).map((acc) => (
@@ -278,38 +288,37 @@ export default function DashboardPage() {
                     className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-[1.5]"
                     style={{ color: "var(--brand-accent)" }}
                   >
-                    {accountsOpen ? "Hide cards" : "View cards"}
+                    View cards
                     <ChevronDownIcon
                       size={16}
                       className={`transition-transform duration-200 ${accountsOpen ? "rotate-180" : ""}`}
                     />
                   </span>
                 </button>
-                <ul id="home-account-list" hidden={!accountsOpen}>
+                {/* Small and over the page, so nothing below moves. The card shows the balance. */}
+                <ul
+                  id="home-account-list"
+                  hidden={!accountsOpen}
+                  data-lenis-prevent
+                  className="fintech-popover thin-scroll absolute right-0 top-full z-30 mt-1.5 max-h-[246px] w-[220px] overflow-y-auto p-1.5"
+                >
                   {accountChoices.map((choice) => {
                     const active = (chosenAccount?.id ?? ALL_ACCOUNTS) === choice.id;
                     return (
-                      <li key={choice.id} className="border-t border-[var(--border-subtle)]">
+                      <li key={choice.id}>
                         <button
                           type="button"
                           onClick={() => chooseAccount(choice.id)}
                           aria-pressed={active}
-                          className={`flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors focus-visible:outline-offset-[-3px] ${
-                            active ? "bg-[var(--brand-tint)]" : "hover:bg-[var(--bg-subtle)]"
+                          className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left text-sm leading-[1.5] transition-colors focus-visible:outline-offset-[-2px] ${
+                            active
+                              ? "bg-[var(--brand-tint)] font-bold text-[var(--brand-text-on-tint)]"
+                              : "font-normal hover:bg-[var(--bg-subtle)]"
                           }`}
                         >
                           <span className="flex w-9 shrink-0 justify-center">{choice.logo}</span>
-                          <span
-                            className="min-w-0 flex-1 truncate text-sm font-normal leading-[1.5]"
-                            style={{
-                              color: active ? "var(--brand-text-on-tint)" : "var(--text-secondary)",
-                            }}
-                          >
-                            {choice.name}
-                          </span>
-                          <span className="shrink-0 text-base font-bold leading-[1.2] tabular-nums-idr">
-                            {formatIDR(choice.balance, privacyMode)}
-                          </span>
+                          <span className="min-w-0 flex-1 truncate">{choice.name}</span>
+                          {active && <CheckIcon size={15} className="shrink-0" />}
                         </button>
                       </li>
                     );

@@ -139,7 +139,7 @@ On phones (below `640px`) the steps shrink to `24px` / `17px` / `15px` / `13px`.
 ### Dashboard (`Home`)
 Few figures outside the card: debt, net worth and runway are in Analytics and Debts. One column in this order on phones and tablets:
 1. **Greeting** with the name, nothing beside it.
-2. **`Your Accounts`**, folded to the bank logos and `View cards`. It opens to all accounts with their balances, `Finrest Card` (everything together, with the Finrest sign) first; choosing one shows it on the card below and folds the list. There is no second picker.
+2. **Account row:** the bank logos and `View cards`, without a heading. It opens a small menu (220px, logo and name only, scrolls after five) over the page, so nothing below moves; `Finrest Card` (everything together, with the Finrest sign) comes first. Choosing one shows it on the card below. There is no second picker.
 3. **`AtmBankCard` hero (`Finrest Card`):** `Total balance`, debt load, savings rate with the six-month trend, and the privacy button. It keeps its size for every account.
 4. **`Left this month`** (or `Overspent this month`): the same words, figure and colour as Cashflow, over an income and expense bar with `In` and `Out`.
 5. **`Upcoming Bills`** and, only when a budget is close to its limit, **`Budgets Near Limit`:** up to four rows each. A bill shows its name, its amount and how soon, without the date. A row opens its page.
