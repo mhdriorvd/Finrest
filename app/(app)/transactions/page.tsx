@@ -70,6 +70,7 @@ function TotalButton({
   tone,
   active,
   onToggle,
+  className = "",
 }: {
   label: string;
   amount: string;
@@ -77,6 +78,7 @@ function TotalButton({
   tone: "income" | "expense";
   active: boolean;
   onToggle: () => void;
+  className?: string;
 }) {
   const TrailingIcon = active ? CloseIcon : FilterIcon;
   return (
@@ -84,7 +86,7 @@ function TotalButton({
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className="tone-button @container min-w-0 px-3 py-2.5 text-left lg:px-5"
+      className={`tone-button @container min-w-0 px-3 py-2.5 text-left ${className}`}
       style={
         {
           "--tone": `var(--money-${tone})`,
@@ -333,20 +335,21 @@ function TransactionsContent() {
         Cashflow
       </h1>
 
-      {/* The answer, what it covers, then the two totals behind it as filters. */}
-      <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+      {/* Small screens stack two cards and two buttons. From `lg` the filters move to the
+          top and the result shares a row with the buttons, without cards. */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6 lg:gap-y-5">
         <section
           aria-label="Cashflow summary"
-          className="bento-card @container flex min-w-0 flex-col justify-center px-4 py-3.5 lg:p-5"
+          className="bento-card @container flex min-w-0 flex-col px-4 py-3.5 lg:row-start-2 lg:flex-col-reverse lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <p
-            className="truncate text-sm font-normal leading-[1.5]"
+            className="truncate text-sm font-normal leading-[1.5] lg:first-letter:lowercase"
             style={{ color: "var(--text-secondary)" }}
           >
             {netLabel}
           </p>
           <p
-            className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+            className="text-[length:min(var(--type-display),11cqw)] lg:text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
             style={{ color: netColor(net) }}
           >
             {txResult ? (
@@ -359,9 +362,9 @@ function TransactionsContent() {
 
         <section
           aria-label="Filter transactions"
-          className="bento-card flex min-w-0 flex-col gap-2 px-4 py-1.5 lg:px-5 lg:py-4"
+          className="bento-card flex min-w-0 flex-col gap-2 px-4 py-1.5 lg:col-span-2 lg:row-start-1 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
         >
-          <div className="flex items-center justify-between gap-2 lg:flex-col lg:items-stretch">
+          <div className="flex items-center justify-between gap-2">
             <FintechMonthPicker
               id="filter-month"
               ariaLabel="Filter by month"
@@ -377,7 +380,7 @@ function TransactionsContent() {
                 onChange={setAccountFilter}
                 options={filterAccountOptions}
                 searchPlaceholder="Search accounts or banks..."
-                className="w-11 shrink-0 lg:w-[172px] xl:w-[45%]"
+                className="w-11 shrink-0 lg:w-[190px]"
                 toolbarIcon={<WalletIcon size={20} className="shrink-0" />}
               />
               <button
@@ -393,10 +396,10 @@ function TransactionsContent() {
               </button>
               <SearchInput
                 ariaLabel="Search notes or categories"
-                placeholder="Search..."
+                placeholder="Search notes, categories..."
                 value={search}
                 onChange={setSearch}
-                className="min-w-0 flex-1 max-lg:hidden!"
+                className="w-[260px]! xl:w-[340px]! max-lg:hidden!"
               />
             </div>
           </div>
@@ -447,7 +450,7 @@ function TransactionsContent() {
           </div>
         </section>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:row-start-2 lg:grid-cols-[200px_200px] lg:gap-2.5">
           <TotalButton
             label="Expenses"
             amount={txResult ? formatAmount(txResult.summary.totalExpense, privacyMode) : NO_AMOUNT}
@@ -455,6 +458,7 @@ function TransactionsContent() {
             tone="expense"
             active={typeFilter === "expense"}
             onToggle={() => toggleType("expense")}
+            className="lg:order-2"
           />
           <TotalButton
             label="Income"
