@@ -343,6 +343,17 @@ describe("Financial ledger integrity, strict 1-to-1 savings, Payday Checklist, a
     expect(budgetDec.items[0]?.status).toBe("warning");
     expect(budgetDec.warningCount).toBe(1);
 
+    // A limit used to the last rupiah is not over it; one rupiah more is.
+    const spent = budgetDec.items[0]!.spentAmount;
+    for (const [limitAmount, status] of [
+      [spent, "warning"],
+      [spent - 1, "overbudget"],
+      [2_200_000, "warning"],
+    ] as const) {
+      await upsertBudget(d1, user.id, { categoryId: foodCat.id, month: "2026-12", limitAmount });
+      expect((await listBudgetsForMonth(d1, user.id, "2026-12")).items[0]?.status).toBe(status);
+    }
+
     // 4. Strict 1-to-1 savings goals (DB partial unique index + inline account creation)
     const efGoal = await createSavingsGoal(d1, user.id, {
       name: "Dana Darurat",

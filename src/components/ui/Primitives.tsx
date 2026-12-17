@@ -307,15 +307,19 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  secondaryLabel,
+  onSecondary,
 }: {
   title: string;
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }) {
   return (
     <div className="surface-card rounded-[22px] p-8 text-center">
-      <h3 className="text-xl font-bold leading-[1.2]" style={{ color: "var(--text-primary)" }}>
+      <h3 className="text-balance text-xl font-bold leading-[1.2]" style={{ color: "var(--text-primary)" }}>
         {title}
       </h3>
       <p
@@ -325,9 +329,16 @@ export function EmptyState({
         {description}
       </p>
       {actionLabel && onAction && (
-        <button type="button" onClick={onAction} className="btn-primary mt-5 rounded-full px-6">
-          {actionLabel}
-        </button>
+        <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+          <button type="button" onClick={onAction} className="btn-primary rounded-full px-6">
+            {actionLabel}
+          </button>
+          {secondaryLabel && onSecondary && (
+            <button type="button" onClick={onSecondary} className="btn-secondary rounded-full px-6">
+              {secondaryLabel}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

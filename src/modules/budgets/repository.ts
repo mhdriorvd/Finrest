@@ -94,8 +94,9 @@ export async function listBudgetsForMonth(
     const spentAmount = Number(row.spent_amount);
     const remainingAmount = limitAmount - spentAmount;
     const usagePercent = limitAmount > 0 ? Math.round((spentAmount / limitAmount) * 100) : 0;
+    // A limit used to the last rupiah is not over it yet, and neither is 99.6% rounded up.
     const status: BudgetItem["status"] =
-      usagePercent >= 100 ? "overbudget" : usagePercent >= 80 ? "warning" : "safe";
+      remainingAmount < 0 ? "overbudget" : usagePercent >= 80 ? "warning" : "safe";
 
     totalLimit += limitAmount;
     totalSpent += spentAmount;
