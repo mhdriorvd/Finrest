@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import {
+  AVAILABLE_CURRENCIES,
+  AVAILABLE_LANGUAGES,
   setActiveCurrency,
   setActiveLanguage,
   type SupportedCurrency,
@@ -18,10 +20,9 @@ import {
 } from "@/src/lib/format/currency";
 import { SmoothScrollProvider } from "@/src/components/motion/SmoothScrollProvider";
 import { PwaProvider } from "@/src/components/pwa/PwaProvider";
+import { FeedbackProvider } from "@/src/components/ui/Feedback";
 
 type Theme = "light" | "dark";
-
-const VALID_CURRENCIES: readonly SupportedCurrency[] = ["IDR", "USD", "SGD", "MYR", "EUR"];
 
 interface AppPreferencesContextValue {
   theme: Theme;
@@ -60,15 +61,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
         setPrivacyModeState(true);
       }
 
-      const savedLang = localStorage.getItem("finrest_language");
-      if (savedLang === "id" || savedLang === "en") {
+      const savedLang = localStorage.getItem("finrest_language") as SupportedLanguage | null;
+      if (savedLang && AVAILABLE_LANGUAGES.includes(savedLang)) {
         setActiveLanguage(savedLang);
         setLanguageState(savedLang);
         document.documentElement.lang = savedLang;
       }
 
       const savedCur = localStorage.getItem("finrest_currency") as SupportedCurrency | null;
-      if (savedCur && VALID_CURRENCIES.includes(savedCur)) {
+      if (savedCur && AVAILABLE_CURRENCIES.includes(savedCur)) {
         setActiveCurrency(savedCur);
         setCurrencyState(savedCur);
       }
@@ -180,7 +181,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <PwaProvider>
         <SmoothScrollProvider>
           <AppPreferencesContext.Provider value={value}>
-            {children}
+            <FeedbackProvider>{children}</FeedbackProvider>
           </AppPreferencesContext.Provider>
         </SmoothScrollProvider>
       </PwaProvider>

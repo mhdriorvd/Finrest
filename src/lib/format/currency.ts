@@ -25,6 +25,14 @@ export const SUPPORTED_LANGUAGES: readonly {
   { code: "id", label: "Indonesian", nativeLabel: "Bahasa Indonesia" },
 ] as const;
 
+/**
+ * What users can choose today. Another currency only changed the symbol, without converting
+ * any amount, and Indonesian is translated in Settings alone. Add a code here once it is
+ * finished: Settings shows each choice again as soon as there is more than one.
+ */
+export const AVAILABLE_CURRENCIES: readonly SupportedCurrency[] = ["IDR"];
+export const AVAILABLE_LANGUAGES: readonly SupportedLanguage[] = ["en"];
+
 const CURRENCY_MAP: Record<SupportedCurrency, CurrencyMeta> = {
   IDR: SUPPORTED_CURRENCIES[0],
   USD: SUPPORTED_CURRENCIES[1],

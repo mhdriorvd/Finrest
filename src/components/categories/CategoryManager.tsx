@@ -13,6 +13,7 @@ import {
 } from "@/src/lib/format/category";
 import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { CategoryEmojiIcon } from "@/src/components/ui/CategoryAvatar";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   FintechSelect,
   FintechSwitch,
@@ -62,6 +63,7 @@ export function CategoryManager({
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { notify, confirm } = useFeedback();
 
   // Add New Category form state
   const [addOpen, setAddOpen] = useState(false);
@@ -209,7 +211,7 @@ export function CategoryManager({
       onCategoriesChange((prev) =>
         prev.map((c) => (c.id === cat.id ? { ...c, isFavorite: cat.isFavorite } : c))
       );
-      setError(err instanceof Error ? err.message : "Could not update favorite status.");
+      notify(err instanceof Error ? err.message : "Could not update favorite status.", "error");
     }
   }
 
@@ -295,11 +297,15 @@ export function CategoryManager({
 
   async function handleDelete(cat: CategoryRecord) {
     const childCount = categories.filter((c) => c.parentId === cat.id).length;
-    const msg =
-      childCount > 0
-        ? `Delete "${formatShortCategory(cat.name)}" and its ${childCount} subcategories? Past transactions will remain intact.`
-        : `Delete "${formatShortCategory(cat.name)}"? Past transactions will remain intact.`;
-    if (!window.confirm(msg)) return;
+    const agreed = await confirm({
+      title: `Delete ${formatShortCategory(cat.name)}?`,
+      message:
+        childCount > 0
+          ? `Its ${childCount} ${childCount === 1 ? "subcategory goes" : "subcategories go"} too. Past transactions stay.`
+          : "Past transactions stay.",
+      confirmLabel: "Delete",
+    });
+    if (!agreed) return;
     setBusyId(cat.id);
     setError(null);
     try {
@@ -309,7 +315,7 @@ export function CategoryManager({
       );
       if (editingCat?.id === cat.id) setEditingCat(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete category.");
+      notify(err instanceof Error ? err.message : "Could not delete category.", "error");
     } finally {
       setBusyId(null);
     }

@@ -23,6 +23,7 @@ import {
   buildAccountOptions,
   type FintechSelectOption,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   EmptyState,
   ErrorPanel,
@@ -63,6 +64,7 @@ function MoreHorizontalIcon({ size = 16 }: { size?: number }) {
 
 export default function AccountsPage() {
   const { privacyMode } = useAppPreferences();
+  const { notify } = useFeedback();
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -269,7 +271,6 @@ export default function AccountsPage() {
 
   async function handleArchiveToggle(acc: AccountRecord) {
     setOpenMenuId(null);
-    setError(null);
     try {
       await apiRequest(`/api/accounts/${acc.id}`, {
         method: "PATCH",
@@ -277,7 +278,7 @@ export default function AccountsPage() {
       });
       await loadAccounts();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update archive status.");
+      notify(err instanceof Error ? err.message : "Could not update archive status.", "error");
     }
   }
 
@@ -654,7 +655,6 @@ export default function AccountsPage() {
                 id="acc-balance"
                 value={initialBalance}
                 onChange={setInitialBalance}
-                placeholder="0"
               />
             </div>
             <div>
@@ -761,7 +761,6 @@ export default function AccountsPage() {
               id="tf-amount"
               variant="hero"
               required
-              placeholder="500.000"
               value={tfAmount}
               onChange={setTfAmount}
             />
@@ -776,7 +775,6 @@ export default function AccountsPage() {
                 id="tf-fee"
                 value={tfFee}
                 onChange={setTfFee}
-                placeholder="0"
               />
             </div>
             <div>

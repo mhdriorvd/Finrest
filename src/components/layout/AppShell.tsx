@@ -77,7 +77,7 @@ const NAV_GROUPS: { group: string; items: NavItem[] }[] = [
     group: "Reports & Account",
     items: [
       { href: "/analytics", label: "Analytics & Score", icon: ChartIcon },
-      { href: "/reports", label: "Exports & PDF", icon: ReportIcon },
+      { href: "/reports", label: "Exports & Backup", icon: ReportIcon },
       { href: "/settings", label: "App Settings", icon: SettingsIcon },
     ],
   },
@@ -519,7 +519,7 @@ export function AppShell({
 
           <main
             id="main-content"
-            className="flex-1 w-full overflow-x-clip px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
+            className="flex-1 w-full overflow-x-clip px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
           >
             <PageTransition key={pathname}>{children}</PageTransition>
           </main>

@@ -24,6 +24,7 @@ import {
   IDRInput,
   buildCategoryOptions,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   EmptyState,
   ErrorPanel,
@@ -65,7 +66,7 @@ export default function BudgetsPage() {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notify, confirm } = useFeedback();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [categoryId, setCategoryId] = useState("");
@@ -102,7 +103,6 @@ export default function BudgetsPage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setNotice(null);
     try {
       await apiRequest("/api/budgets", {
         method: "POST",
@@ -115,34 +115,46 @@ export default function BudgetsPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save budget limit.");
+      notify(err instanceof Error ? err.message : "Could not save budget limit.", "error");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleCopyPrev() {
-    setNotice(null);
     try {
       const res = await apiRequest<{ copiedCount: number }>("/api/budgets", {
         method: "PUT",
         body: JSON.stringify({ targetMonth: month }),
       });
-      setNotice(
+      notify(
         res.copiedCount > 0
           ? `Copied ${res.copiedCount} ${res.copiedCount === 1 ? "budget" : "budgets"} from last month.`
-          : "No new budgets to copy from last month."
+          : "No new budgets to copy from last month.",
+        res.copiedCount > 0 ? "success" : "info"
       );
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not copy budgets from last month.");
+      notify(
+        err instanceof Error ? err.message : "Could not copy budgets from last month.",
+        "error"
+      );
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm("Remove this category budget limit?")) return;
-    await apiRequest(`/api/budgets/${id}`, { method: "DELETE" });
-    await loadData();
+  async function handleDelete(item: BudgetItem) {
+    const agreed = await confirm({
+      title: `Remove the ${formatShortCategory(item.categoryName)} limit?`,
+      message: "Your transactions stay as they are.",
+      confirmLabel: "Remove",
+    });
+    if (!agreed) return;
+    try {
+      await apiRequest(`/api/budgets/${item.id}`, { method: "DELETE" });
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not remove this limit.", "error");
+    }
   }
 
   const totalPct =
@@ -209,16 +221,6 @@ export default function BudgetsPage() {
           </button>
         </div>
       </div>
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
-          style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
-        >
-          {notice}
-        </div>
-      )}
 
       {/* Clean Data-First Summary Bento Card with Segmented Allocation Bar + Daily Allowance */}
       {data && (
@@ -461,7 +463,7 @@ export default function BudgetsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => handleDelete(item)}
                         aria-label={`Delete budget for ${itemLabel}`}
                         title="Delete budget"
                         className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-[var(--status-danger-bg)]"
@@ -506,7 +508,6 @@ export default function BudgetsPage() {
               id="b-limit"
               variant="hero"
               required
-              placeholder="2.000.000"
               value={limitAmount}
               onChange={setLimitAmount}
             />

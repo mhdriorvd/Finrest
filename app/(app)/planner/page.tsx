@@ -25,6 +25,7 @@ import {
   IDRInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   CopyAccountNumber,
   EmptyState,
@@ -39,7 +40,7 @@ export default function PlannerPage() {
   const [checklists, setChecklists] = useState<PaydayChecklistRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notify } = useFeedback();
 
   const [month, setMonth] = useState(getCurrentMonthISO());
   const [sourceAccountId, setSourceAccountId] = useState("");
@@ -83,7 +84,6 @@ export default function PlannerPage() {
 
   async function handlePreview(e?: FormEvent) {
     e?.preventDefault();
-    setError(null);
     setPreviewing(true);
     try {
       const override = useOverride
@@ -108,7 +108,7 @@ export default function PlannerPage() {
       });
       setPreview(res.split);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not calculate Smart Split.");
+      notify(err instanceof Error ? err.message : "Could not calculate Smart Split.", "error");
     } finally {
       setPreviewing(false);
     }
@@ -116,8 +116,6 @@ export default function PlannerPage() {
 
   async function handleCreateChecklist() {
     if (!sourceAccountId) return;
-    setError(null);
-    setNotice(null);
     setCreating(true);
     try {
       const override = useOverride
@@ -138,10 +136,10 @@ export default function PlannerPage() {
           override,
         }),
       });
-      setNotice("Payday checklist created. Copy each destination account number and mark transfers done as you send them.");
+      notify("Payday checklist created. Copy each destination account number and mark transfers done as you send them.");
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create Payday checklist.");
+      notify(err instanceof Error ? err.message : "Could not create Payday checklist.", "error");
     } finally {
       setCreating(false);
     }
@@ -149,17 +147,18 @@ export default function PlannerPage() {
 
   async function handleMarkDone(itemId: string, title: string) {
     setExecutingItemId(itemId);
-    setError(null);
-    setNotice(null);
     try {
       await apiRequest(`/api/planner/checklists/${itemId}/execute`, {
         method: "POST",
         body: JSON.stringify({ date: getTodayISO() }),
       });
-      setNotice(`Marked "${title}" as transferred. Your account balances are updated.`);
+      notify(`Marked "${title}" as transferred. Your account balances are updated.`);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record this checklist transfer.");
+      notify(
+        err instanceof Error ? err.message : "Could not record this checklist transfer.",
+        "error"
+      );
     } finally {
       setExecutingItemId(null);
     }
@@ -198,15 +197,6 @@ export default function PlannerPage() {
         </p>
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
-          style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
-        >
-          {notice}
-        </div>
-      )}
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Loading Payday Split planner..." />}
 
@@ -316,7 +306,6 @@ export default function PlannerPage() {
                     required
                     value={incomeAmount}
                     onChange={setIncomeAmount}
-                    placeholder="10.000.000"
                   />
                 </div>
                 <div>
@@ -327,7 +316,6 @@ export default function PlannerPage() {
                     id="pl-ess"
                     value={essentialExpenseAmount}
                     onChange={setEssentialExpenseAmount}
-                    placeholder="3.500.000"
                   />
                 </div>
               </div>
@@ -645,8 +633,9 @@ export default function PlannerPage() {
                                   disabled={executingItemId === item.id}
                                   onHold={() => void handleMarkDone(item.id, item.title)}
                                   onTap={() =>
-                                    setNotice(
-                                      `Hold for 0.7 seconds (or check the box) to confirm "${item.title}".`
+                                    notify(
+                                      `Hold for 0.7 seconds (or check the box) to confirm "${item.title}".`,
+                                      "info"
                                     )
                                   }
                                   ariaLabel={`Hold to confirm transfer for ${item.title}`}

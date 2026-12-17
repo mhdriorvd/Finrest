@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { apiRequest } from "@/src/lib/api/client";
 import { processAvatarImageFile } from "@/src/lib/format/avatar";
 import {
+  AVAILABLE_CURRENCIES,
+  AVAILABLE_LANGUAGES,
   SUPPORTED_CURRENCIES,
   SUPPORTED_LANGUAGES,
   type SupportedCurrency,
@@ -20,9 +22,13 @@ import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { usePwaInstall } from "@/src/components/pwa/PwaProvider";
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import { ErrorPanel, LoadingPanel } from "@/src/components/ui/Primitives";
 import { FintechSelect, FintechSwitch, PasswordInput } from "@/src/components/ui/FormControls";
 import { UserAvatar } from "@/src/components/ui/UserAvatar";
+
+const languageOptions = SUPPORTED_LANGUAGES.filter((l) => AVAILABLE_LANGUAGES.includes(l.code));
+const currencyOptions = SUPPORTED_CURRENCIES.filter((c) => AVAILABLE_CURRENCIES.includes(c.code));
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -40,7 +46,7 @@ export default function SettingsPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notify } = useFeedback();
 
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -86,8 +92,6 @@ export default function SettingsPage() {
   }
 
   async function saveAvatarToServer(nextAvatar: string | null) {
-    setError(null);
-    setNotice(null);
     setUploadingAvatar(true);
     try {
       const res = await apiRequest<{ user: AuthUser }>("/api/auth/me", {
@@ -104,7 +108,7 @@ export default function SettingsPage() {
       setUser(res.user);
       setAvatarUrl(res.user.avatarUrl ?? null);
       broadcastUserUpdate(res.user);
-      setNotice(
+      notify(
         nextAvatar
           ? isId
             ? "Foto profil berhasil diperbarui."
@@ -115,7 +119,7 @@ export default function SettingsPage() {
       );
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update profile photo.");
+      notify(err instanceof Error ? err.message : "Could not update profile photo.", "error");
     } finally {
       setUploadingAvatar(false);
     }
@@ -125,21 +129,18 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setError(null);
     setUploadingAvatar(true);
     try {
       const processed = await processAvatarImageFile(file);
       await saveAvatarToServer(processed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not process this photo.");
+      notify(err instanceof Error ? err.message : "Could not process this photo.", "error");
       setUploadingAvatar(false);
     }
   }
 
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
     setSavingProfile(true);
     try {
       const res = await apiRequest<{ user: AuthUser }>("/api/auth/me", {
@@ -157,10 +158,10 @@ export default function SettingsPage() {
       setAvatarUrl(res.user.avatarUrl ?? null);
       setPrivacyMode(res.user.privacyModeDefault);
       broadcastUserUpdate(res.user);
-      setNotice(isId ? "Pengaturan profil disimpan." : "Profile settings saved.");
+      notify(isId ? "Pengaturan profil disimpan." : "Profile settings saved.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save profile changes.");
+      notify(err instanceof Error ? err.message : "Could not save profile changes.", "error");
     } finally {
       setSavingProfile(false);
     }
@@ -191,8 +192,6 @@ export default function SettingsPage() {
 
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
     setSavingPw(true);
     try {
       await apiRequest("/api/auth/password", {
@@ -201,13 +200,13 @@ export default function SettingsPage() {
       });
       setCurrentPassword("");
       setNewPassword("");
-      setNotice(
+      notify(
         isId
           ? "Kata sandi diperbarui. Sesi perangkat lain telah keluar."
           : "Password updated. Other device sessions have been signed out."
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update password.");
+      notify(err instanceof Error ? err.message : "Could not update password.", "error");
     } finally {
       setSavingPw(false);
     }
@@ -215,11 +214,10 @@ export default function SettingsPage() {
 
   async function handleInstallApp() {
     setInstallingPwa(true);
-    setError(null);
     try {
       const outcome = await promptInstall();
       if (outcome === "accepted") {
-        setNotice(
+        notify(
           isId
             ? "Finrest sedang ditambahkan ke perangkat Anda."
             : "Finrest is being added to your device."
@@ -249,25 +247,16 @@ export default function SettingsPage() {
         </h1>
         <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
           {isId
-            ? "Atur kategori cashflow, bahasa, mata uang, profil, dan keamanan akun."
-            : "Manage cashflow categories, language, currency, profile, and account security."}
+            ? "Atur kategori cashflow, tampilan, profil, dan keamanan akun."
+            : "Manage cashflow categories, display, profile, and account security."}
         </p>
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
-          style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
-        >
-          {notice}
-        </div>
-      )}
       {error && <ErrorPanel message={error} onRetry={loadProfile} />}
 
       {user && (
         <>
-          {/* Section 1: Application Preferences (Cashflow Categories, Language, Currency, Display) */}
+          {/* Section 1: Application Preferences */}
           <section className="neo-list-group">
             <div
               className="px-5 sm:px-6 py-4"
@@ -299,59 +288,65 @@ export default function SettingsPage() {
                 </Link>
               </div>
 
-              {/* Language & Currency Selectors */}
-              <div className="px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="st-language" className="field-label">
-                    {isId ? "Bahasa" : "Language"}
-                  </label>
-                  <FintechSelect
-                    id="st-language"
-                    ariaLabel="App language"
-                    value={language}
-                    onChange={(v) => {
-                      const next = v as SupportedLanguage;
-                      setLanguage(next);
-                      setNotice(
-                        next === "id"
-                          ? "Bahasa diubah ke Bahasa Indonesia."
-                          : "Language switched to English (US)."
-                      );
-                    }}
-                    searchable={false}
-                    options={SUPPORTED_LANGUAGES.map((lang) => ({
-                      value: lang.code,
-                      label: lang.nativeLabel,
-                      badge: lang.code.toUpperCase(),
-                    }))}
-                  />
+              {/* Language and currency, each as soon as there is more than one to choose */}
+              {(languageOptions.length > 1 || currencyOptions.length > 1) && (
+                <div className="px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {languageOptions.length > 1 && (
+                    <div>
+                      <label htmlFor="st-language" className="field-label">
+                        {isId ? "Bahasa" : "Language"}
+                      </label>
+                      <FintechSelect
+                        id="st-language"
+                        ariaLabel="App language"
+                        value={language}
+                        onChange={(v) => {
+                          const next = v as SupportedLanguage;
+                          setLanguage(next);
+                          notify(
+                            next === "id"
+                              ? "Bahasa diubah ke Bahasa Indonesia."
+                              : "Language switched to English (US)."
+                          );
+                        }}
+                        searchable={false}
+                        options={languageOptions.map((lang) => ({
+                          value: lang.code,
+                          label: lang.nativeLabel,
+                          badge: lang.code.toUpperCase(),
+                        }))}
+                      />
+                    </div>
+                  )}
+                  {currencyOptions.length > 1 && (
+                    <div>
+                      <label htmlFor="st-currency" className="field-label">
+                        {isId ? "Mata Uang" : "Currency"}
+                      </label>
+                      <FintechSelect
+                        id="st-currency"
+                        ariaLabel="Display currency"
+                        value={currency}
+                        onChange={(v) => {
+                          const next = v as SupportedCurrency;
+                          setCurrency(next);
+                          notify(
+                            isId
+                              ? `Format mata uang diubah ke ${next}.`
+                              : `Display currency updated to ${next}.`
+                          );
+                        }}
+                        searchable={false}
+                        options={currencyOptions.map((cur) => ({
+                          value: cur.code,
+                          label: `${cur.code} (${cur.symbol})`,
+                          description: cur.name,
+                        }))}
+                      />
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <label htmlFor="st-currency" className="field-label">
-                    {isId ? "Mata Uang" : "Currency"}
-                  </label>
-                  <FintechSelect
-                    id="st-currency"
-                    ariaLabel="Display currency"
-                    value={currency}
-                    onChange={(v) => {
-                      const next = v as SupportedCurrency;
-                      setCurrency(next);
-                      setNotice(
-                        isId
-                          ? `Format mata uang diubah ke ${next}.`
-                          : `Display currency updated to ${next}.`
-                      );
-                    }}
-                    searchable={false}
-                    options={SUPPORTED_CURRENCIES.map((cur) => ({
-                      value: cur.code,
-                      label: `${cur.code} (${cur.symbol})`,
-                      description: cur.name,
-                    }))}
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Privacy Mode Default */}
               <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
@@ -402,8 +397,8 @@ export default function SettingsPage() {
                   <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                     {isStandalone
                       ? isId
-                        ? "Terpasang dan berjalan dalam mode aplikasi standalone"
-                        : "Installed and running in standalone app mode"
+                        ? "Finrest sudah terpasang di perangkat ini"
+                        : "Finrest is installed on this device"
                       : canPromptInstall
                         ? isId
                           ? "Tambahkan Finrest ke layar utama atau desktop untuk akses cepat"
@@ -440,17 +435,7 @@ export default function SettingsPage() {
                         ? "Pasang App"
                         : "Install App"}
                   </button>
-                ) : (
-                  <span
-                    className="shrink-0 rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    {isIos ? "Safari Menu" : "PWA Ready"}
-                  </span>
-                )}
+                ) : null}
               </div>
             </div>
           </section>
@@ -674,10 +659,11 @@ export default function SettingsPage() {
                   doneLabel={isId ? "Keluar..." : "Signing out..."}
                   onHold={() => void handleLogoutAll()}
                   onTap={() =>
-                    setNotice(
+                    notify(
                       isId
                         ? "Tahan tombol selama 1 detik untuk keluar dari semua perangkat."
-                        : "Hold the button for 1 second to sign out on all devices."
+                        : "Hold the button for 1 second to sign out on all devices.",
+                      "info"
                     )
                   }
                   ariaLabel="Hold to sign out of all devices"

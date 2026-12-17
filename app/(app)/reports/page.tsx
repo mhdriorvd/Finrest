@@ -18,6 +18,7 @@ import type {
 import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
 import { HoldButton } from "@/src/components/reactbits";
 import { UploadFlow } from "@/src/components/upload/UploadFlow";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import { ErrorPanel, LoadingPanel, Modal } from "@/src/components/ui/Primitives";
 import {
   FintechMonthPicker,
@@ -31,7 +32,7 @@ export default function ReportsPage() {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notify } = useFeedback();
   const [busy, setBusy] = useState(false);
 
   const [importing, setImporting] = useState<{ id: string; file: File } | null>(null);
@@ -61,14 +62,12 @@ export default function ReportsPage() {
 
   async function handleExportPdf() {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const overview = await apiRequest<AnalyticsOverview>(`/api/analytics?month=${month}&range=6`);
       downloadMonthlyPdfReport(overview, { maskAccountNumbers: maskPdfAccounts });
-      setNotice(`Downloaded monthly PDF report (${month}).`);
+      notify(`Downloaded monthly PDF report (${month}).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not generate the PDF report.");
+      notify(err instanceof Error ? err.message : "Could not generate the PDF report.", "error");
     } finally {
       setBusy(false);
     }
@@ -76,8 +75,6 @@ export default function ReportsPage() {
 
   async function handleExportSpreadsheet(format: "csv" | "xlsx") {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const res = await apiRequest<TransactionListResult>(
         `/api/transactions?fromDate=${month}-01&toDate=${month}-31&limit=500`
@@ -87,9 +84,9 @@ export default function ReportsPage() {
       } else {
         await downloadTransactionsXlsx(res.transactions, `Finrest-Transactions-${month}.xlsx`);
       }
-      setNotice(`Exported ${res.transactions.length} transactions to ${format.toUpperCase()}.`);
+      notify(`Exported ${res.transactions.length} transactions to ${format.toUpperCase()}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not export transactions.");
+      notify(err instanceof Error ? err.message : "Could not export transactions.", "error");
     } finally {
       setBusy(false);
     }
@@ -100,8 +97,6 @@ export default function ReportsPage() {
     // Cleared so choosing the same file again still opens the review.
     e.target.value = "";
     if (!file) return;
-    setError(null);
-    setNotice(null);
     setImporting({ id: crypto.randomUUID(), file });
   }
 
@@ -109,7 +104,6 @@ export default function ReportsPage() {
 
   async function handleBackupDownload() {
     setBusy(true);
-    setError(null);
     try {
       const backup = await apiRequest<BackupPayload>("/api/portability/backup");
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
@@ -119,9 +113,9 @@ export default function ReportsPage() {
       a.download = `Finrest-Backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setNotice("Your JSON backup has been downloaded.");
+      notify("Your JSON backup has been downloaded.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not download JSON backup.");
+      notify(err instanceof Error ? err.message : "Could not download JSON backup.", "error");
     } finally {
       setBusy(false);
     }
@@ -130,7 +124,6 @@ export default function ReportsPage() {
   async function handleSelectBackupJson(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setError(null);
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as BackupPayload;
@@ -139,14 +132,13 @@ export default function ReportsPage() {
       }
       setRestoreCandidate(parsed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid JSON backup file.");
+      notify(err instanceof Error ? err.message : "Invalid JSON backup file.", "error");
     }
   }
 
   async function handleConfirmRestore() {
     if (!restoreCandidate) return;
     setBusy(true);
-    setError(null);
     try {
       const res = await apiRequest<{ restoredAccounts: number; restoredTransactions: number }>(
         "/api/portability/backup",
@@ -156,12 +148,12 @@ export default function ReportsPage() {
         }
       );
       setRestoreCandidate(null);
-      setNotice(
+      notify(
         `Restore complete: ${res.restoredAccounts} accounts and ${res.restoredTransactions} transactions restored.`
       );
       await loadBase();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not restore backup.");
+      notify(err instanceof Error ? err.message : "Could not restore backup.", "error");
     } finally {
       setBusy(false);
     }
@@ -178,15 +170,6 @@ export default function ReportsPage() {
         </p>
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
-          style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
-        >
-          {notice}
-        </div>
-      )}
       {error && <ErrorPanel message={error} onRetry={loadBase} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -332,7 +315,7 @@ export default function ReportsPage() {
             defaultAccountId={accounts[0]?.id ?? ""}
             onSaved={({ count }) => {
               closeImport();
-              setNotice(`Import complete: ${count} ${count === 1 ? "transaction" : "transactions"} added.`);
+              notify(`Import complete: ${count} ${count === 1 ? "transaction" : "transactions"} added.`);
             }}
             onClose={closeImport}
           />
@@ -373,7 +356,10 @@ export default function ReportsPage() {
                 doneLabel="Restoring..."
                 onHold={() => void handleConfirmRestore()}
                 onTap={() =>
-                  setNotice("Hold the red button for 1.2 seconds to confirm restoring this backup.")
+                  notify(
+                    "Hold the red button for 1.2 seconds to confirm restoring this backup.",
+                    "info"
+                  )
                 }
                 ariaLabel="Hold to restore account data from backup"
               >

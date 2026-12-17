@@ -22,6 +22,7 @@ import {
   buildAccountOptions,
   buildCategoryOptions,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   CopyAccountNumber,
   EmptyState,
@@ -45,7 +46,7 @@ export default function RecurringPage() {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notify, confirm } = useFeedback();
 
   const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -118,32 +119,46 @@ export default function RecurringPage() {
       setFormOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create recurring schedule.");
+      notify(
+        err instanceof Error ? err.message : "Could not create recurring schedule.",
+        "error"
+      );
     } finally {
       setSaving(false);
     }
   }
 
   async function handleExecuteRule(ruleId: string, ruleTitle: string) {
-    setNotice(null);
     try {
       const res = await apiRequest<{ nextRunDate: string }>(`/api/recurring/${ruleId}/execute`, {
         method: "POST",
         body: JSON.stringify({}),
       });
-      setNotice(
+      notify(
         `Recorded "${ruleTitle}" in Cashflow. Next due date: ${formatDateID(res.nextRunDate)}.`
       );
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record this scheduled entry.");
+      notify(
+        err instanceof Error ? err.message : "Could not record this scheduled entry.",
+        "error"
+      );
     }
   }
 
-  async function handleDeleteRule(ruleId: string) {
-    if (!window.confirm("Delete this recurring schedule?")) return;
-    await apiRequest(`/api/recurring/${ruleId}`, { method: "DELETE" });
-    await loadData();
+  async function handleDeleteRule(rule: RecurringRuleRecord) {
+    const agreed = await confirm({
+      title: `Delete ${rule.title}?`,
+      message: "Entries you already recorded stay in Cashflow.",
+      confirmLabel: "Delete",
+    });
+    if (!agreed) return;
+    try {
+      await apiRequest(`/api/recurring/${rule.id}`, { method: "DELETE" });
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not delete this schedule.", "error");
+    }
   }
 
   return (
@@ -165,16 +180,6 @@ export default function RecurringPage() {
           <span>Add Schedule</span>
         </button>
       </div>
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-[14px] p-3.5 text-sm font-bold leading-[1.5]"
-          style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}
-        >
-          {notice}
-        </div>
-      )}
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Checking upcoming bills..." />}
@@ -330,7 +335,7 @@ export default function RecurringPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteRule(r.id)}
+                          onClick={() => handleDeleteRule(r)}
                           aria-label={`Delete recurring schedule ${r.title}`}
                           title="Delete schedule"
                           className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--money-expense)]"
@@ -389,7 +394,6 @@ export default function RecurringPage() {
               variant="hero"
               tone={type}
               required
-              placeholder="500.000"
               value={amount}
               onChange={setAmount}
             />

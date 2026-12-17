@@ -32,6 +32,7 @@ import {
   IDRInput,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   CopyAccountNumber,
   EmptyState,
@@ -53,6 +54,7 @@ const DEBT_TYPE_LABELS: Record<DebtRecord["debtType"], string> = {
 
 export default function DebtsPage() {
   const { privacyMode } = useAppPreferences();
+  const { notify, confirm } = useFeedback();
   const [debts, setDebts] = useState<DebtRecord[]>([]);
   const [accounts, setAccounts] = useState<AccountRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,7 +203,7 @@ export default function DebtsPage() {
       setFormOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save debt.");
+      notify(err instanceof Error ? err.message : "Could not save debt.", "error");
     } finally {
       setSaving(false);
     }
@@ -226,16 +228,25 @@ export default function DebtsPage() {
       setPayDebt(null);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record debt payment.");
+      notify(err instanceof Error ? err.message : "Could not record debt payment.", "error");
     } finally {
       setPaySaving(false);
     }
   }
 
-  async function handleDeleteDebt(id: string) {
-    if (!window.confirm("Delete this debt record?")) return;
-    await apiRequest(`/api/debts/${id}`, { method: "DELETE" });
-    await loadData();
+  async function handleDeleteDebt(debt: DebtRecord) {
+    const agreed = await confirm({
+      title: `Delete ${debt.name}?`,
+      message: "Payments you already recorded stay in Cashflow.",
+      confirmLabel: "Delete",
+    });
+    if (!agreed) return;
+    try {
+      await apiRequest(`/api/debts/${debt.id}`, { method: "DELETE" });
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not delete this debt.", "error");
+    }
   }
 
   return (
@@ -338,7 +349,6 @@ export default function DebtsPage() {
                 id="extra-debt-budget"
                 value={extraBudget}
                 onChange={setExtraBudget}
-                placeholder="1.000.000"
               />
             </div>
           </div>
@@ -631,7 +641,7 @@ export default function DebtsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteDebt(debt.id)}
+                      onClick={() => handleDeleteDebt(debt)}
                       aria-label={`Delete debt ${debt.name}`}
                       title="Delete debt"
                       className="btn-icon-danger h-11 w-11"
@@ -764,7 +774,6 @@ export default function DebtsPage() {
               <IDRInput
                 id="d-principal"
                 required
-                placeholder="5.000.000"
                 value={principalAmount}
                 onChange={setPrincipalAmount}
               />
@@ -805,7 +814,6 @@ export default function DebtsPage() {
               <IDRInput
                 id="d-min"
                 required
-                placeholder="500.000"
                 value={minimumPayment}
                 onChange={setMinimumPayment}
               />
@@ -929,7 +937,6 @@ export default function DebtsPage() {
               variant="hero"
               tone="expense"
               required
-              placeholder="800.000"
               value={payAmount}
               onChange={setPayAmount}
             />
@@ -943,7 +950,6 @@ export default function DebtsPage() {
                 id="pay-int"
                 value={payInterest}
                 onChange={setPayInterest}
-                placeholder="0"
               />
             </div>
             <div>

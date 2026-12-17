@@ -8,7 +8,7 @@ import {
   type DependentStatus,
   type EmergencyFundCalculation,
 } from "@/src/lib/finance/savings-planner";
-import { formatDateID, formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import { formatDateID, formatIDR, formatNumberID, getTodayISO } from "@/src/lib/format/currency";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { SavingsGoalRecord } from "@/src/modules/savings/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
@@ -28,6 +28,7 @@ import {
   SegmentedControl,
   buildAccountOptions,
 } from "@/src/components/ui/FormControls";
+import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   CopyAccountNumber,
   EmptyState,
@@ -52,6 +53,7 @@ interface SavingsApiResponse {
 
 export default function SavingsPage() {
   const { privacyMode } = useAppPreferences();
+  const { notify } = useFeedback();
   const [activeTab, setActiveTab] = useState<"goals" | "calculators">("goals");
   const [data, setData] = useState<SavingsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -200,7 +202,7 @@ export default function SavingsPage() {
       setContribGoal(null);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not record deposit.");
+      notify(err instanceof Error ? err.message : "Could not record deposit.", "error");
     } finally {
       setContribSaving(false);
     }
@@ -422,7 +424,7 @@ export default function SavingsPage() {
                 </label>
                 <IDRInput
                   id="ef-monthly"
-                  placeholder={String(data.emergency.calculation.monthlyEssentialExpense || 3000000)}
+                  placeholder={formatNumberID(data.emergency.calculation.monthlyEssentialExpense)}
                   value={overrideEssential}
                   onChange={setOverrideEssential}
                 />
@@ -494,7 +496,6 @@ export default function SavingsPage() {
                 id="rule-income"
                 value={ruleIncome}
                 onChange={setRuleIncome}
-                placeholder="10.000.000"
               />
             </div>
 
@@ -588,7 +589,6 @@ export default function SavingsPage() {
               <IDRInput
                 id="sg-target"
                 required
-                placeholder="10.000.000"
                 value={targetAmount}
                 onChange={setTargetAmount}
               />
@@ -647,7 +647,6 @@ export default function SavingsPage() {
                   id="sg-val"
                   value={allocationValue}
                   onChange={setAllocationValue}
-                  placeholder="1.000.000"
                 />
               )}
             </div>
@@ -772,7 +771,6 @@ export default function SavingsPage() {
                     id="new-acc-bal"
                     value={newAccBalance}
                     onChange={setNewAccBalance}
-                    placeholder="0"
                   />
                 </div>
               </div>
@@ -864,7 +862,6 @@ export default function SavingsPage() {
               id="c-amt"
               variant="hero"
               required
-              placeholder="500.000"
               value={contribAmount}
               onChange={setContribAmount}
             />

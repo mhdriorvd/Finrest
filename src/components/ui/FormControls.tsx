@@ -601,7 +601,7 @@ export function IDRInput({
           value={displayValue}
           onChange={(e) => handleChange(e.target.value)}
           placeholder={placeholder}
-          className={`w-full self-stretch bg-transparent outline-none tabular-nums-idr placeholder:text-[var(--text-placeholder)] ${
+          className={`w-full self-stretch bg-transparent outline-none tabular-nums-idr placeholder:font-normal placeholder:text-[var(--text-placeholder)] ${
             variant === "hero"
               ? "text-[length:var(--type-title)] font-bold tracking-[-0.03em] leading-[1.2]"
               : "min-h-[40px] text-base font-bold leading-[1.5]"

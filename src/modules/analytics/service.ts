@@ -121,19 +121,24 @@ export async function getAnalyticsOverview(
       )
       .bind(userId, `${oldestMonth}-01`, `${month}-31`)
       .all<{ ym: string; type: string; total_amount: number; total_fee: number }>(),
+    // Of a transfer or a savings deposit only the fee is spent, so it gets a line of its own
+    // and the categories add up to the month's expenses.
     d1
       .prepare(
         `SELECT
-           COALESCE(pc.id, c.id, 'uncategorized') AS cat_id,
-           COALESCE(pc.name, c.name, 'Others') AS cat_name,
+           CASE WHEN t.type IN ('transfer', 'saving_contribution') THEN 'transfer-fees'
+             ELSE COALESCE(pc.id, c.id, 'uncategorized') END AS cat_id,
+           CASE WHEN t.type IN ('transfer', 'saving_contribution') THEN 'Transfer Fees'
+             ELSE COALESCE(pc.name, c.name, 'Others') END AS cat_name,
            COALESCE(pc.color, c.color, '#64748B') AS cat_color,
            substr(t.date, 1, 7) AS ym,
-           SUM(t.amount + t.admin_fee) AS total
+           SUM(CASE WHEN t.type IN ('transfer', 'saving_contribution') THEN t.admin_fee
+             ELSE t.amount + t.admin_fee END) AS total
          FROM transactions t
          LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
          LEFT JOIN categories pc ON pc.id = c.parent_id AND pc.user_id = t.user_id
          WHERE t.user_id = ?
-           AND t.type IN ('expense', 'debt_payment')
+           AND t.type <> 'income'
            AND t.date >= ?
            AND t.date <= ?
          GROUP BY cat_id, cat_name, cat_color, ym`
