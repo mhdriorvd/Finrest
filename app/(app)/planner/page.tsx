@@ -261,7 +261,7 @@ export default function PlannerPage() {
           <button
             type="button"
             onClick={() => setSplitting((v) => !v)}
-            className="btn-secondary px-4 text-sm"
+            className={`${splitting ? "btn-secondary" : "btn-primary"} px-4 text-sm`}
           >
             {splitting ? (
               "Back to checklist"
