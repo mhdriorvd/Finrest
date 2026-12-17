@@ -14,7 +14,6 @@ import { flushSync } from "react-dom";
 import { apiRequest } from "@/src/lib/api/client";
 import {
   formatAmount,
-  formatMonthLabelID,
   getCurrentMonthISO,
   getTodayISO,
 } from "@/src/lib/format/currency";
@@ -29,9 +28,10 @@ import { AnimatedIDR, GsapBlurStagger } from "@/src/components/motion/GsapPrimit
 import { LedgerRow } from "@/src/components/transactions/LedgerRow";
 import { TransactionSheet } from "@/src/components/transactions/TransactionSheet";
 import { getIncomeCategoryRank } from "@/src/lib/format/category";
+import { isDay, periodName, periodRange } from "@/src/lib/format/period";
+import { PeriodPicker } from "@/src/components/ui/PeriodPicker";
 import { dailyNet, ledgerDayHeading, netColor, otherAccountLabel } from "@/src/lib/format/ledger";
 import {
-  FintechMonthPicker,
   FintechSelect,
   SearchInput,
   buildAccountOptions,
@@ -111,7 +111,7 @@ function TransactionsContent() {
   const searchParams = useSearchParams();
   const { privacyMode } = useAppPreferences();
 
-  const [monthFilter, setMonthFilter] = useState(getCurrentMonthISO());
+  const [period, setPeriod] = useState(getCurrentMonthISO());
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -141,11 +141,7 @@ function TransactionsContent() {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ limit: "500" });
-      if (monthFilter) {
-        params.set("fromDate", `${monthFilter}-01`);
-        params.set("toDate", `${monthFilter}-31`);
-      }
+      const params = new URLSearchParams({ limit: "500", ...periodRange(period) });
       if (accountFilter) params.set("accountId", accountFilter);
       if (search.trim()) params.set("search", search.trim());
 
@@ -162,7 +158,7 @@ function TransactionsContent() {
     } finally {
       setLoading(false);
     }
-  }, [monthFilter, accountFilter, search]);
+  }, [period, accountFilter, search]);
 
   useEffect(() => {
     void loadData();
@@ -315,13 +311,11 @@ function TransactionsContent() {
   }, [txResult, typeFilter]);
 
   const net = txResult?.summary.netCashflow ?? 0;
-  const period =
-    monthFilter === getCurrentMonthISO() ? "this month" : `in ${formatMonthLabelID(monthFilter)}`;
-  // One account or a search is only part of the month, so its result is not what is "left".
-  const isPartial = Boolean(accountFilter || search.trim());
+  // A day, one account or a search is only part of a month, so its result is not what is "left".
+  const isPartial = Boolean(isDay(period) || accountFilter || search.trim());
   const netLabel = isPartial
-    ? [`Net ${period}`, chosenAccountName].filter(Boolean).join(" · ")
-    : `${net < 0 ? "Overspent" : "Left"} ${period}`;
+    ? [`Net ${periodName(period)}`, chosenAccountName].filter(Boolean).join(" · ")
+    : `${net < 0 ? "Overspent" : "Left"} ${periodName(period)}`;
   const otherTypeLabel = typeFilter
     ? (OTHER_TYPES.find((t) => t.value === typeFilter)?.label ?? "")
     : "";
@@ -362,17 +356,16 @@ function TransactionsContent() {
 
         <section
           aria-label="Filter transactions"
-          className="bento-card flex min-w-0 flex-col gap-2 px-4 py-1.5 lg:col-span-2 lg:row-start-1 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+          className="bento-card flex min-w-0 flex-col gap-2 p-3 lg:col-span-2 lg:row-start-1 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <div className="flex items-center justify-between gap-2">
-            <FintechMonthPicker
+            <PeriodPicker
               id="filter-month"
-              ariaLabel="Filter by month"
-              value={monthFilter}
-              onChange={setMonthFilter}
-              plain
+              ariaLabel="Filter by month or date"
+              value={period}
+              onChange={setPeriod}
             />
-            <div className="flex items-center gap-1 max-lg:-mr-2.5 lg:gap-2">
+            <div className="flex items-center gap-2">
               <FintechSelect
                 id="filter-acc"
                 ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
@@ -381,7 +374,7 @@ function TransactionsContent() {
                 options={filterAccountOptions}
                 searchPlaceholder="Search accounts or banks..."
                 className="w-11 shrink-0 lg:w-[190px]"
-                toolbarIcon={<WalletIcon size={20} className="shrink-0" />}
+                toolbarIcon={<WalletIcon className="size-[18px] shrink-0 lg:size-5" />}
               />
               <button
                 type="button"
@@ -392,7 +385,7 @@ function TransactionsContent() {
                 data-active={foldedFilters.length > 0 ? "true" : undefined}
                 className="control-shell icon-control w-11! shrink-0 justify-center lg:hidden!"
               >
-                <SearchIcon size={20} />
+                <SearchIcon size={18} />
               </button>
               <SearchInput
                 ariaLabel="Search notes or categories"
@@ -420,7 +413,7 @@ function TransactionsContent() {
 
           <div
             id="filter-types"
-            className={`flex items-center gap-2 overflow-x-auto no-scrollbar max-lg:pb-2 ${
+            className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${
               searchOpen ? "" : "max-lg:hidden"
             } ${otherTypeLabel ? "" : "lg:hidden"}`}
             role="tablist"
@@ -483,10 +476,14 @@ function TransactionsContent() {
 
       {!loading && !error && accounts.length > 0 && groupedByDate.length === 0 && (
         <EmptyState
-          title="No transactions match this filter"
-          description="Record your first income or expense for this month so cashflow, budgets, and analytics start filling in."
-          actionLabel="Add first transaction"
-          onAction={() => openNewTx("expense")}
+          title={isPartial || typeFilter ? "No transactions match this filter" : "No transactions yet"}
+          description={
+            isPartial || typeFilter
+              ? "Try another date, account, type or search word."
+              : "Record your first income or expense for this month so cashflow, budgets, and analytics start filling in."
+          }
+          actionLabel={isPartial || typeFilter ? undefined : "Add first transaction"}
+          onAction={isPartial || typeFilter ? undefined : () => openNewTx("expense")}
         />
       )}
 
@@ -498,7 +495,7 @@ function TransactionsContent() {
             start="top bottom"
             y={16}
             stagger={0.04}
-            refreshKey={`${monthFilter}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
+            refreshKey={`${period}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
           >
             {groupedByDate.map(([dateKey, items]) => {
               const dayNet = dailyNet(items);
@@ -574,8 +571,8 @@ function TransactionsContent() {
         onUploaded={({ latestDate }) => {
           setTxModalOpen(false);
           const month = latestDate.slice(0, 7);
-          // Changing the month reloads the ledger by itself.
-          if (month !== monthFilter) setMonthFilter(month);
+          // Changing the period reloads the ledger by itself.
+          if (month !== period) setPeriod(month);
           else void loadData();
         }}
       />

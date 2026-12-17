@@ -61,14 +61,14 @@ const MONTHS_SHORT_ID = [
 
 const WEEKDAYS_ID = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-interface PopoverCoords {
+export interface PopoverCoords {
   top: number;
   left: number;
   width: number;
   placement: "bottom" | "top";
 }
 
-function useAnchoredPopover(
+export function useAnchoredPopover(
   open: boolean,
   setOpen: (v: boolean) => void,
   triggerRef: React.RefObject<HTMLElement | null>,
@@ -730,6 +730,184 @@ function shiftIsoDate(iso: string, deltaDays: number): string {
   return toIsoDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 }
 
+/** The floating panel of the date, month and period pickers. */
+export function PickerPopover({
+  open,
+  coords,
+  popoverRef,
+  children,
+}: {
+  open: boolean;
+  coords: PopoverCoords | null;
+  popoverRef: React.RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <AnimatePresence>
+      {open && coords && (
+        <motion.div
+          ref={popoverRef}
+          data-lenis-prevent
+          initial={{ opacity: 0, y: coords.placement === "bottom" ? -6 : 6, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: coords.placement === "bottom" ? -4 : 4, scale: 0.985 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="fintech-popover fixed z-[80] p-3.5"
+          style={{
+            top: coords.top,
+            left: coords.left,
+            width: coords.width,
+            transform: coords.placement === "top" ? "translateY(-100%)" : undefined,
+          }}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+}
+
+export function PickerHeader({
+  title,
+  unit,
+  onStep,
+}: {
+  title: string;
+  unit: "month" | "year";
+  onStep: (delta: number) => void;
+}) {
+  const stepClass =
+    "tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors";
+  const stepStyle = { backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" };
+  return (
+    <div className="flex items-center justify-between gap-2 mb-3">
+      <button
+        type="button"
+        onClick={() => onStep(-1)}
+        aria-label={`Previous ${unit}`}
+        className={stepClass}
+        style={stepStyle}
+      >
+        <ChevronLeftIcon size={15} />
+      </button>
+      <span className="text-base font-bold leading-[1.2] tabular-nums-idr">{title}</span>
+      <button
+        type="button"
+        onClick={() => onStep(1)}
+        aria-label={`Next ${unit}`}
+        className={stepClass}
+        style={stepStyle}
+      >
+        <ChevronRightIcon size={15} />
+      </button>
+    </div>
+  );
+}
+
+/** One month of days, Monday first. `selected` is an ISO date. */
+export function CalendarDays({
+  year,
+  month,
+  selected,
+  onPick,
+  cellClassName = "h-8",
+}: {
+  year: number;
+  month: number;
+  selected: string;
+  onPick: (iso: string) => void;
+  cellClassName?: string;
+}) {
+  const todayIso = getTodayISO();
+  const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  return (
+    <>
+      <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
+        {WEEKDAYS_ID.map((w) => (
+          <span
+            key={w}
+            className="text-sm font-normal leading-[1.5] py-0.5"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {w}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const iso = toIsoDate(year, month, i + 1);
+          const isSelected = iso === selected;
+          const isToday = iso === todayIso;
+          return (
+            <button
+              key={iso}
+              type="button"
+              aria-label={formatReadableDateID(iso)}
+              aria-pressed={isSelected}
+              onClick={() => onPick(iso)}
+              className={`${cellClassName} rounded-lg text-sm font-bold leading-[1.2] tabular-nums-idr transition-colors`}
+              style={{
+                gridColumnStart: i === 0 ? firstWeekday + 1 : undefined,
+                backgroundColor: isSelected
+                  ? "var(--brand-primary)"
+                  : isToday
+                    ? "var(--brand-tint)"
+                    : "transparent",
+                color: isSelected
+                  ? "var(--brand-btn-text)"
+                  : isToday
+                    ? "var(--brand-text-on-tint)"
+                    : "var(--text-primary)",
+              }}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** The twelve months of a year. `selected` and the picked value look like "2026-12". */
+export function MonthGrid({
+  year,
+  selected,
+  onPick,
+}: {
+  year: number;
+  selected: string;
+  onPick: (ym: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      {MONTHS_SHORT_ID.map((name, idx) => {
+        const ym = `${year}-${String(idx + 1).padStart(2, "0")}`;
+        const isSelected = ym === selected;
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => onPick(ym)}
+            className="rounded-xl py-2 text-sm font-bold leading-[1.5] transition-colors"
+            style={{
+              backgroundColor: isSelected ? "var(--brand-primary)" : "var(--bg-subtle)",
+              color: isSelected ? "var(--brand-btn-text)" : "var(--text-primary)",
+            }}
+          >
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function FintechDatePicker({
   id,
   value,
@@ -773,17 +951,6 @@ export function FintechDatePicker({
     matchTriggerWidth: false,
   });
 
-  const calendarCells = useMemo(() => {
-    const firstWeekday = (new Date(viewYear, viewMonth - 1, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
-    const cells: Array<{ iso: string; day: number } | null> = [];
-    for (let i = 0; i < firstWeekday; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) {
-      cells.push({ iso: toIsoDate(viewYear, viewMonth, d), day: d });
-    }
-    return cells;
-  }, [viewYear, viewMonth]);
-
   function stepMonth(delta: number) {
     let nextMonth = viewMonth + delta;
     let nextYear = viewYear;
@@ -813,153 +980,57 @@ export function FintechDatePicker({
         ? `Yesterday · ${displayLabel.replace(/,\s*\d{4}$/, "")}`
         : displayLabel || placeholder;
 
-  const panel =
-    typeof document !== "undefined"
-      ? createPortal(
-          <AnimatePresence>
-            {open && coords && (
-              <motion.div
-                ref={popoverRef}
-                data-lenis-prevent
-                initial={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -6 : 6,
-                  scale: 0.985,
-                }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -4 : 4,
-                  scale: 0.985,
-                }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="fintech-popover fixed z-[80] p-3.5"
-                style={{
-                  top: coords.top,
-                  left: coords.left,
-                  width: coords.width,
-                  transform: coords.placement === "top" ? "translateY(-100%)" : undefined,
-                }}
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => stepMonth(-1)}
-                    aria-label="Previous month"
-                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    <ChevronLeftIcon size={15} />
-                  </button>
-                  <span className="text-base font-bold leading-[1.2]">
-                    {MONTHS_FULL_ID[viewMonth - 1]} {viewYear}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => stepMonth(1)}
-                    aria-label="Next month"
-                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    <ChevronRightIcon size={15} />
-                  </button>
-                </div>
+  const panel = (
+    <PickerPopover open={open} coords={coords} popoverRef={popoverRef}>
+      <PickerHeader
+        title={`${MONTHS_FULL_ID[viewMonth - 1]} ${viewYear}`}
+        unit="month"
+        onStep={stepMonth}
+      />
 
-                <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
-                  {WEEKDAYS_ID.map((w) => (
-                    <span
-                      key={w}
-                      className="text-sm font-normal leading-[1.5] py-0.5"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {w}
-                    </span>
-                  ))}
-                </div>
+      <CalendarDays year={viewYear} month={viewMonth} selected={value} onPick={pick} />
 
-                <div className="grid grid-cols-7 gap-1">
-                  {calendarCells.map((cell, idx) => {
-                    if (!cell) {
-                      return <span key={`empty-${idx}`} className="h-8" />;
-                    }
-                    const isSelected = cell.iso === value;
-                    const isToday = cell.iso === todayIso;
-                    return (
-                      <button
-                        key={cell.iso}
-                        type="button"
-                        onClick={() => pick(cell.iso)}
-                        className="h-8 rounded-lg text-sm font-bold leading-[1.2] tabular-nums-idr transition-colors"
-                        style={{
-                          backgroundColor: isSelected
-                            ? "var(--brand-primary)"
-                            : isToday
-                              ? "var(--brand-tint)"
-                              : "transparent",
-                          color: isSelected
-                            ? "var(--brand-btn-text)"
-                            : isToday
-                              ? "var(--brand-text-on-tint)"
-                              : "var(--text-primary)",
-                        }}
-                      >
-                        {cell.day}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="mt-3 pt-2.5 flex items-center justify-between gap-2"
-                  style={{ borderTop: "1px solid var(--border-subtle)" }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => pick(getTodayISO())}
-                      className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
-                      style={{
-                        backgroundColor: "var(--brand-tint)",
-                        color: "var(--brand-text-on-tint)",
-                      }}
-                    >
-                      Today
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => pick(getYesterdayISO())}
-                      className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      Yesterday
-                    </button>
-                  </div>
-                  {clearable && value && (
-                    <button
-                      type="button"
-                      onClick={() => pick("")}
-                      className="text-sm font-bold leading-[1.5]"
-                      style={{ color: "var(--status-danger)" }}
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )
-      : null;
+      <div
+        className="mt-3 pt-2.5 flex items-center justify-between gap-2"
+        style={{ borderTop: "1px solid var(--border-subtle)" }}
+      >
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => pick(getTodayISO())}
+            className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
+            style={{
+              backgroundColor: "var(--brand-tint)",
+              color: "var(--brand-text-on-tint)",
+            }}
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => pick(getYesterdayISO())}
+            className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
+            style={{
+              backgroundColor: "var(--bg-subtle)",
+              color: "var(--text-secondary)",
+            }}
+          >
+            Yesterday
+          </button>
+        </div>
+        {clearable && value && (
+          <button
+            type="button"
+            onClick={() => pick("")}
+            className="text-sm font-bold leading-[1.5]"
+            style={{ color: "var(--status-danger)" }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+    </PickerPopover>
+  );
 
   if (variant === "stepper") {
     return (
@@ -1085,15 +1156,12 @@ export function FintechMonthPicker({
   onChange,
   ariaLabel = "Select month",
   className = "",
-  plain = false,
 }: {
   id?: string;
   value: string;
   onChange: (nextYm: string) => void;
   ariaLabel?: string;
   className?: string;
-  /** The month as a heading instead of a field. The step arrows need a wide screen. */
-  plain?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -1125,146 +1193,44 @@ export function FintechMonthPicker({
     onChange(`${y}-${String(m).padStart(2, "0")}`);
   }
 
-  function pickMonth(monthIndex1Based: number) {
-    onChange(`${pickerYear}-${String(monthIndex1Based).padStart(2, "0")}`);
+  function pickMonth(nextYm: string) {
+    onChange(nextYm);
     setOpen(false);
   }
 
   const label = `${MONTHS_FULL_ID[parsed.month - 1]} ${parsed.year}`;
 
-  const panel =
-    typeof document !== "undefined"
-      ? createPortal(
-          <AnimatePresence>
-            {open && coords && (
-              <motion.div
-                ref={popoverRef}
-                data-lenis-prevent
-                initial={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -6 : 6,
-                  scale: 0.985,
-                }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -4 : 4,
-                  scale: 0.985,
-                }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="fintech-popover fixed z-[80] p-3.5"
-                style={{
-                  top: coords.top,
-                  left: coords.left,
-                  width: coords.width,
-                  transform: coords.placement === "top" ? "translateY(-100%)" : undefined,
-                }}
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setPickerYear((y) => y - 1)}
-                    aria-label="Previous year"
-                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg"
-                    style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
-                  >
-                    <ChevronLeftIcon size={15} />
-                  </button>
-                  <span className="text-base font-bold leading-[1.2] tabular-nums-idr">{pickerYear}</span>
-                  <button
-                    type="button"
-                    onClick={() => setPickerYear((y) => y + 1)}
-                    aria-label="Next year"
-                    className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-lg"
-                    style={{ backgroundColor: "var(--bg-subtle)", color: "var(--text-primary)" }}
-                  >
-                    <ChevronRightIcon size={15} />
-                  </button>
-                </div>
+  const panel = (
+    <PickerPopover open={open} coords={coords} popoverRef={popoverRef}>
+      <PickerHeader
+        title={String(pickerYear)}
+        unit="year"
+        onStep={(delta) => setPickerYear((y) => y + delta)}
+      />
 
-                <div className="grid grid-cols-3 gap-1.5">
-                  {MONTHS_SHORT_ID.map((mName, idx) => {
-                    const mNum = idx + 1;
-                    const isSelected = pickerYear === parsed.year && mNum === parsed.month;
-                    return (
-                      <button
-                        key={mName}
-                        type="button"
-                        onClick={() => pickMonth(mNum)}
-                        className="rounded-xl py-2 text-sm font-bold leading-[1.5] transition-colors"
-                        style={{
-                          backgroundColor: isSelected ? "var(--brand-primary)" : "var(--bg-subtle)",
-                          color: isSelected ? "var(--brand-btn-text)" : "var(--text-primary)",
-                        }}
-                      >
-                        {mName}
-                      </button>
-                    );
-                  })}
-                </div>
+      <MonthGrid year={pickerYear} selected={value} onPick={pickMonth} />
 
-                <div
-                  className="mt-3 pt-2.5 flex justify-end"
-                  style={{ borderTop: "1px solid var(--border-subtle)" }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChange(getCurrentMonthISO());
-                      setOpen(false);
-                    }}
-                    className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
-                    style={{
-                      backgroundColor: "var(--brand-tint)",
-                      color: "var(--brand-text-on-tint)",
-                    }}
-                  >
-                    This month
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )
-      : null;
-
-  if (plain) {
-    return (
-      <div ref={triggerRef} className={`inline-flex items-center gap-1 ${className}`}>
+      <div
+        className="mt-3 pt-2.5 flex justify-end"
+        style={{ borderTop: "1px solid var(--border-subtle)" }}
+      >
         <button
-          id={id}
           type="button"
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label={`${ariaLabel}: ${label}`}
-          onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg text-base font-bold leading-[1.5]"
-          style={{ color: "var(--text-primary)" }}
+          onClick={() => {
+            onChange(getCurrentMonthISO());
+            setOpen(false);
+          }}
+          className="rounded-lg px-2.5 py-1 text-sm font-bold leading-[1.5]"
+          style={{
+            backgroundColor: "var(--brand-tint)",
+            color: "var(--brand-text-on-tint)",
+          }}
         >
-          {label}
-          <ChevronDownIcon
-            size={16}
-            className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-            style={{ color: "var(--text-secondary)" }}
-          />
+          This month
         </button>
-        {([-1, 1] as const).map((delta) => (
-          <button
-            key={delta}
-            type="button"
-            onClick={() => stepMonth(delta)}
-            aria-label={delta < 0 ? "Previous month" : "Next month"}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle-hover)] lg:inline-flex"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            {delta < 0 ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
-          </button>
-        ))}
-        {panel}
       </div>
-    );
-  }
+    </PickerPopover>
+  );
 
   return (
     <div

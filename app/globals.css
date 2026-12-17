@@ -618,22 +618,10 @@ html:not(.lenis) {
     cursor: not-allowed;
   }
 
-  /* On phones and tablets a page filter is a bare icon; wide screens keep the field. */
+  /* A page filter shrinks to its icon on phones and tablets, and tints while in use. */
   @media (max-width: 1023px) {
     .icon-control.control-shell {
-      border-color: transparent;
-      background-color: transparent;
-      box-shadow: none;
-    }
-
-    .icon-control.control-shell:hover {
-      background-color: var(--bg-subtle-hover);
-    }
-
-    .icon-control.control-shell:focus-visible,
-    .icon-control.control-shell[data-open="true"] {
-      border-color: var(--brand-focus);
-      box-shadow: var(--ring-focus);
+      color: var(--text-secondary);
     }
   }
 
