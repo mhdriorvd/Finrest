@@ -45,34 +45,36 @@ export function LedgerRow({
         size="sm"
         neutral
       />
-      <div className="flex-1 min-w-0 space-y-0.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <p
-            className="text-sm font-bold leading-[1.5] tracking-[-0.01em] truncate min-w-0 max-w-[55cqw]"
-            style={{ color: "var(--text-primary)" }}
-          >
-            {title}
-          </p>
+      {/* Two lines on a narrow row; a wide one puts the account in the middle. */}
+      <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 text-sm leading-[1.5] @min-[640px]:grid-cols-[45%_minmax(0,1fr)_auto]">
+        <p
+          className="font-bold tracking-[-0.01em] truncate max-w-[55cqw]"
+          style={{ color: "var(--text-primary)" }}
+        >
+          {title}
+        </p>
+        <span
+          className="text-right font-bold tabular-nums-idr @min-[640px]:col-start-3 @min-[640px]:row-start-1"
+          style={{ color: amountColor(tx.type) }}
+        >
+          <span className="sr-only">{typeLabel} </span>
+          {formatAmount(tx.amount, privacyMode)}
+        </span>
+        {detail && (
           <span
-            className="text-sm font-bold leading-[1.5] tabular-nums-idr shrink-0"
-            style={{ color: amountColor(tx.type) }}
-          >
-            <span className="sr-only">{typeLabel} </span>
-            {formatAmount(tx.amount, privacyMode)}
-          </span>
-        </div>
-        {(detail || tx.adminFee > 0) && (
-          <div
-            className="flex items-center justify-between gap-2 text-sm font-normal leading-[1.5]"
+            className="truncate max-w-[55cqw] @min-[640px]:col-start-2 @min-[640px]:row-start-1"
             style={{ color: "var(--text-secondary)" }}
           >
-            <span className="min-w-0 max-w-[55cqw] truncate">{detail}</span>
-            {tx.adminFee > 0 && (
-              <span className="tabular-nums-idr shrink-0">
-                Fee {formatAmount(tx.adminFee, privacyMode)}
-              </span>
-            )}
-          </div>
+            {detail}
+          </span>
+        )}
+        {tx.adminFee > 0 && (
+          <span
+            className="col-start-2 text-right tabular-nums-idr @min-[640px]:col-start-3"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Fee {formatAmount(tx.adminFee, privacyMode)}
+          </span>
         )}
       </div>
     </>

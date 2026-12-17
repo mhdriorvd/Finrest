@@ -174,7 +174,7 @@ export function FintechSelect({
   ariaLabel,
   size = "md",
   minPanelWidth = 248,
-  phoneIcon,
+  toolbarIcon,
 }: {
   id?: string;
   value: string;
@@ -189,8 +189,8 @@ export function FintechSelect({
   ariaLabel?: string;
   size?: "md" | "sm";
   minPanelWidth?: number;
-  /** On phones the trigger is only this icon, with a dot once a value is chosen. */
-  phoneIcon?: ReactNode;
+  /** For a page toolbar: no frame, and below `xl` the trigger is only this icon. */
+  toolbarIcon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -451,27 +451,31 @@ export function FintechSelect({
         aria-haspopup="listbox"
         aria-label={ariaLabel}
         data-open={open ? "true" : "false"}
+        data-active={toolbarIcon && value ? "true" : undefined}
         data-disabled={disabled ? "true" : "false"}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleKeyNavigation}
         className={`control-shell justify-between gap-2 text-left leading-[1.5] ${
-          size === "sm" ? "min-h-[40px] px-3 py-1.5 text-sm" : "px-3.5 py-2 text-base"
-        } ${phoneIcon ? "max-sm:justify-center max-sm:px-0" : ""}`}
+          size === "sm"
+            ? "min-h-[40px] px-3 py-1.5 text-sm"
+            : `px-3.5 py-2 ${toolbarIcon ? "text-sm" : "text-base"}`
+        } ${toolbarIcon ? "toolbar-control max-xl:justify-center max-xl:px-0" : ""}`}
       >
-        {phoneIcon && (
-          <span className="sm:hidden" style={{ color: "var(--text-secondary)" }}>
-            {phoneIcon}
-          </span>
+        {toolbarIcon && (
+          <span className={selected?.leading ? "xl:hidden" : ""}>{toolbarIcon}</span>
         )}
-        {phoneIcon && value && <ActiveFilterDot />}
         <span
-          className={`flex items-center gap-2.5 min-w-0 flex-1 ${phoneIcon ? "max-sm:hidden" : ""}`}
+          className={`flex items-center gap-2.5 min-w-0 flex-1 ${toolbarIcon ? "max-xl:hidden" : ""}`}
         >
           {selected?.leading && <span className="shrink-0">{selected.leading}</span>}
           <span
-            className="truncate font-normal"
+            className={`truncate ${toolbarIcon ? "" : "font-normal"}`}
             style={{
-              color: selected ? "var(--text-primary)" : "var(--text-placeholder)",
+              color: toolbarIcon
+                ? undefined
+                : selected
+                  ? "var(--text-primary)"
+                  : "var(--text-placeholder)",
             }}
           >
             {selected ? selected.label : placeholder}
@@ -480,24 +484,13 @@ export function FintechSelect({
         <ChevronDownIcon
           size={16}
           className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""} ${
-            phoneIcon ? "max-sm:hidden" : ""
+            toolbarIcon ? "max-xl:hidden" : ""
           }`}
           style={{ color: "var(--text-secondary)" }}
         />
       </button>
       {panel}
     </div>
-  );
-}
-
-/** Marks an icon-only filter that is in use. The parent must be positioned. */
-export function ActiveFilterDot() {
-  return (
-    <span
-      aria-hidden="true"
-      className="sm:hidden absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full"
-      style={{ backgroundColor: "var(--brand-primary)" }}
-    />
   );
 }
 
@@ -1092,15 +1085,15 @@ export function FintechMonthPicker({
   onChange,
   ariaLabel = "Select month",
   className = "",
-  phoneCompact = false,
+  toolbar = false,
 }: {
   id?: string;
   value: string;
   onChange: (nextYm: string) => void;
   ariaLabel?: string;
   className?: string;
-  /** On phones only the month itself: tap it to pick another one. */
-  phoneCompact?: boolean;
+  /** For a page toolbar: no frame, and below `xl` only the month, tapped to change it. */
+  toolbar?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -1240,14 +1233,14 @@ export function FintechMonthPicker({
     <div
       ref={triggerRef}
       data-open={open ? "true" : "false"}
-      className={`control-shell justify-between gap-1 px-1.5 py-1 ${phoneCompact ? "max-sm:px-1" : ""} ${className}`}
+      className={`control-shell justify-between gap-1 px-1.5 ${toolbar ? "toolbar-control max-xl:px-1" : "py-1"} ${className}`}
     >
       <button
         type="button"
         onClick={() => stepMonth(-1)}
         aria-label="Previous month"
         className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
-          phoneCompact ? "max-sm:hidden" : ""
+          toolbar ? "max-xl:hidden" : ""
         }`}
         style={{ color: "var(--text-secondary)" }}
       >
@@ -1266,7 +1259,7 @@ export function FintechMonthPicker({
         <CalendarIcon
           size={15}
           style={{ color: "var(--brand-primary)" }}
-          className={`shrink-0 ${phoneCompact ? "@max-[84px]:hidden" : ""}`}
+          className={`shrink-0 ${toolbar ? "@max-[84px]:hidden" : ""}`}
         />
         <span className="whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr">
           {/* A narrow picker shows the short month instead of a cut-off one. */}
@@ -1282,7 +1275,7 @@ export function FintechMonthPicker({
         onClick={() => stepMonth(1)}
         aria-label="Next month"
         className={`tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] ${
-          phoneCompact ? "max-sm:hidden" : ""
+          toolbar ? "max-xl:hidden" : ""
         }`}
         style={{ color: "var(--text-secondary)" }}
       >

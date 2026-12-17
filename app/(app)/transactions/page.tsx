@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { apiRequest } from "@/src/lib/api/client";
 import {
@@ -23,7 +31,6 @@ import { TransactionSheet } from "@/src/components/transactions/TransactionSheet
 import { getIncomeCategoryRank } from "@/src/lib/format/category";
 import { dailyNet, ledgerDayHeading, netColor, otherAccountLabel } from "@/src/lib/format/ledger";
 import {
-  ActiveFilterDot,
   FintechMonthPicker,
   FintechSelect,
   SearchInput,
@@ -37,32 +44,31 @@ import {
   LoadingPanel,
 } from "@/src/components/ui/Primitives";
 
-const QUICK_TYPE_CHIPS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "", label: "All" },
-  { value: "expense", label: "Expenses" },
-  { value: "income", label: "Income" },
-  { value: "transfer", label: "Transfers" },
-  { value: "saving_contribution", label: "Savings" },
-  { value: "debt_payment", label: "Debt" },
-];
-
-/** On phones these two types are buttons beside the month instead of chips. */
-const PHONE_TYPE_BUTTONS = [
+/** The two everyday types are buttons beside the month. */
+const MAIN_TYPES = [
   {
     value: "expense",
-    label: "Expenses only",
+    label: "Expenses",
     Icon: ArrowUpRightIcon,
     color: "var(--money-expense)",
     tint: "var(--money-expense-bg)",
   },
   {
     value: "income",
-    label: "Income only",
+    label: "Income",
     Icon: ArrowDownLeftIcon,
     color: "var(--money-income)",
     tint: "var(--money-income-bg)",
   },
 ] as const;
+
+/** The rest open together with the search field on small screens. */
+const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "", label: "All" },
+  { value: "transfer", label: "Transfers" },
+  { value: "saving_contribution", label: "Savings" },
+  { value: "debt_payment", label: "Debt" },
+];
 
 function TransactionsContent() {
   const router = useRouter();
@@ -73,7 +79,7 @@ function TransactionsContent() {
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [accountFilter, setAccountFilter] = useState<string>("");
   const [search, setSearch] = useState("");
-  // Phones keep the search field and the rarer types folded behind one icon.
+  // Small screens keep the search field and the rarer types behind one icon.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -277,133 +283,109 @@ function TransactionsContent() {
   // A filtered list is only part of the month, so its result is not what is "left".
   const isPartial = Boolean(typeFilter || accountFilter || search.trim());
   const typeLabel = typeFilter
-    ? (QUICK_TYPE_CHIPS.find((chip) => chip.value === typeFilter)?.label ?? "")
+    ? ([...MAIN_TYPES, ...OTHER_TYPES].find((t) => t.value === typeFilter)?.label ?? "")
     : "";
-  const isPhoneButtonType = PHONE_TYPE_BUTTONS.some((button) => button.value === typeFilter);
-  const foldedFilters = [search.trim(), isPhoneButtonType ? "" : typeLabel].filter(Boolean);
+  const otherTypeLabel = OTHER_TYPES.some((t) => t.value === typeFilter) ? typeLabel : "";
+  const foldedFilters = [search.trim(), otherTypeLabel].filter(Boolean);
   const netLabel = isPartial
     ? [`Net ${period}`, typeLabel, chosenAccountName].filter(Boolean).join(" · ")
     : `${net < 0 ? "Overspent" : "Left"} ${period}`;
 
   return (
     <div className="space-y-5">
-      {/* Compact Neo-Bank Page Header */}
-      <div>
-        <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em]">Cashflow</h1>
-        <p className="hidden sm:block text-sm font-normal leading-[1.5] mt-1" style={{ color: "var(--text-secondary)" }}>
-          Account balances update right away on every entry.
-        </p>
-      </div>
+      {/* On desktop the top bar already shows this title. */}
+      <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
+        Cashflow
+      </h1>
 
-      {/* One answer first (what is left), the two numbers behind it small */}
-      {txResult && (
-        <section aria-label="Cashflow summary" className="bento-card p-5">
-          <p
-            className="truncate text-sm font-normal leading-[1.5]"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            {netLabel}
-          </p>
-          <p
-            className="mt-1 text-[length:var(--type-title)] font-bold tracking-[-0.025em] tabular-nums-idr leading-[1.2]"
-            style={{ color: netColor(net) }}
-          >
-            <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
-          </p>
-          <p
-            className="mt-2 text-sm font-normal leading-[1.5] tabular-nums-idr"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <span className="whitespace-nowrap">
-              In {formatAmount(txResult.summary.totalIncome, privacyMode)}
-            </span>
-            {" · "}
-            <span className="whitespace-nowrap">
-              Out {formatAmount(txResult.summary.totalExpense, privacyMode)}
-            </span>
-          </p>
-        </section>
-      )}
-
-      {/* Compact Single-Zone Filter Toolbar (replaces bulky 4-label form box) */}
-      <section aria-label="Filter transactions" className="bento-card p-3 flex flex-col gap-2.5">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-          <div className="flex sm:grid sm:grid-cols-2 lg:flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <FintechMonthPicker
-              id="filter-month"
-              ariaLabel="Filter by month"
-              value={monthFilter}
-              onChange={setMonthFilter}
-              className="max-sm:flex-1 max-sm:min-w-0 lg:w-[186px]"
-              phoneCompact
-            />
-            <FintechSelect
-              id="filter-acc"
-              ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
-              value={accountFilter}
-              onChange={setAccountFilter}
-              options={filterAccountOptions}
-              searchPlaceholder="Search accounts or banks..."
-              className="w-11 max-[359px]:w-10 shrink-0 sm:w-auto lg:w-[204px]"
-              phoneIcon={<WalletIcon size={18} />}
-            />
-            {PHONE_TYPE_BUTTONS.map(({ value, label, Icon, color, tint }) => {
-              const active = typeFilter === value;
-              return (
-                <div key={value} className="w-11 max-[359px]:w-10 shrink-0 sm:hidden">
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={label}
-                    onClick={() => setTypeFilter(active ? "" : value)}
-                    className="control-shell justify-center"
-                    style={active ? { backgroundColor: tint, borderColor: color } : undefined}
-                  >
-                    <Icon size={18} style={{ color }} />
-                  </button>
-                </div>
-              );
-            })}
-            <div className="relative w-11 max-[359px]:w-10 shrink-0 sm:hidden">
+      {/* Filters come first because they change both the summary and the list. */}
+      <section aria-label="Filter transactions" className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <FintechMonthPicker
+            id="filter-month"
+            ariaLabel="Filter by month"
+            value={monthFilter}
+            onChange={setMonthFilter}
+            className="max-xl:flex-1 max-xl:min-w-0 xl:w-[186px] shrink-0"
+            toolbar
+          />
+          <FintechSelect
+            id="filter-acc"
+            ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
+            value={accountFilter}
+            onChange={setAccountFilter}
+            options={filterAccountOptions}
+            searchPlaceholder="Search accounts or banks..."
+            className="w-11 xl:w-[190px] shrink-0"
+            toolbarIcon={<WalletIcon size={18} className="shrink-0" />}
+          />
+          {MAIN_TYPES.map(({ value, label, Icon, color, tint }) => {
+            const active = typeFilter === value;
+            return (
               <button
+                key={value}
                 type="button"
-                onClick={toggleSearch}
-                aria-expanded={searchOpen}
-                aria-controls="filter-search-box filter-types"
-                aria-label={["Search", ...foldedFilters].join(", ")}
-                data-open={searchOpen ? "true" : "false"}
-                className="control-shell justify-center"
+                aria-pressed={active}
+                aria-label={`${label} only`}
+                data-active={active ? "true" : undefined}
+                onClick={() => setTypeFilter(active ? "" : value)}
+                className="control-shell toolbar-control w-11! xl:w-auto! shrink-0 justify-center gap-2 xl:px-3.5"
+                style={
+                  {
+                    "--toolbar-active-bg": tint,
+                    "--toolbar-active-text": color,
+                  } as CSSProperties
+                }
               >
-                <SearchIcon size={18} style={{ color: "var(--text-secondary)" }} />
+                <Icon size={18} style={{ color }} />
+                <span className="max-xl:hidden">{label}</span>
               </button>
-              {foldedFilters.length > 0 && <ActiveFilterDot />}
-            </div>
-          </div>
-
-          <div
-            ref={searchBoxRef}
-            id="filter-search-box"
-            className={`flex-1 ${searchOpen ? "" : "max-sm:hidden"}`}
+            );
+          })}
+          <button
+            type="button"
+            onClick={toggleSearch}
+            aria-expanded={searchOpen}
+            aria-controls="filter-search-box filter-types"
+            aria-label={["Search", ...foldedFilters].join(", ")}
+            data-active={foldedFilters.length > 0 ? "true" : undefined}
+            className="control-shell toolbar-control w-11! shrink-0 justify-center xl:hidden!"
           >
-            <SearchInput
-              id="filter-search"
-              ariaLabel="Search notes or categories"
-              placeholder="Search notes, categories..."
-              value={search}
-              onChange={setSearch}
-            />
-          </div>
+            <SearchIcon size={18} />
+          </button>
+          <SearchInput
+            ariaLabel="Search notes or categories"
+            placeholder="Search notes, categories..."
+            value={search}
+            onChange={setSearch}
+            className="toolbar-control flex-1 min-w-0 max-xl:hidden!"
+          />
+        </div>
+
+        <div
+          ref={searchBoxRef}
+          id="filter-search-box"
+          className={`xl:hidden ${searchOpen ? "" : "hidden"}`}
+        >
+          <SearchInput
+            id="filter-search"
+            ariaLabel="Search notes or categories"
+            placeholder="Search notes, categories..."
+            value={search}
+            onChange={setSearch}
+            className="toolbar-control"
+          />
         </div>
 
         <div
           id="filter-types"
-          className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 ${
-            searchOpen ? "" : "max-sm:hidden"
-          }`}
+          className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${
+            searchOpen ? "" : "max-xl:hidden"
+          } ${otherTypeLabel ? "" : "xl:hidden"}`}
           role="tablist"
-          aria-label="Filter by transaction type"
+          aria-label="Filter by other transaction types"
         >
-          {QUICK_TYPE_CHIPS.map((chip) => {
+          {OTHER_TYPES.map((chip) => {
             const active = typeFilter === chip.value;
             return (
               <button
@@ -412,11 +394,11 @@ function TransactionsContent() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTypeFilter(chip.value)}
-                className={`shrink-0 rounded-full px-3.5 py-1 max-sm:min-h-[40px] text-sm leading-[1.5] transition-colors ${
+                className={`shrink-0 rounded-full px-3.5 py-1 max-xl:min-h-[40px] text-sm leading-[1.5] transition-colors ${
                   active ? "font-bold" : "font-normal"
-                } ${PHONE_TYPE_BUTTONS.some((b) => b.value === chip.value) ? "max-sm:hidden" : ""}`}
+                }`}
                 style={{
-                  backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle)",
+                  backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
                   color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
                 }}
               >
@@ -426,6 +408,43 @@ function TransactionsContent() {
           })}
         </div>
       </section>
+
+      {/* One answer first (what is left), the two numbers behind it small. */}
+      {txResult && (
+        <section
+          aria-label="Cashflow summary"
+          className="flex flex-col gap-2 py-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6 tabular-nums-idr"
+        >
+          <div className="min-w-0">
+            <p
+              className="truncate text-sm font-normal leading-[1.5]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {netLabel}
+            </p>
+            <p
+              className="text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2]"
+              style={{ color: netColor(net) }}
+            >
+              <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
+            </p>
+          </div>
+          {/* The same arrows as the filter buttons, so the words explain them. */}
+          <p
+            className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-normal leading-[1.5] sm:pb-1"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <ArrowDownLeftIcon size={15} style={{ color: "var(--money-income)" }} />
+              In {formatAmount(txResult.summary.totalIncome, privacyMode)}
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <ArrowUpRightIcon size={15} style={{ color: "var(--money-expense)" }} />
+              Out {formatAmount(txResult.summary.totalExpense, privacyMode)}
+            </span>
+          </p>
+        </section>
+      )}
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Loading cashflow history..." />}
@@ -449,8 +468,9 @@ function TransactionsContent() {
       {!loading && groupedByDate.length > 0 && (
         <section aria-label="Transactions ledger">
           <GsapBlurStagger
-            className="space-y-4"
+            className="neo-list-group py-2"
             blur={8}
+            start="top bottom"
             y={16}
             stagger={0.04}
             refreshKey={`${monthFilter}-${typeFilter}-${accountFilter}-${groupedByDate.length}`}
@@ -458,7 +478,7 @@ function TransactionsContent() {
             {groupedByDate.map(([dateKey, items]) => {
               const dayNet = dailyNet(items);
               return (
-                <div key={dateKey} className="space-y-1.5">
+                <div key={dateKey} className="py-2">
                   <div
                     className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-sm font-normal leading-[1.5]"
                     style={{ color: "var(--text-secondary)" }}
@@ -475,7 +495,7 @@ function TransactionsContent() {
                     )}
                   </div>
 
-                  <ul className="neo-list-group py-1.5">
+                  <ul>
                     {items.map((tx) => (
                       <li key={tx.id} className="@container">
                         <button

@@ -11,6 +11,7 @@ html:not(.lenis) {
   --type-body: 1rem;
   --type-subtitle: 1.25rem;
   --type-title: 1.75rem;
+  --type-display: 2.25rem;
   --leading-text: 1.5;
   --leading-title: 1.2;
   --radius-card: 20px;
@@ -159,6 +160,7 @@ html:not(.lenis) {
     --type-body: 0.9375rem;
     --type-subtitle: 1.0625rem;
     --type-title: 1.5rem;
+    --type-display: 2rem;
     --text-sm: var(--type-caption);
     --text-base: var(--type-body);
     --text-xl: var(--type-subtitle);
@@ -614,6 +616,32 @@ html:not(.lenis) {
   .control-shell[data-disabled="true"] {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+
+  /* Filters that sit on the page itself: a soft fill instead of one more frame. */
+  .toolbar-control.control-shell {
+    border-color: transparent;
+    background-color: var(--bg-subtle-hover);
+    box-shadow: none;
+    font-size: var(--type-caption);
+    font-weight: 700;
+  }
+
+  .toolbar-control.control-shell:hover {
+    border-color: var(--border-control);
+  }
+
+  .toolbar-control.control-shell:focus-visible,
+  .toolbar-control.control-shell:has(:focus-visible),
+  .toolbar-control.control-shell[data-open="true"] {
+    border-color: var(--brand-focus);
+    box-shadow: var(--ring-focus);
+  }
+
+  .toolbar-control.control-shell[data-active="true"] {
+    border-color: currentColor;
+    background-color: var(--toolbar-active-bg, var(--brand-tint));
+    color: var(--toolbar-active-text, var(--brand-text-on-tint));
   }
 
   .fintech-popover {
