@@ -199,7 +199,7 @@ function TransactionsContent() {
 
   const [period, setPeriod] = useState(getCurrentMonthISO());
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("");
-  const [accountFilter, setAccountFilter] = useState<string>("");
+  const [accountFilter, setAccountFilter] = useState(searchParams.get("account") ?? "");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [sort, setSort] = useState<LedgerSort>("");
   const [search, setSearch] = useState("");
@@ -276,6 +276,11 @@ function TransactionsContent() {
   useEffect(() => {
     void loadTopCategories();
   }, [loadTopCategories]);
+
+  // Cards & Accounts opens one account here. It is a filter from then on, not part of the address.
+  useEffect(() => {
+    if (searchParams.has("account")) router.replace("/transactions", { scroll: false });
+  }, [searchParams, router]);
 
   useEffect(() => {
     if (searchParams.get("new") === "1" && accounts.length > 0) {

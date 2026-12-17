@@ -66,6 +66,25 @@ export interface PopoverCoords {
   left: number;
   width: number;
   placement: "bottom" | "top";
+  /** The room on that side of the trigger. A taller panel scrolls. */
+  maxHeight: number;
+}
+
+/**
+ * How a floating panel appears and where it stays. One that opens upward hangs from its
+ * lower edge; motion writes `transform` itself, so that shift has to go through its template.
+ */
+function popoverMotion({ placement, top, left, width, maxHeight }: PopoverCoords) {
+  const away = placement === "bottom" ? -1 : 1;
+  return {
+    initial: { opacity: 0, y: 6 * away, scale: 0.985 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: { opacity: 0, y: 4 * away, scale: 0.985 },
+    transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const },
+    transformTemplate: (_: unknown, generated: string) =>
+      placement === "top" ? `translateY(-100%) ${generated}` : generated,
+    style: { top, left, width, maxHeight },
+  };
 }
 
 export function useAnchoredPopover(
@@ -91,12 +110,13 @@ export function useAnchoredPopover(
     const spaceBelow = vh - rect.bottom - margin;
     const spaceAbove = rect.top - margin;
     const placement: "bottom" | "top" =
-      spaceBelow < Math.min(preferredHeight, 230) && spaceAbove > spaceBelow ? "top" : "bottom";
+      spaceBelow < preferredHeight && spaceAbove > spaceBelow ? "top" : "bottom";
     const desiredWidth = matchTriggerWidth ? Math.max(rect.width, minWidth) : minWidth;
     const width = Math.min(desiredWidth, vw - margin * 2);
     const left = Math.min(Math.max(margin, rect.left), vw - width - margin);
     const top = placement === "bottom" ? rect.bottom + gap : rect.top - gap;
-    setCoords({ top, left, width, placement });
+    const maxHeight = (placement === "bottom" ? spaceBelow : spaceAbove) - gap;
+    setCoords({ top, left, width, placement, maxHeight });
   }, [triggerRef, minWidth, preferredHeight, matchTriggerWidth]);
 
   useLayoutEffect(() => {
@@ -207,6 +227,8 @@ export function FintechSelect({
   const listboxId = useId();
 
   const showSearch = searchable ?? options.length >= 6;
+  const rowHeight = options.some((opt) => opt.description) ? 60 : 39;
+  const listHeight = Math.min(options.length * rowHeight + 12, 288) + (showSearch ? 53 : 0) + 6;
   const iconOnly =
     labelFrom === "xl"
       ? { trigger: "max-xl:justify-center max-xl:px-0", label: "max-xl:hidden", icon: "xl:hidden" }
@@ -228,7 +250,7 @@ export function FintechSelect({
 
   const coords = useAnchoredPopover(open, setOpen, triggerRef, popoverRef, {
     minWidth: minPanelWidth,
-    preferredHeight: showSearch ? 310 : 250,
+    preferredHeight: listHeight,
     matchTriggerWidth: true,
   });
 
@@ -283,30 +305,13 @@ export function FintechSelect({
               <motion.div
                 ref={popoverRef}
                 data-lenis-prevent
-                initial={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -6 : 6,
-                  scale: 0.985,
-                }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{
-                  opacity: 0,
-                  y: coords.placement === "bottom" ? -4 : 4,
-                  scale: 0.985,
-                }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="fintech-popover fixed z-[80] overflow-hidden"
-                style={{
-                  top: coords.top,
-                  left: coords.left,
-                  width: coords.width,
-                  transform: coords.placement === "top" ? "translateY(-100%)" : undefined,
-                }}
+                {...popoverMotion(coords)}
+                className="fintech-popover fixed z-[80] flex flex-col overflow-hidden"
                 onKeyDown={handleKeyNavigation}
               >
                 {showSearch && (
                   <div
-                    className="p-2"
+                    className="shrink-0 p-2"
                     style={{ borderBottom: "1px solid var(--border-subtle)" }}
                   >
                     <div
@@ -348,7 +353,7 @@ export function FintechSelect({
                   id={listboxId}
                   role="listbox"
                   aria-label={ariaLabel}
-                  className="max-h-72 overflow-y-auto thin-scroll p-1.5 space-y-0.5"
+                  className="max-h-72 min-h-0 overflow-y-auto thin-scroll p-1.5 space-y-0.5"
                 >
                   {filtered.length === 0 ? (
                     <li
@@ -773,17 +778,8 @@ export function PickerPopover({
         <motion.div
           ref={popoverRef}
           data-lenis-prevent
-          initial={{ opacity: 0, y: coords.placement === "bottom" ? -6 : 6, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: coords.placement === "bottom" ? -4 : 4, scale: 0.985 }}
-          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="fintech-popover fixed z-[80] p-3.5"
-          style={{
-            top: coords.top,
-            left: coords.left,
-            width: coords.width,
-            transform: coords.placement === "top" ? "translateY(-100%)" : undefined,
-          }}
+          {...popoverMotion(coords)}
+          className="fintech-popover fixed z-[80] overflow-y-auto thin-scroll p-3.5"
         >
           {children}
         </motion.div>
@@ -1340,6 +1336,45 @@ export function FintechSwitch({
       speed={62}
       stretch={34}
     />
+  );
+}
+
+/** A line under a field: what it does, or in red what is still missing. */
+export function FieldHint({ children, danger = false }: { children: ReactNode; danger?: boolean }) {
+  return (
+    <p
+      role={danger ? "alert" : undefined}
+      className="mt-1.5 text-sm font-normal leading-[1.5] tabular-nums-idr"
+      style={{ color: danger ? "var(--status-danger)" : "var(--text-secondary)" }}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** The fields that most people leave alone. They stay in the form while it is closed. */
+export function MoreOptions({ id, children }: { id: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 text-sm font-bold leading-[1.5]"
+        style={{ color: "var(--brand-accent)" }}
+      >
+        More options
+        <ChevronDownIcon
+          size={16}
+          className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      <div id={id} hidden={!open}>
+        {children}
+      </div>
+    </div>
   );
 }
 

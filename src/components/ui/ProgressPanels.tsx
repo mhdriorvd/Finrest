@@ -17,14 +17,18 @@ export function ProgressSummary({
   label: string;
   value: number;
   valueColor?: string;
-  percent: number;
+  /** Left out when there is nothing to compare the figure with. */
+  percent?: number;
   barColor?: string;
   note: ReactNode;
   sideNote?: ReactNode;
   privacyMode: boolean;
 }) {
+  const hasBar = percent !== undefined;
   return (
-    <section className="@container bento-card p-5 lg:flex lg:items-center lg:gap-10">
+    <section
+      className={`@container bento-card p-5 ${hasBar ? "lg:flex lg:items-center lg:gap-10" : ""}`}
+    >
       <div className="space-y-1 lg:shrink-0">
         <h2 className="text-sm font-bold leading-[1.5]" style={{ color: "var(--text-secondary)" }}>
           {label}
@@ -36,8 +40,10 @@ export function ProgressSummary({
           <AnimatedIDR value={value} privacyMode={privacyMode} />
         </p>
       </div>
-      <div className="mt-4 space-y-2 lg:mt-0 lg:min-w-0 lg:flex-1">
-        <GsapProgressBar percent={percent} barColor={barColor} heightClass="h-2" />
+      <div className={hasBar ? "mt-4 space-y-2 lg:mt-0 lg:min-w-0 lg:flex-1" : "mt-1"}>
+        {hasBar && (
+          <GsapProgressBar percent={percent} barColor={barColor} heightClass="h-2" />
+        )}
         <p
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
           style={{ color: "var(--text-secondary)" }}

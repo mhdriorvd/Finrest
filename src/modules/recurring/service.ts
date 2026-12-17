@@ -234,6 +234,13 @@ export async function executeRecurringRule(
     throw new AppError("Schedule not found.", 404);
   }
 
+  if ((await getAccountById(d1, userId, rule.account_id))?.isArchived) {
+    throw new AppError(
+      `The account of ${rule.title} is archived. Choose another one under Edit.`,
+      400
+    );
+  }
+
   const due = input.dueDate ?? rule.next_run_date;
   const amount = input.amount ?? Number(rule.amount);
   const previousDue = latestBefore(await listSettledDueDates(d1, userId, ruleId), due);

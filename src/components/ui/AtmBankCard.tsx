@@ -237,7 +237,6 @@ export interface AtmBankCardProps {
   onTogglePrivacy?: () => void;
   variant?: "hero" | "compact";
   footerExtra?: ReactNode;
-  topRightExtra?: ReactNode;
   className?: string;
 }
 
@@ -257,7 +256,6 @@ export function AtmBankCard({
   onTogglePrivacy,
   variant = "compact",
   footerExtra,
-  topRightExtra,
   className = "",
 }: AtmBankCardProps) {
   const [copied, setCopied] = useState(false);
@@ -360,8 +358,7 @@ export function AtmBankCard({
                 {privacyMode ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
               </button>
             )}
-            {topRightExtra}
-            {!onTogglePrivacy && !topRightExtra && <ContactlessSvg />}
+            {!onTogglePrivacy && <ContactlessSvg />}
           </div>
         </div>
 

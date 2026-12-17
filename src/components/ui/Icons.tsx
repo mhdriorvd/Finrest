@@ -317,16 +317,6 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
-export function ArchiveIcon(props: IconProps) {
-  return (
-    <BaseIcon {...props}>
-      <rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2" />
-      <path d="M5.5 9v9.5a1.5 1.5 0 001.5 1.5h10a1.5 1.5 0 001.5-1.5V9" />
-      <path d="M10 13.5h4" />
-    </BaseIcon>
-  );
-}
-
 export function FilterIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

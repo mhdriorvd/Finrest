@@ -10,14 +10,16 @@ import { BANK_CATALOG } from "@/src/components/ui/BankLogos";
 import { useFeedback } from "@/src/components/ui/Feedback";
 import {
   CUSTOM_BANK_VALUE,
+  FieldHint,
   FintechDatePicker,
   FintechSelect,
   IDRInput,
+  MoreOptions,
   SwitchRow,
   buildAccountOptions,
   buildBankOptions,
 } from "@/src/components/ui/FormControls";
-import { ChevronDownIcon, PlusIcon } from "@/src/components/ui/Icons";
+import { PlusIcon } from "@/src/components/ui/Icons";
 
 const NEW_ACCOUNT = "__new__";
 
@@ -29,18 +31,6 @@ export interface EmergencySuggestion {
 
 function toAmount(value: string): number {
   return Math.max(0, Math.round(Number(value) || 0));
-}
-
-function Hint({ children, danger = false }: { children: string; danger?: boolean }) {
-  return (
-    <p
-      role={danger ? "alert" : undefined}
-      className="mt-1.5 text-sm font-normal leading-[1.5] tabular-nums-idr"
-      style={{ color: danger ? "var(--status-danger)" : "var(--text-secondary)" }}
-    >
-      {children}
-    </p>
-  );
 }
 
 /** Adds or edits a goal. The account of a goal is chosen once, because its balance is the goal. */
@@ -88,7 +78,6 @@ export function GoalForm({
   const [accountNumber, setAccountNumber] = useState("");
   const [balance, setBalance] = useState("");
 
-  const [moreOpen, setMoreOpen] = useState(false);
   const [missing, setMissing] = useState<"account" | "bank" | null>(null);
   const [saving, setSaving] = useState(false);
   // State only changes after a render, too late for the second tap of a double tap.
@@ -189,9 +178,9 @@ export function GoalForm({
           </label>
           <IDRInput id="sg-target" required value={target} onChange={setTarget} />
           {emergency && suggestion && (
-            <Hint>
+            <FieldHint>
               {`${suggestion.months} months of your essentials is ${formatAmount(suggestion.target, privacyMode)}.`}
-            </Hint>
+            </FieldHint>
           )}
         </div>
       </div>
@@ -216,9 +205,9 @@ export function GoalForm({
                 searchPlaceholder="Search accounts..."
               />
               {missing === "account" ? (
-                <Hint danger>Choose the account this goal is saved in.</Hint>
+                <FieldHint danger>Choose the account this goal is saved in.</FieldHint>
               ) : (
-                <Hint>Its whole balance counts as saved for this goal.</Hint>
+                <FieldHint>Its whole balance counts as saved for this goal.</FieldHint>
               )}
             </div>
           )}
@@ -243,7 +232,7 @@ export function GoalForm({
                   searchPlaceholder="Search bank or e-wallet..."
                   emptyLabel="Bank not found. Try another name."
                 />
-                {missing === "bank" && <Hint danger>Choose the bank of this account.</Hint>}
+                {missing === "bank" && <FieldHint danger>Choose the bank of this account.</FieldHint>}
               </div>
               {bankId === CUSTOM_BANK_VALUE && (
                 <div>
@@ -289,78 +278,62 @@ export function GoalForm({
         </div>
       )}
 
-      <div>
-        <button
-          type="button"
-          onClick={() => setMoreOpen((v) => !v)}
-          aria-expanded={moreOpen}
-          aria-controls="goal-more"
-          className="flex min-h-[44px] w-full items-center justify-between gap-3 text-sm font-bold leading-[1.5]"
-          style={{ color: "var(--brand-accent)" }}
-        >
-          More options
-          <ChevronDownIcon
-            size={16}
-            className={`transition-transform duration-150 ${moreOpen ? "rotate-180" : ""}`}
-          />
-        </button>
-        <div id="goal-more" hidden={!moreOpen}>
-          <div className="grid grid-cols-1 gap-3.5 pt-2 sm:grid-cols-2">
-            <div>
-              <label htmlFor="sg-monthly" className="field-label">
-                Monthly deposit (IDR)
-              </label>
-              <IDRInput id="sg-monthly" value={monthly} onChange={setMonthly} />
-              <Hint>Shows when you reach the target.</Hint>
-            </div>
-            <div>
-              <label htmlFor="sg-date" className="field-label">
-                Target date
-              </label>
-              <FintechDatePicker
-                id="sg-date"
-                ariaLabel="Target date"
-                clearable
-                placeholder="No date"
-                value={targetDate}
-                onChange={setTargetDate}
-              />
-              <Hint>Shows how much a month it takes.</Hint>
-            </div>
-            {!emergency && (
-              <div>
-                <label htmlFor="sg-priority" className="field-label">
-                  Priority
-                </label>
-                <FintechSelect
-                  id="sg-priority"
-                  ariaLabel="Priority"
-                  value={priority}
-                  onChange={(v) => setPriority(v as SavingsGoalRecord["priority"])}
-                  searchable={false}
-                  options={[
-                    { value: "high", label: "High" },
-                    { value: "medium", label: "Medium" },
-                    { value: "low", label: "Low" },
-                  ]}
-                />
-                <Hint>Payday Split gives more to a higher priority.</Hint>
-              </div>
-            )}
+      <MoreOptions id="goal-more">
+        <div className="grid grid-cols-1 gap-3.5 pt-2 sm:grid-cols-2">
+          <div>
+            <label htmlFor="sg-monthly" className="field-label">
+              Monthly deposit (IDR)
+            </label>
+            <IDRInput id="sg-monthly" value={monthly} onChange={setMonthly} />
+            <FieldHint>Shows when you reach the target.</FieldHint>
           </div>
-          {canBeEmergency && (
-            <div className="pt-2">
-              <SwitchRow
-                id="sg-emergency"
-                label="Emergency fund"
-                hint="It gets a share of its own in Payday Split."
-                checked={emergency}
-                onChange={setEmergency}
+          <div>
+            <label htmlFor="sg-date" className="field-label">
+              Target date
+            </label>
+            <FintechDatePicker
+              id="sg-date"
+              ariaLabel="Target date"
+              clearable
+              placeholder="No date"
+              value={targetDate}
+              onChange={setTargetDate}
+            />
+            <FieldHint>Shows how much a month it takes.</FieldHint>
+          </div>
+          {!emergency && (
+            <div>
+              <label htmlFor="sg-priority" className="field-label">
+                Priority
+              </label>
+              <FintechSelect
+                id="sg-priority"
+                ariaLabel="Priority"
+                value={priority}
+                onChange={(v) => setPriority(v as SavingsGoalRecord["priority"])}
+                searchable={false}
+                options={[
+                  { value: "high", label: "High" },
+                  { value: "medium", label: "Medium" },
+                  { value: "low", label: "Low" },
+                ]}
               />
+              <FieldHint>Payday Split gives more to a higher priority.</FieldHint>
             </div>
           )}
         </div>
-      </div>
+        {canBeEmergency && (
+          <div className="pt-2">
+            <SwitchRow
+              id="sg-emergency"
+              label="Emergency fund"
+              hint="It gets a share of its own in Payday Split."
+              checked={emergency}
+              onChange={setEmergency}
+            />
+          </div>
+        )}
+      </MoreOptions>
 
       <div
         className="flex justify-end gap-2 pt-3"

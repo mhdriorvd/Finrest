@@ -39,7 +39,12 @@ function keepOnScreen(coords: PopoverCoords | null): PopoverCoords | null {
   const margin = 12;
   const lowest = window.innerHeight - PANEL_HEIGHT - margin;
   const top = coords.placement === "top" ? lowest : Math.min(coords.top, lowest);
-  return { ...coords, placement: "bottom", top: Math.max(margin, top) };
+  return {
+    ...coords,
+    placement: "bottom",
+    top: Math.max(margin, top),
+    maxHeight: window.innerHeight - margin * 2,
+  };
 }
 
 function dayText(iso: string): string {
@@ -326,6 +331,7 @@ export function PeriodPicker({
 
   const coords = useAnchoredPopover(open, setOpen, triggerRef, popoverRef, {
     minWidth: 300,
+    preferredHeight: PANEL_HEIGHT,
     matchTriggerWidth: false,
   });
 

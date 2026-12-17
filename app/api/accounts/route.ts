@@ -4,6 +4,7 @@ import {
   createAccount,
   createAccountSchema,
   listAccounts,
+  listUnusedAccountIds,
 } from "@/src/modules/accounts/repository";
 
 export async function GET(request: Request) {
@@ -13,8 +14,13 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const includeArchived = url.searchParams.get("includeArchived") === "true";
     const d1 = await getD1();
-    const accounts = await listAccounts(d1, auth.session.user.id, includeArchived);
-    return jsonOk({ accounts });
+    const userId = auth.session.user.id;
+    const [accounts, unusedIds] = await Promise.all([
+      listAccounts(d1, userId, includeArchived),
+      // Only Cards & Accounts asks for the archived ones, and only there can one be deleted.
+      includeArchived ? listUnusedAccountIds(d1, userId) : undefined,
+    ]);
+    return jsonOk({ accounts, unusedIds });
   } catch (error) {
     return handleApiError(error, "GET /api/accounts");
   }

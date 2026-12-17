@@ -9,6 +9,7 @@ import type { CategoryRecord } from "@/src/modules/transactions/repository";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { useFeedback } from "@/src/components/ui/Feedback";
 import {
+  FieldHint,
   FintechDatePicker,
   FintechSelect,
   IDRInput,
@@ -24,18 +25,6 @@ const FREQUENCY_OPTIONS: { value: Frequency; label: string }[] = [
   { value: "weekly", label: "Every week" },
   { value: "yearly", label: "Every year" },
 ];
-
-function Hint({ children, danger = false }: { children: string; danger?: boolean }) {
-  return (
-    <p
-      role={danger ? "alert" : undefined}
-      className="mt-1.5 text-sm font-normal leading-[1.5]"
-      style={{ color: danger ? "var(--status-danger)" : "var(--text-secondary)" }}
-    >
-      {children}
-    </p>
-  );
-}
 
 /** Adds or edits something that comes back: a bill, or income such as a salary. */
 export function BillForm({
@@ -151,7 +140,7 @@ export function BillForm({
             Amount (IDR)
           </label>
           <IDRInput id="bill-amount" required value={amount} onChange={setAmount} />
-          <Hint>You can edit it when recording.</Hint>
+          <FieldHint>You can edit it when recording.</FieldHint>
         </div>
         <div>
           <label htmlFor="bill-date" className="field-label">
@@ -167,7 +156,7 @@ export function BillForm({
               setMissing(null);
             }}
           />
-          {missing === "date" && <Hint danger>Choose the next date.</Hint>}
+          {missing === "date" && <FieldHint danger>Choose the next date.</FieldHint>}
         </div>
         <div>
           <label htmlFor="bill-frequency" className="field-label">
@@ -200,9 +189,9 @@ export function BillForm({
             emptyLabel="No accounts yet"
           />
           {accounts.length === 0 ? (
-            <Hint danger={missing === "account"}>Add one in Cards &amp; Accounts first.</Hint>
+            <FieldHint danger={missing === "account"}>Add one in Cards &amp; Accounts first.</FieldHint>
           ) : (
-            missing === "account" && <Hint danger>Choose an account.</Hint>
+            missing === "account" && <FieldHint danger>Choose an account.</FieldHint>
           )}
         </div>
         <div>

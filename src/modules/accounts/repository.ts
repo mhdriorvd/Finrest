@@ -13,6 +13,15 @@ export const ACCOUNT_ROLES = [
 
 export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 
+const NUMBER_MESSAGE = "The account number needs at least 4 digits, except for cash.";
+
+/** Cash and QRIS have no number to transfer to. */
+function lacksNumber(account: { role: AccountRole; bankName: string; accountNumber: string }): boolean {
+  const needsNone =
+    account.role === "cash" || account.bankName.trim().toLowerCase() === "qris";
+  return !needsNone && account.accountNumber.trim().length < 4;
+}
+
 export const createAccountSchema = z
   .object({
     name: z.string().trim().min(2, "The account name needs at least 2 characters.").max(80),
@@ -24,13 +33,11 @@ export const createAccountSchema = z
     color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#023E8A"),
   })
   .superRefine((data, ctx) => {
-    const isCashOrQris =
-      data.role === "cash" || data.bankName.trim().toLowerCase() === "qris";
-    if (!isCashOrQris && data.accountNumber.trim().length < 4) {
+    if (lacksNumber(data)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["accountNumber"],
-        message: "The account number needs at least 4 digits, except for cash.",
+        message: NUMBER_MESSAGE,
       });
     }
   });
@@ -41,7 +48,8 @@ export const updateAccountSchema = z.object({
   accountNumber: z.string().trim().max(40).optional(),
   accountHolder: z.string().trim().max(80).optional(),
   role: z.enum(ACCOUNT_ROLES).optional(),
-  initialBalance: z.number().int().min(0).optional(),
+  /** What is really in it now, to correct a balance that went out of step. */
+  currentBalance: z.number().int().optional(),
   color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   isArchived: z.boolean().optional(),
 });
@@ -202,6 +210,52 @@ export async function createAccount(
   return created;
 }
 
+/** Savings goals and recurring bills would go on using an account that is nowhere to be seen. */
+async function checkCanBeArchived(
+  d1: D1Database,
+  userId: string,
+  account: AccountRecord
+): Promise<void> {
+  if (account.linkedSavingsGoalId) {
+    throw new AppError(
+      `The savings goal ${account.linkedSavingsGoalName} uses this account. Delete the goal first.`,
+      409
+    );
+  }
+  const { results: rules } = await d1
+    .prepare(
+      `SELECT title FROM recurring_rules
+       WHERE user_id = ? AND account_id = ? AND is_active = 1 ORDER BY title`
+    )
+    .bind(userId, account.id)
+    .all<{ title: string }>();
+  if (rules.length > 0) {
+    const named = rules.length === 1 ? rules[0]!.title : `${rules.length} schedules`;
+    throw new AppError(
+      `${named} in Recurring Bills ${rules.length === 1 ? "uses" : "use"} this account. Choose another account there first.`,
+      409
+    );
+  }
+}
+
+/** Accounts that nothing refers to yet, so they can be deleted without losing any history. */
+export async function listUnusedAccountIds(d1: D1Database, userId: string): Promise<string[]> {
+  const { results } = await d1
+    .prepare(
+      `SELECT id FROM accounts WHERE user_id = ?1 AND id NOT IN (
+         SELECT account_id FROM transactions WHERE user_id = ?1
+         UNION SELECT destination_account_id FROM transactions
+           WHERE user_id = ?1 AND destination_account_id IS NOT NULL
+         UNION SELECT account_id FROM recurring_rules WHERE user_id = ?1
+         UNION SELECT account_id FROM savings_goals WHERE user_id = ?1
+         UNION SELECT source_account_id FROM payday_checklists WHERE user_id = ?1
+       )`
+    )
+    .bind(userId)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}
+
 export async function updateAccount(
   d1: D1Database,
   userId: string,
@@ -213,22 +267,22 @@ export async function updateAccount(
     throw new AppError("Account not found.", 404);
   }
 
-  if (input.isArchived && existing.linkedSavingsGoalId) {
-    throw new AppError(
-      `The active savings goal "${existing.linkedSavingsGoalName}" still uses this account. Archive or move the goal first.`,
-      409
-    );
+  if (input.isArchived && !existing.isArchived) {
+    await checkCanBeArchived(d1, userId, existing);
   }
 
-  const nextRole = input.role ?? existing.role;
-  const nextNumber = input.accountNumber !== undefined ? input.accountNumber : existing.accountNumber;
-  if (nextRole !== "cash" && nextNumber.trim().length < 4) {
-    throw new AppError("The account number needs at least 4 digits, except for cash.", 400);
+  const next = {
+    role: input.role ?? existing.role,
+    bankName: input.bankName ?? existing.bankName,
+    accountNumber: input.accountNumber ?? existing.accountNumber,
+  };
+  // An account from before this rule can still be archived or renamed.
+  if ((input.role || input.bankName || input.accountNumber !== undefined) && lacksNumber(next)) {
+    throw new AppError(NUMBER_MESSAGE, 400);
   }
 
-  const nextInitial = input.initialBalance ?? existing.initialBalance;
-  const deltaInitial = nextInitial - existing.initialBalance;
-  const nextCurrent = existing.currentBalance + deltaInitial;
+  // The starting balance takes up the correction, so the entries in Cashflow stay as they are.
+  const corrected = input.currentBalance ?? null;
   const nowIso = new Date().toISOString();
 
   await d1
@@ -239,8 +293,8 @@ export async function updateAccount(
            account_number = ?,
            account_holder = ?,
            role = ?,
-           initial_balance = ?,
-           current_balance = ?,
+           initial_balance = initial_balance + COALESCE(? - current_balance, 0),
+           current_balance = COALESCE(?, current_balance),
            color = ?,
            is_archived = ?,
            updated_at = ?
@@ -248,12 +302,12 @@ export async function updateAccount(
     )
     .bind(
       input.name ?? existing.name,
-      input.bankName ?? existing.bankName,
-      nextNumber,
+      next.bankName,
+      next.accountNumber,
       input.accountHolder ?? existing.accountHolder,
-      nextRole,
-      nextInitial,
-      nextCurrent,
+      next.role,
+      corrected,
+      corrected,
       input.color ?? existing.color,
       input.isArchived !== undefined ? (input.isArchived ? 1 : 0) : existing.isArchived ? 1 : 0,
       nowIso,
@@ -278,21 +332,9 @@ export async function deleteAccount(
   if (!existing) {
     throw new AppError("Account not found.", 404);
   }
-  if (existing.linkedSavingsGoalId) {
-    throw new AppError("An active savings goal uses this account, so it cannot be deleted.", 409);
-  }
-
-  const txCount = await d1
-    .prepare(
-      `SELECT COUNT(*) AS cnt FROM transactions
-       WHERE user_id = ? AND (account_id = ? OR destination_account_id = ?)`
-    )
-    .bind(userId, accountId, accountId)
-    .first<{ cnt: number }>();
-
-  if (Number(txCount?.cnt ?? 0) > 0) {
+  if (!(await listUnusedAccountIds(d1, userId)).includes(accountId)) {
     throw new AppError(
-      "An account with transactions cannot be deleted. Archive it to keep its history.",
+      "This account is in use, so it cannot be deleted. Archive it to keep its history.",
       409
     );
   }
