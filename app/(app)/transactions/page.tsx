@@ -59,6 +59,9 @@ const OTHER_TYPES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "debt_payment", label: "Debt" },
 ];
 
+/** Shown until the month is loaded: a zero would look like a real total. */
+const NO_AMOUNT = "–";
+
 /** A month total that also filters the list to the entries behind it. */
 function TotalButton({
   label,
@@ -81,7 +84,7 @@ function TotalButton({
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className="tone-button @container flex-1 min-w-0 px-3 py-2.5 text-left lg:w-[200px] lg:flex-none"
+      className="tone-button @container min-w-0 px-3 py-2.5 text-left lg:px-5"
       style={
         {
           "--tone": `var(--money-${tone})`,
@@ -315,8 +318,8 @@ function TransactionsContent() {
   // One account or a search is only part of the month, so its result is not what is "left".
   const isPartial = Boolean(accountFilter || search.trim());
   const netLabel = isPartial
-    ? [`net ${period}`, chosenAccountName].filter(Boolean).join(" · ")
-    : `${net < 0 ? "overspent" : "left"} ${period}`;
+    ? [`Net ${period}`, chosenAccountName].filter(Boolean).join(" · ")
+    : `${net < 0 ? "Overspent" : "Left"} ${period}`;
   const otherTypeLabel = typeFilter
     ? (OTHER_TYPES.find((t) => t.value === typeFilter)?.label ?? "")
     : "";
@@ -325,152 +328,156 @@ function TransactionsContent() {
 
   return (
     <div className="space-y-5">
-      <section aria-label="Filter transactions" className="flex flex-col gap-2">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
-          {/* On desktop the top bar already shows this title. */}
-          <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
-            Cashflow
-          </h1>
-          <div className="col-start-2 row-start-1 flex items-center gap-1 max-lg:-mr-3 lg:gap-2">
-            <FintechSelect
-              id="filter-acc"
-              ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
-              value={accountFilter}
-              onChange={setAccountFilter}
-              options={filterAccountOptions}
-              searchPlaceholder="Search accounts or banks..."
-              className="w-11 lg:w-[190px] shrink-0"
-              toolbarIcon={<WalletIcon size={20} className="shrink-0" />}
+      {/* On desktop the top bar already shows this title. */}
+      <h1 className="text-[length:var(--type-title)] font-bold leading-[1.2] tracking-[-0.025em] lg:sr-only">
+        Cashflow
+      </h1>
+
+      {/* The answer, what it covers, then the two totals behind it as filters. */}
+      <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+        <section
+          aria-label="Cashflow summary"
+          className="bento-card @container flex min-w-0 flex-col justify-center px-4 py-3.5 lg:p-5"
+        >
+          <p
+            className="truncate text-sm font-normal leading-[1.5]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {netLabel}
+          </p>
+          <p
+            className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+            style={{ color: netColor(net) }}
+          >
+            {txResult ? (
+              <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
+            ) : (
+              NO_AMOUNT
+            )}
+          </p>
+        </section>
+
+        <section
+          aria-label="Filter transactions"
+          className="bento-card flex min-w-0 flex-col gap-2 px-4 py-1.5 lg:px-5 lg:py-4"
+        >
+          <div className="flex items-center justify-between gap-2 lg:flex-col lg:items-stretch">
+            <FintechMonthPicker
+              id="filter-month"
+              ariaLabel="Filter by month"
+              value={monthFilter}
+              onChange={setMonthFilter}
+              plain
             />
-            <button
-              type="button"
-              onClick={toggleSearch}
-              aria-expanded={searchOpen}
-              aria-controls="filter-search-box filter-types"
-              aria-label={["Search", ...foldedFilters].join(", ")}
-              data-active={foldedFilters.length > 0 ? "true" : undefined}
-              className="control-shell icon-control w-11! shrink-0 justify-center lg:hidden!"
-            >
-              <SearchIcon size={20} />
-            </button>
+            <div className="flex items-center gap-1 max-lg:-mr-2.5 lg:gap-2">
+              <FintechSelect
+                id="filter-acc"
+                ariaLabel={`Filter by account: ${chosenAccountName || "All accounts"}`}
+                value={accountFilter}
+                onChange={setAccountFilter}
+                options={filterAccountOptions}
+                searchPlaceholder="Search accounts or banks..."
+                className="w-11 shrink-0 lg:w-[172px] xl:w-[45%]"
+                toolbarIcon={<WalletIcon size={20} className="shrink-0" />}
+              />
+              <button
+                type="button"
+                onClick={toggleSearch}
+                aria-expanded={searchOpen}
+                aria-controls="filter-search-box filter-types"
+                aria-label={["Search", ...foldedFilters].join(", ")}
+                data-active={foldedFilters.length > 0 ? "true" : undefined}
+                className="control-shell icon-control w-11! shrink-0 justify-center lg:hidden!"
+              >
+                <SearchIcon size={20} />
+              </button>
+              <SearchInput
+                ariaLabel="Search notes or categories"
+                placeholder="Search..."
+                value={search}
+                onChange={setSearch}
+                className="min-w-0 flex-1 max-lg:hidden!"
+              />
+            </div>
+          </div>
+
+          <div
+            ref={searchBoxRef}
+            id="filter-search-box"
+            className={`lg:hidden ${searchOpen ? "" : "hidden"}`}
+          >
             <SearchInput
+              id="filter-search"
               ariaLabel="Search notes or categories"
               placeholder="Search notes, categories..."
               value={search}
               onChange={setSearch}
-              className="w-[260px]! xl:w-[340px]! max-lg:hidden!"
             />
           </div>
-          <FintechMonthPicker
-            id="filter-month"
-            ariaLabel="Filter by month"
-            value={monthFilter}
-            onChange={setMonthFilter}
-            className="col-start-1 max-lg:row-start-2 lg:row-start-1 justify-self-start"
-            plain
-          />
-        </div>
 
-        <div
-          ref={searchBoxRef}
-          id="filter-search-box"
-          className={`lg:hidden ${searchOpen ? "" : "hidden"}`}
-        >
-          <SearchInput
-            id="filter-search"
-            ariaLabel="Search notes or categories"
-            placeholder="Search notes, categories..."
-            value={search}
-            onChange={setSearch}
-          />
-        </div>
-
-        <div
-          id="filter-types"
-          className={`flex items-center gap-2 overflow-x-auto no-scrollbar ${
-            searchOpen ? "" : "max-lg:hidden"
-          } ${otherTypeLabel ? "" : "lg:hidden"}`}
-          role="tablist"
-          aria-label="Filter by other transaction types"
-        >
-          {OTHER_TYPES.map((chip) => {
-            const active = typeFilter === chip.value;
-            return (
-              <button
-                key={chip.value || "all"}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTypeFilter(chip.value)}
-                className={`shrink-0 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm leading-[1.5] transition-colors ${
-                  active ? "font-bold" : "font-normal"
-                }`}
-                style={{
-                  backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
-                  color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
-                }}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* One answer first (what is left), then the two totals behind it as filters. */}
-      {txResult && (
-        <section
-          aria-label="Cashflow summary"
-          className={`flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${
-            searchOpen ? "" : "max-lg:-mt-2.5"
-          }`}
-        >
-          <div className="min-w-0">
-            <p
-              className="text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
-              style={{ color: netColor(net) }}
-            >
-              <AnimatedIDR value={isPartial ? net : Math.abs(net)} privacyMode={privacyMode} />
-            </p>
-            <p
-              className="truncate text-sm font-normal leading-[1.5]"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              {netLabel}
-            </p>
-          </div>
-          <div className="flex gap-2.5">
-            <TotalButton
-              label="Income"
-              amount={formatAmount(txResult.summary.totalIncome, privacyMode)}
-              Icon={ArrowDownLeftIcon}
-              tone="income"
-              active={typeFilter === "income"}
-              onToggle={() => toggleType("income")}
-            />
-            <TotalButton
-              label="Expenses"
-              amount={formatAmount(txResult.summary.totalExpense, privacyMode)}
-              Icon={ArrowUpRightIcon}
-              tone="expense"
-              active={typeFilter === "expense"}
-              onToggle={() => toggleType("expense")}
-            />
+          <div
+            id="filter-types"
+            className={`flex items-center gap-2 overflow-x-auto no-scrollbar max-lg:pb-2 ${
+              searchOpen ? "" : "max-lg:hidden"
+            } ${otherTypeLabel ? "" : "lg:hidden"}`}
+            role="tablist"
+            aria-label="Filter by other transaction types"
+          >
+            {OTHER_TYPES.map((chip) => {
+              const active = typeFilter === chip.value;
+              return (
+                <button
+                  key={chip.value || "all"}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTypeFilter(chip.value)}
+                  className={`shrink-0 rounded-full px-3.5 py-1 max-lg:min-h-[40px] text-sm leading-[1.5] transition-colors ${
+                    active ? "font-bold" : "font-normal"
+                  }`}
+                  style={{
+                    backgroundColor: active ? "var(--brand-primary)" : "var(--bg-subtle-hover)",
+                    color: active ? "var(--brand-btn-text)" : "var(--text-secondary)",
+                  }}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
           </div>
         </section>
-      )}
+
+        <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:gap-4">
+          <TotalButton
+            label="Expenses"
+            amount={txResult ? formatAmount(txResult.summary.totalExpense, privacyMode) : NO_AMOUNT}
+            Icon={ArrowUpRightIcon}
+            tone="expense"
+            active={typeFilter === "expense"}
+            onToggle={() => toggleType("expense")}
+          />
+          <TotalButton
+            label="Income"
+            amount={txResult ? formatAmount(txResult.summary.totalIncome, privacyMode) : NO_AMOUNT}
+            Icon={ArrowDownLeftIcon}
+            tone="income"
+            active={typeFilter === "income"}
+            onToggle={() => toggleType("income")}
+          />
+        </div>
+      </div>
 
       {error && <ErrorPanel message={error} onRetry={loadData} />}
       {loading && <LoadingPanel label="Loading cashflow history..." />}
 
-      {!loading && accounts.length === 0 && (
+      {!loading && !error && accounts.length === 0 && (
         <EmptyState
           title="Add an account before recording transactions"
           description="Open Cards & Accounts to add at least one bank account, e-wallet, or cash wallet."
         />
       )}
 
-      {!loading && accounts.length > 0 && groupedByDate.length === 0 && (
+      {!loading && !error && accounts.length > 0 && groupedByDate.length === 0 && (
         <EmptyState
           title="No transactions match this filter"
           description="Record your first income or expense for this month so cashflow, budgets, and analytics start filling in."
