@@ -26,7 +26,6 @@ import {
 import { MonthGrid, PickerPopover, type PopoverCoords, useAnchoredPopover } from "./FormControls";
 import {
   CalendarIcon,
-  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
@@ -298,7 +297,8 @@ function PeriodPanel({
 
 /**
  * Picks what a page covers, a month, a day or a range of days, and steps through them.
- * Below `lg` it is one framed control with an arrow at each end, above it a heading.
+ * One framed control with an arrow at each end. Its width does not follow the title, so
+ * the arrows stay in place while stepping.
  */
 export function PeriodPicker({
   id,
@@ -320,6 +320,7 @@ export function PeriodPicker({
   const title = periodTitle(value);
   const unit = wholeMonth ? "month" : isDay(value) ? "day" : "range";
   const range = isRange(value);
+  // A range always takes its short title: the page says the full one.
   // A range or a day with its year leaves no room for both the arrows and the × on a phone.
   const long = range || (isDay(value) && title === periodShortTitle(value));
 
@@ -338,7 +339,7 @@ export function PeriodPicker({
     <div
       ref={triggerRef}
       data-open={open ? "true" : "false"}
-      className="flex min-w-0 items-center lg:shrink-0 max-lg:@container/period max-lg:max-w-[270px] max-lg:flex-1 max-lg:rounded-xl max-lg:border max-lg:border-[var(--border-input)] max-lg:bg-[var(--bg-input)] max-lg:shadow-[var(--shadow-input)] max-lg:data-[open=true]:border-[var(--brand-focus)] max-lg:data-[open=true]:shadow-[var(--ring-focus)] lg:gap-1"
+      className="@container/period flex min-w-0 max-w-[270px] flex-1 items-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-input)] shadow-[var(--shadow-input)] transition-[border-color,box-shadow] duration-150 not-data-[open=true]:hover:border-[var(--border-input-hover)] data-[open=true]:border-[var(--brand-focus)] data-[open=true]:shadow-[var(--ring-focus)] lg:w-[240px] lg:flex-none xl:w-[270px]"
     >
       <button
         ref={buttonRef}
@@ -348,35 +349,19 @@ export function PeriodPicker({
         aria-haspopup="dialog"
         aria-label={`${ariaLabel}: ${title}`}
         onClick={() => setOpen(!open)}
-        className="flex min-h-[42px] min-w-0 items-center justify-center gap-2 rounded-lg text-sm font-bold leading-[1.5] max-lg:flex-1 max-lg:-outline-offset-2 lg:min-h-[44px] lg:gap-1 lg:text-base"
+        className="flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-bold leading-[1.5] -outline-offset-2"
         style={{ color: "var(--text-primary)" }}
       >
         {wholeMonth && (
           <CalendarIcon
             size={16}
-            className="shrink-0 @max-[150px]/period:hidden lg:hidden"
-            style={{ color: "var(--brand-primary)" }}
+            className="shrink-0 text-[var(--brand-primary)] @max-[150px]/period:hidden lg:size-5 lg:text-inherit"
           />
         )}
-        <span
-          className={`whitespace-nowrap ${
-            range ? "max-xl:hidden" : "max-lg:truncate @max-[215px]/period:hidden"
-          }`}
-        >
-          {title}
-        </span>
-        <span
-          className={`truncate ${range ? "xl:hidden" : "hidden @max-[215px]/period:inline"}`}
-        >
+        {!range && <span className="truncate @max-[215px]/period:hidden">{title}</span>}
+        <span className={`truncate ${range ? "" : "hidden @max-[215px]/period:inline"}`}>
           {periodShortTitle(value)}
         </span>
-        <ChevronDownIcon
-          size={16}
-          className={`shrink-0 transition-transform duration-150 max-lg:hidden ${
-            open ? "rotate-180" : ""
-          }`}
-          style={{ color: "var(--text-secondary)" }}
-        />
       </button>
 
       {!wholeMonth && (
@@ -384,7 +369,7 @@ export function PeriodPicker({
           type="button"
           onClick={() => onChange(periodMonth(value))}
           aria-label={`Show all of ${formatMonthLabelID(periodMonth(value))}`}
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg max-lg:h-[42px] max-lg:w-8 ${
+          className={`inline-flex h-[42px] w-8 shrink-0 items-center justify-center rounded-lg -outline-offset-2 ${
             long ? "@min-[165px]/period:@max-[215px]/period:hidden" : ""
           }`}
           style={{ color: "var(--text-secondary)" }}
@@ -399,9 +384,9 @@ export function PeriodPicker({
           type="button"
           onClick={() => onChange(stepPeriod(value, delta))}
           aria-label={`${delta < 0 ? "Previous" : "Next"} ${unit}`}
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle-hover)] max-lg:h-[42px] max-lg:w-10 @max-[215px]/period:w-8 ${
+          className={`inline-flex h-[42px] w-10 shrink-0 items-center justify-center rounded-[11px] -outline-offset-2 transition-colors hover:bg-[var(--bg-subtle)] @max-[215px]/period:w-8 ${
             long ? "@max-[165px]/period:hidden" : "@max-[130px]/period:hidden"
-          } ${delta < 0 ? "max-lg:order-first" : ""}`}
+          } ${delta < 0 ? "order-first" : ""}`}
           style={{ color: "var(--text-secondary)" }}
         >
           {delta < 0 ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
