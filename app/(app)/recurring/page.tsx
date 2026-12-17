@@ -307,9 +307,9 @@ export default function RecurringPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between sm:justify-end gap-2">
+                      <div className="flex items-center sm:justify-end gap-2">
                         <span
-                          className="font-bold tabular-nums-idr text-base leading-[1.2] mr-1"
+                          className="font-bold tabular-nums-idr text-base leading-[1.2] mr-auto sm:mr-1"
                           style={{
                             color:
                               r.type === "income"
