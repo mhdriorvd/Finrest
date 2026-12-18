@@ -376,7 +376,7 @@ export default function DashboardPage() {
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
           <section
             aria-labelledby="home-month"
-            className="bento-card @container flex min-w-0 flex-col justify-between gap-4 p-5 lg:max-h-[256px] lg:flex-1"
+            className="bento-card @container flex min-w-0 flex-col gap-4 p-5"
           >
             <div>
               <h2
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                 {monthlySurplus < 0 ? "Overspent this month" : "Left this month"}
               </h2>
               <p
-                className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+                className="text-[length:min(calc(var(--type-display)_-_0.25rem),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
                 style={{ color: netColor(monthlySurplus) }}
               >
                 <AnimatedIDR value={Math.abs(monthlySurplus)} privacyMode={privacyMode} />
@@ -420,7 +420,7 @@ export default function DashboardPage() {
                 )}
               </div>
               <div
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-normal leading-[1.5] tabular-nums-idr"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 whitespace-nowrap text-sm font-bold leading-[1.5] tabular-nums-idr"
                 style={{ color: "var(--text-secondary)" }}
               >
                 <FlowAmount color="var(--chart-income)">
@@ -432,7 +432,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </section>
-          <div className="max-lg:hidden">{health}</div>
+          <div className="max-lg:hidden lg:flex lg:flex-1 lg:flex-col [&>*]:lg:flex-1">{health}</div>
         </div>
       </div>
 

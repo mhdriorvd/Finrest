@@ -513,7 +513,7 @@ function TransactionsContent() {
             {netLabel}
           </p>
           <p
-            className="text-[length:min(var(--type-display),11cqw)] lg:text-[length:var(--type-display)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+            className="text-[length:min(calc(var(--type-display)_-_0.25rem),11cqw)] lg:text-[length:calc(var(--type-display)_-_0.25rem)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
             style={{ color: netColor(net) }}
           >
             {txResult ? (
