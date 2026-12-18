@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/src/lib/api/http";
+import { defaultCategoryStatements } from "@/src/modules/auth/service";
 import { saveTransactionsBatch } from "@/src/modules/transactions/batch";
 import { ensureCategoryColumns } from "@/src/modules/transactions/repository";
 import type { BackupPayload } from "./backup-schema";
@@ -238,6 +239,33 @@ export async function exportUserBackupJson(
   };
 }
 
+/** Every money record of a user, the ones that point at others first. The sign-in and profile stay. */
+function deleteMoneyRecords(d1: D1Database, userId: string): D1PreparedStatement[] {
+  return [
+    "payday_checklist_items",
+    "payday_checklists",
+    "transactions",
+    "budgets",
+    "recurring_rules",
+    "savings_goals",
+    "debts",
+    "categories",
+    "accounts",
+  ].map((table) => d1.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(userId));
+}
+
+/**
+ * Empties Finrest for a fresh start: every money record goes and the starter categories come
+ * back, in one batch so a failure leaves everything as it was.
+ */
+export async function resetUserData(d1: D1Database, userId: string): Promise<void> {
+  await ensureCategoryColumns(d1);
+  await d1.batch([
+    ...deleteMoneyRecords(d1, userId),
+    ...defaultCategoryStatements(d1, userId, new Date().toISOString()),
+  ]);
+}
+
 export async function restoreUserBackupJson(
   d1: D1Database,
   userId: string,
@@ -262,15 +290,7 @@ export async function restoreUserBackupJson(
   for (const r of payload.recurring_rules) recIdMap.set(r.id, crypto.randomUUID());
 
   const statements: D1PreparedStatement[] = [
-    d1.prepare("DELETE FROM payday_checklist_items WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM payday_checklists WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM transactions WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM budgets WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM recurring_rules WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM savings_goals WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM debts WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM categories WHERE user_id = ?").bind(userId),
-    d1.prepare("DELETE FROM accounts WHERE user_id = ?").bind(userId),
+    ...deleteMoneyRecords(d1, userId),
     d1
       .prepare(
         `UPDATE users

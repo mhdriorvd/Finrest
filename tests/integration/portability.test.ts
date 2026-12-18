@@ -18,7 +18,11 @@ import {
   undoPaydayTransferSent,
 } from "@/src/modules/planner/service";
 import { backupPayloadSchema } from "@/src/modules/portability/backup-schema";
-import { exportUserBackupJson, restoreUserBackupJson } from "@/src/modules/portability/service";
+import {
+  exportUserBackupJson,
+  resetUserData,
+  restoreUserBackupJson,
+} from "@/src/modules/portability/service";
 import { listTransactionsForExport } from "@/src/modules/portability/transactions";
 import { contributeToSavingsGoal, createSavingsGoal } from "@/src/modules/savings/repository";
 import { saveTransactionsBatch } from "@/src/modules/transactions/batch";
@@ -124,6 +128,91 @@ describe("Backup and restore", () => {
     const { debts: _debts, ...damaged } = old;
     expect(backupPayloadSchema.safeParse(damaged).success).toBe(false);
     expect(backupPayloadSchema.safeParse(null).success).toBe(false);
+  });
+});
+
+describe("Reset all data", () => {
+  it("empties every money record, gives the starter categories back and keeps the profile", async () => {
+    const d1 = createTestD1();
+    const { user, salary, open, owe, add, categoryId } = await setUp("reset@finrest.test", d1);
+    const other = await setUp("other@finrest.test", d1);
+    const starter = (await listCategories(d1, user.id)).map((c) => c.name).sort();
+    const jar = await open("Bank Jago", 0);
+    await createSavingsGoal(d1, user.id, {
+      name: "Emergency Fund",
+      goalType: "emergency",
+      accountId: jar.id,
+      targetAmount: 20_000_000,
+      targetDate: null,
+      allocationMode: "fixed",
+      allocationValue: 0,
+      priority: "high",
+    });
+    await owe("Card", 5_000_000, salary.id);
+    await upsertBudget(d1, user.id, {
+      categoryId: categoryId("Food & Beverage"),
+      month: "2026-12",
+      limitAmount: 1_500_000,
+    });
+    await add("expense", "2026-12-02", 50_000, "Food & Beverage");
+    await createPaydayChecklist(d1, user.id, {
+      month: "2026-12",
+      sourceAccountId: salary.id,
+      incomeAmount: 4_000_000,
+      essentialExpenseAmount: 3_000_000,
+      debtStrategy: "avalanche",
+    });
+    const before = backupPayloadSchema.parse(
+      JSON.parse(JSON.stringify(await exportUserBackupJson(d1, user.id)))
+    );
+
+    await resetUserData(d1, user.id);
+
+    const after = await exportUserBackupJson(d1, user.id);
+    expect({
+      accounts: after.accounts.length,
+      transactions: after.transactions.length,
+      debts: after.debts.length,
+      goals: after.savings_goals.length,
+      budgets: after.budgets.length,
+      bills: after.recurring_rules.length,
+      checklists: after.payday_checklists.length,
+      items: after.payday_checklist_items.length,
+    }).toEqual({
+      accounts: 0,
+      transactions: 0,
+      debts: 0,
+      goals: 0,
+      budgets: 0,
+      bills: 0,
+      checklists: 0,
+      items: 0,
+    });
+    expect(after.categories.map((c) => c.name).sort()).toEqual(starter);
+    expect(after.profile).toEqual(before.profile);
+
+    // Nobody else loses anything.
+    expect(await listAccounts(d1, other.user.id, false)).toHaveLength(1);
+    expect(await listCategories(d1, other.user.id)).toHaveLength(starter.length);
+
+    // Undo is a restore of the backup taken just before.
+    await restoreUserBackupJson(d1, user.id, before);
+    const back = await exportUserBackupJson(d1, user.id);
+    expect([
+      back.accounts.length,
+      back.transactions.length,
+      back.debts.length,
+      back.savings_goals.length,
+      back.budgets.length,
+      back.payday_checklists.length,
+    ]).toEqual([
+      before.accounts.length,
+      before.transactions.length,
+      before.debts.length,
+      before.savings_goals.length,
+      before.budgets.length,
+      before.payday_checklists.length,
+    ]);
   });
 });
 

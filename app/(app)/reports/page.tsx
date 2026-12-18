@@ -11,7 +11,7 @@ import {
 import { ApiError, apiRequest } from "@/src/lib/api/client";
 import { formatShortDate, getCurrentMonthISO, getTodayISO } from "@/src/lib/format/currency";
 import { monthName } from "@/src/lib/format/period";
-import { downloadFile } from "@/src/lib/portability/download";
+import { backupFile, downloadFile, lastBackupKey } from "@/src/lib/portability/download";
 import type { AccountRecord } from "@/src/modules/accounts/repository";
 import type { MonthlyReport } from "@/src/modules/analytics/report";
 import type { BackupPayload } from "@/src/modules/portability/backup-schema";
@@ -46,19 +46,11 @@ interface ImportJob {
 const HEADING = "text-xl font-bold leading-[1.2] tracking-tight";
 const ROW = "flex min-h-[64px] items-center gap-3 py-2 text-left";
 
-function lastBackupKey(userId: string): string {
-  return `finrest_last_backup_${userId}`;
-}
-
 /** A message for the user. Anything but a refusal by the server means it was not reached. */
 function explain(error: unknown): string {
   return error instanceof ApiError
     ? error.message
     : "That did not work. Check your connection and try again.";
-}
-
-function jsonFile(data: BackupPayload): Blob {
-  return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
 }
 
 function RowText({
@@ -229,7 +221,7 @@ export default function ReportsPage() {
     run("backup", async () => {
       const today = getTodayISO();
       const backup = await apiRequest<BackupPayload>("/api/portability/backup");
-      downloadFile(jsonFile(backup), `Finrest-Backup-${today}.json`);
+      downloadFile(backupFile(backup), `Finrest-Backup-${today}.json`);
       setLastBackup(today);
       try {
         if (userId) localStorage.setItem(lastBackupKey(userId), today);
@@ -271,7 +263,7 @@ export default function ReportsPage() {
     run("replace", async () => {
       const canGoBack = hasData(current);
       if (canGoBack) {
-        downloadFile(jsonFile(current), `Finrest-Before-Restore-${getTodayISO()}.json`);
+        downloadFile(backupFile(current), `Finrest-Before-Restore-${getTodayISO()}.json`);
       }
       await replaceData(backup);
       setRestoring(null);

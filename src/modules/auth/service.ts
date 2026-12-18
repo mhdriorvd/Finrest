@@ -84,11 +84,12 @@ function mapUserRow(row: UserRow): AuthUser {
   };
 }
 
-async function seedDefaultCategories(
+/** The starter categories every new user gets, as statements to run. */
+export function defaultCategoryStatements(
   d1: D1Database,
   userId: string,
   nowIso: string
-): Promise<void> {
+): D1PreparedStatement[] {
   const catStatements: D1PreparedStatement[] = [];
   let sortIdx = 0;
   for (const cat of DEFAULT_USER_CATEGORIES) {
@@ -146,7 +147,15 @@ async function seedDefaultCategories(
       }
     }
   }
+  return catStatements;
+}
 
+async function seedDefaultCategories(
+  d1: D1Database,
+  userId: string,
+  nowIso: string
+): Promise<void> {
+  const catStatements = defaultCategoryStatements(d1, userId, nowIso);
   // Insert in chunks of 50 statements to stay well below D1 batch limits
   const CHUNK_SIZE = 50;
   for (let i = 0; i < catStatements.length; i += CHUNK_SIZE) {

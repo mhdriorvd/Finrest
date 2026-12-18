@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { formatIDR, formatSignedIDR } from "@/src/lib/format/currency";
+import { formatIDR, formatSignedIDR, getAmountDisplay } from "@/src/lib/format/currency";
 import { DecryptedText } from "@/src/components/reactbits";
 import { GSAP_BLUR_DEFAULTS } from "./motionTokens";
 
@@ -17,6 +17,12 @@ function isReducedMotion(): boolean {
 }
 
 function splitIdrParts(formatted: string): { prefix: string; numeric: string; suffix: string } {
+  // "1.500 K": the K stays still while the digits change.
+  const thousands = /^(.*?)([\s\u00A0]K)$/.exec(formatted);
+  if (thousands) {
+    const { prefix, numeric } = splitIdrParts(thousands[1]);
+    return { prefix, numeric, suffix: "\u00A0K" };
+  }
   // Handle prefix symbols (Rp, $, S$, RM, €) with optional +/- sign
   const prefixMatch = /^([+\-−]?(?:Rp|S\$|RM|\$|€)[\s\u00A0]*)(.*)$/.exec(formatted);
   if (prefixMatch) {
@@ -93,7 +99,11 @@ export function AnimatedIDR({
       duration: 0.58,
       ease: "power3.out",
       onUpdate: () => {
-        setDisplayValue(Math.round(currentRef.current.val));
+        const val = currentRef.current.val;
+        // In thousands the count runs in whole thousands; the last step lands on the exact amount.
+        setDisplayValue(
+          getAmountDisplay().thousandsK ? Math.round(val / 1000) * 1000 : Math.round(val)
+        );
       },
       onComplete: () => {
         setDisplayValue(safeTarget);

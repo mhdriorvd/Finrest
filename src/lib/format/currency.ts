@@ -44,6 +44,18 @@ const CURRENCY_MAP: Record<SupportedCurrency, CurrencyMeta> = {
 let activeCurrency: SupportedCurrency = "IDR";
 let activeLanguage: SupportedLanguage = "en";
 
+/** How amounts read on this device, from Settings › Display. */
+export interface AmountDisplay {
+  /** "Rp 1.500.000" or "1.500.000". Lists already go without it. */
+  showRp: boolean;
+  /** "1.500 K" for 1.500.000, exactly: 64.500 is "64,5 K", never rounded. */
+  thousandsK: boolean;
+}
+
+export const DEFAULT_AMOUNT_DISPLAY: AmountDisplay = { showRp: true, thousandsK: false };
+
+let amountDisplay: AmountDisplay = DEFAULT_AMOUNT_DISPLAY;
+
 const formatterCache = new Map<SupportedCurrency, Intl.NumberFormat>();
 
 function getCurrencyFormatter(code: SupportedCurrency): Intl.NumberFormat {
@@ -79,6 +91,43 @@ export function getActiveCurrencyMeta(): CurrencyMeta {
   return CURRENCY_MAP[activeCurrency];
 }
 
+export function setAmountDisplay(next: AmountDisplay): void {
+  amountDisplay = { showRp: next.showRp, thousandsK: next.thousandsK };
+}
+
+export function getAmountDisplay(): AmountDisplay {
+  return amountDisplay;
+}
+
+function whole(amount: number): number {
+  return Number.isFinite(amount) ? Math.round(amount) : 0;
+}
+
+const digitFormatters = new Map<string, Intl.NumberFormat>();
+
+function digitFormatter(fractionDigits: number): Intl.NumberFormat {
+  const locale = CURRENCY_MAP[activeCurrency].locale;
+  const key = `${locale}:${fractionDigits}`;
+  let fmt = digitFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits });
+    digitFormatters.set(key, fmt);
+  }
+  return fmt;
+}
+
+/** A whole amount of 0 or more, without the sign: "1.500.000", or "1.500 K". */
+function digitsOf(value: number): string {
+  // An amount is whole rupiah, so three decimals of a thousand are always exact.
+  return amountDisplay.thousandsK && value >= 1000
+    ? `${digitFormatter(3).format(value / 1000)}\u00a0K`
+    : digitFormatter(0).format(value);
+}
+
+function hidden(): string {
+  return amountDisplay.showRp ? `${CURRENCY_MAP[activeCurrency].symbol} ••••••` : "••••••";
+}
+
 export function setActiveLanguage(lang: SupportedLanguage): void {
   if (lang === "en" || lang === "id") {
     activeLanguage = lang;
@@ -89,38 +138,29 @@ export function getActiveLanguage(): SupportedLanguage {
   return activeLanguage;
 }
 
+/** A total or a balance: "Rp 1.500.000", as Settings › Display has it on this device. */
 export function formatIDR(amount: number, privacyMode = false): string {
-  const meta = CURRENCY_MAP[activeCurrency];
-  if (privacyMode) {
-    return `${meta.symbol} ••••••`;
+  if (privacyMode) return hidden();
+  const safe = whole(amount);
+  if (amountDisplay.showRp && !amountDisplay.thousandsK) {
+    return getCurrencyFormatter(activeCurrency).format(safe);
   }
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return getCurrencyFormatter(activeCurrency).format(safe);
+  const rp = amountDisplay.showRp ? `${CURRENCY_MAP[activeCurrency].symbol}\u00a0` : "";
+  return `${safe < 0 ? "-" : ""}${rp}${digitsOf(Math.abs(safe))}`;
 }
 
 /** The amount alone, for lists whose summary already shows the currency. */
 export function formatAmount(amount: number, privacyMode = false): string {
   if (privacyMode) return "••••••";
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return new Intl.NumberFormat(CURRENCY_MAP[activeCurrency].locale, {
-    maximumFractionDigits: 0,
-  }).format(safe);
+  const safe = whole(amount);
+  return `${safe < 0 ? "-" : ""}${digitsOf(Math.abs(safe))}`;
 }
 
 export function formatSignedIDR(amount: number, privacyMode = false): string {
-  const meta = CURRENCY_MAP[activeCurrency];
-  if (privacyMode) {
-    return `${meta.symbol} ••••••`;
-  }
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  const fmt = getCurrencyFormatter(activeCurrency);
-  if (safe > 0) {
-    return `+${fmt.format(safe)}`;
-  }
-  if (safe < 0) {
-    return `-${fmt.format(Math.abs(safe))}`;
-  }
-  return fmt.format(0);
+  if (privacyMode) return hidden();
+  const safe = whole(amount);
+  const unsigned = formatIDR(Math.abs(safe));
+  return safe > 0 ? `+${unsigned}` : safe < 0 ? `-${unsigned}` : unsigned;
 }
 
 export function formatNumberID(value: number): string {

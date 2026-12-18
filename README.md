@@ -6,7 +6,7 @@ Dibangun menggunakan **Next.js App Router via `vinext`**, **Cloudflare Workers**
 
 ## Fitur Utama V1.1
 
-- **Multi-User Independen & Keamanan Sesi:** Registrasi akun (auto-seed kategori bawaan), login dengan Web Crypto `PBKDF2-SHA256` dan lockout rate-limit, sesi cookie `HttpOnly` di Cloudflare D1, ganti password (mencabut sesi perangkat lain), reset token lokal/dev, dan isolasi penuh antar akun.
+- **Multi-User Independen & Keamanan Sesi:** Registrasi akun (auto-seed kategori bawaan), login dengan Web Crypto `PBKDF2-SHA256` dan lockout rate-limit, sesi cookie `HttpOnly` di Cloudflare D1, ganti password (mencabut sesi perangkat lain), reset token lokal/dev, reset semua data dengan Undo, dan isolasi penuh antar akun.
 - **Rekening & Nomor Rekening:** Daftar rekening bank/e-wallet/kas, tombol salin nomor rekening 1-klik, masking privasi, arsip rekening, dan transfer antar rekening atomik (`D1.batch()`).
 - **Arus Kas & Kategori:** Pencatatan cepat uang masuk/keluar, edit & hapus dengan rekalkulasi saldo atomik, kategori kustom dengan flag pengeluaran wajib (`is_essential`), pencarian & filter.
 - **Anggaran Bulanan:** Batas bulanan per kategori, salin bulan lalu, peringatan otomatis di 80% dan >= 100%.
@@ -17,6 +17,7 @@ Dibangun menggunakan **Next.js App Router via `vinext`**, **Cloudflare Workers**
 - **Dashboard, Analitik 6-12 Bulan & Mode Privasi 1-Klik (`Shift + P`):** Donat pengeluaran per kategori, grafik pemasukan dan pengeluaran 6/12 bulan, laju pengeluaran dibanding bulan lalu, Skor Kesehatan Finansial 4 pilar (0-100), serta toggle tema Terang/Gelap.
 - **Upload & Scan Transaksi:** Baca foto struk, screenshot, PDF, Excel, dan CSV langsung di perangkat (OCR Tesseract.js, tanpa mengunggah file), lalu periksa sebelum disimpan. Aset OCR disalin otomatis ke `public/ocr/` oleh `npm run dev` dan `npm run build`.
 - **Portabilitas Data:** Export CSV & Excel (`.xlsx`) per bulan atau per tahun, Import CSV, Excel & PDF dengan deteksi duplikat, Backup/Restore JSON berversi per akun, dan Laporan Bulanan PDF (termasuk Net Worth dan Burn Rate/Runway).
+- **Tampilan Nominal:** Pilihan per perangkat di App Settings untuk menampilkan `Rp` atau tidak, dan menyingkat ribuan menjadi `K` secara tepat (`64,5 K`).
 
 ## Menjalankan Secara Lokal
 

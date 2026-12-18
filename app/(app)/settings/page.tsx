@@ -1,687 +1,201 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useRef, useState } from "react";
 import { apiRequest } from "@/src/lib/api/client";
-import { processAvatarImageFile } from "@/src/lib/format/avatar";
-import {
-  AVAILABLE_CURRENCIES,
-  AVAILABLE_LANGUAGES,
-  SUPPORTED_CURRENCIES,
-  SUPPORTED_LANGUAGES,
-  type SupportedCurrency,
-  type SupportedLanguage,
-} from "@/src/lib/format/currency";
-import {
-  EMERGENCY_FUND_PROFILES,
-  type DependentStatus,
-} from "@/src/lib/finance/savings-planner";
-import type { AuthUser } from "@/src/modules/auth/service";
+import { formatIDR, getTodayISO } from "@/src/lib/format/currency";
+import { backupFile, downloadFile, lastBackupKey } from "@/src/lib/portability/download";
+import type { BackupPayload } from "@/src/modules/portability/backup-schema";
+import { useAppUser } from "@/src/components/layout/AppShell";
 import { useAppPreferences } from "@/src/components/providers/AppProviders";
 import { usePwaInstall } from "@/src/components/pwa/PwaProvider";
-import { GsapRevealSection } from "@/src/components/motion/GsapPrimitives";
-import { HoldButton } from "@/src/components/reactbits";
+import {
+  emergencyFundSummary,
+  EmergencyFundSheet,
+} from "@/src/components/settings/EmergencyFundSheet";
+import { PasswordSheet } from "@/src/components/settings/PasswordSheet";
+import { ProfileSheet } from "@/src/components/settings/ProfileSheet";
+import { ResetSheet } from "@/src/components/settings/ResetSheet";
+import {
+  explain,
+  SettingsActionRow,
+  SettingsCard,
+  SettingsLinkRow,
+  SettingsRow,
+} from "@/src/components/settings/shared";
 import { useFeedback } from "@/src/components/ui/Feedback";
-import { ErrorPanel, LoadingPanel, PageHeader } from "@/src/components/ui/Primitives";
-import { FintechSelect, FintechSwitch, PasswordInput } from "@/src/components/ui/FormControls";
+import { SwitchRow } from "@/src/components/ui/FormControls";
+import { PageHeader } from "@/src/components/ui/Primitives";
 import { UserAvatar } from "@/src/components/ui/UserAvatar";
 
-const languageOptions = SUPPORTED_LANGUAGES.filter((l) => AVAILABLE_LANGUAGES.includes(l.code));
-const currencyOptions = SUPPORTED_CURRENCIES.filter((c) => AVAILABLE_CURRENCIES.includes(c.code));
+type Sheet = "profile" | "password" | "emergency" | "reset";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const {
-    theme,
-    toggleTheme,
-    setPrivacyMode,
-    language,
-    setLanguage,
-    currency,
-    setCurrency,
-  } = useAppPreferences();
+  const user = useAppUser();
+  const { amountDisplay, setAmountDisplay } = useAppPreferences();
   const { isStandalone, canPromptInstall, isIos, promptInstall } = usePwaInstall();
-  const [installingPwa, setInstallingPwa] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
 
-  const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
-  const [paydayDate, setPaydayDate] = useState("25");
-  const [dependentStatus, setDependentStatus] = useState<DependentStatus>("single_no_dependents");
-  const [emergencyMonthsTarget, setEmergencyMonthsTarget] = useState("6");
-  const [privacyModeDefault, setPrivacyModeDefault] = useState(false);
-  const [savingProfile, setSavingProfile] = useState(false);
-
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [savingPw, setSavingPw] = useState(false);
-
-  const isId = language === "id";
-
-  const loadProfile = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // One thing at a time: a second tap would reset or sign out twice.
+  const [busy, setBusy] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  async function run(action: string, work: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(action);
     try {
-      const res = await apiRequest<{ user: AuthUser }>("/api/auth/me");
-      setUser(res.user);
-      setDisplayName(res.user.displayName);
-      setAvatarUrl(res.user.avatarUrl ?? null);
-      setPaydayDate(String(res.user.paydayDate));
-      setDependentStatus(res.user.dependentStatus);
-      setEmergencyMonthsTarget(String(res.user.emergencyMonthsTarget));
-      setPrivacyModeDefault(res.user.privacyModeDefault);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load app settings.");
+      await work();
+    } catch (error) {
+      notify(explain(error), "error");
     } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
-
-  function broadcastUserUpdate(updated: AuthUser) {
-    window.dispatchEvent(new CustomEvent<AuthUser>("finrest:user-updated", { detail: updated }));
-  }
-
-  async function saveAvatarToServer(nextAvatar: string | null) {
-    setUploadingAvatar(true);
-    try {
-      const res = await apiRequest<{ user: AuthUser }>("/api/auth/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName: displayName.trim() || user?.displayName || "User",
-          paydayDate: Math.min(31, Math.max(1, Number(paydayDate) || 25)),
-          dependentStatus,
-          emergencyMonthsTarget: Math.min(24, Math.max(1, Number(emergencyMonthsTarget) || 6)),
-          privacyModeDefault,
-          avatarUrl: nextAvatar,
-        }),
-      });
-      setUser(res.user);
-      setAvatarUrl(res.user.avatarUrl ?? null);
-      broadcastUserUpdate(res.user);
-      notify(
-        nextAvatar
-          ? isId
-            ? "Foto profil berhasil diperbarui."
-            : "Profile photo updated."
-          : isId
-            ? "Foto profil dihapus."
-            : "Profile photo removed."
-      );
-      router.refresh();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not update profile photo.", "error");
-    } finally {
-      setUploadingAvatar(false);
+      busyRef.current = false;
+      setBusy(null);
     }
   }
 
-  async function handleAvatarFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploadingAvatar(true);
-    try {
-      const processed = await processAvatarImageFile(file);
-      await saveAvatarToServer(processed);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not process this photo.", "error");
-      setUploadingAvatar(false);
-    }
-  }
+  if (!user) return null;
 
-  async function handleSaveProfile(e: FormEvent) {
-    e.preventDefault();
-    setSavingProfile(true);
-    try {
-      const res = await apiRequest<{ user: AuthUser }>("/api/auth/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName,
-          paydayDate: Math.min(31, Math.max(1, Number(paydayDate) || 25)),
-          dependentStatus,
-          emergencyMonthsTarget: Math.min(24, Math.max(1, Number(emergencyMonthsTarget) || 6)),
-          privacyModeDefault,
-          avatarUrl,
-        }),
-      });
-      setUser(res.user);
-      setAvatarUrl(res.user.avatarUrl ?? null);
-      setPrivacyMode(res.user.privacyModeDefault);
-      broadcastUserUpdate(res.user);
-      notify(isId ? "Pengaturan profil disimpan." : "Profile settings saved.");
-      router.refresh();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not save profile changes.", "error");
-    } finally {
-      setSavingProfile(false);
-    }
-  }
-
-  async function handleToggleDefaultPrivacy(next: boolean) {
-    setPrivacyModeDefault(next);
-    setPrivacyMode(next);
-    if (!user) return;
-    try {
-      const res = await apiRequest<{ user: AuthUser }>("/api/auth/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName: displayName.trim() || user.displayName,
-          paydayDate: Math.min(31, Math.max(1, Number(paydayDate) || 25)),
-          dependentStatus,
-          emergencyMonthsTarget: Math.min(24, Math.max(1, Number(emergencyMonthsTarget) || 6)),
-          privacyModeDefault: next,
-          avatarUrl,
-        }),
-      });
-      setUser(res.user);
-      broadcastUserUpdate(res.user);
-    } catch {
-      // Keep local preference active even if network save fails.
-    }
-  }
-
-  async function handleChangePassword(e: FormEvent) {
-    e.preventDefault();
-    setSavingPw(true);
-    try {
-      await apiRequest("/api/auth/password", {
-        method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      setCurrentPassword("");
-      setNewPassword("");
-      notify(
-        isId
-          ? "Kata sandi diperbarui. Sesi perangkat lain telah keluar."
-          : "Password updated. Other device sessions have been signed out."
-      );
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Could not update password.", "error");
-    } finally {
-      setSavingPw(false);
-    }
-  }
-
-  async function handleInstallApp() {
-    setInstallingPwa(true);
-    try {
-      const outcome = await promptInstall();
-      if (outcome === "accepted") {
-        notify(
-          isId
-            ? "Finrest sedang ditambahkan ke perangkat Anda."
-            : "Finrest is being added to your device."
-        );
-      }
-    } finally {
-      setInstallingPwa(false);
-    }
-  }
-
-  async function handleLogoutAll() {
-    await apiRequest("/api/auth/logout", {
-      method: "POST",
-      body: JSON.stringify({ allDevices: true }),
+  const downloadBackup = () =>
+    run("backup", async () => {
+      const today = getTodayISO();
+      const backup = await apiRequest<BackupPayload>("/api/portability/backup");
+      downloadFile(backupFile(backup), `Finrest-Backup-${today}.json`);
+      try {
+        localStorage.setItem(lastBackupKey(user.id), today);
+      } catch {}
+      notify("Backup downloaded. Keep it private, your account numbers are in it.");
     });
-    router.push("/login");
-    router.refresh();
+
+  const reset = () =>
+    run("reset", async () => {
+      // Taken just before, so Undo can put everything back.
+      const before = await apiRequest<BackupPayload>("/api/portability/backup");
+      await apiRequest("/api/portability/reset", { method: "POST", body: "{}" });
+      setSheet(null);
+      notify("All data is reset.", "success", {
+        label: "Undo",
+        onAction: () =>
+          void run("undo", async () => {
+            await apiRequest("/api/portability/backup", {
+              method: "POST",
+              body: JSON.stringify(before),
+            });
+            notify("Everything is back as it was.");
+          }),
+      });
+    });
+
+  async function signOutEverywhere() {
+    const agreed = await confirm({
+      title: "Sign out everywhere?",
+      message: "Finrest signs out on every device, this one too.",
+      confirmLabel: "Sign Out",
+    });
+    if (!agreed) return;
+    await run("signout", async () => {
+      await apiRequest("/api/auth/logout", {
+        method: "POST",
+        body: JSON.stringify({ allDevices: true }),
+      });
+      router.push("/login");
+      router.refresh();
+    });
   }
 
-  if (loading) return <LoadingPanel label="Loading app settings..." />;
+  const install = () =>
+    run("install", async () => {
+      if ((await promptInstall()) === "accepted") notify("Finrest is being added to your device.");
+    });
 
   return (
-    <div className="space-y-5 max-w-2xl">
-      <PageHeader
-        title={isId ? "Pengaturan Aplikasi" : "App Settings"}
-        description={
-          isId
-            ? "Atur kategori cashflow, tampilan, profil, dan keamanan akun."
-            : "Manage cashflow categories, display, profile, and account security."
-        }
-      />
+    <div className="space-y-5">
+      <PageHeader title="App Settings" description="Your display, money and account." />
 
-      {error && <ErrorPanel message={error} onRetry={loadProfile} />}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <SettingsCard id="settings-display" title="Display">
+            {/* Each example is in the current format, so the change shows before leaving. */}
+            <SwitchRow
+              id="settings-show-rp"
+              label="Show Rp"
+              hint={formatIDR(1_500_000)}
+              checked={amountDisplay.showRp}
+              onChange={(showRp) => setAmountDisplay({ ...amountDisplay, showRp })}
+            />
+            <SwitchRow
+              id="settings-thousands-k"
+              label="Shorten thousands to K"
+              hint={formatIDR(64_500)}
+              checked={amountDisplay.thousandsK}
+              onChange={(thousandsK) => setAmountDisplay({ ...amountDisplay, thousandsK })}
+            />
+          </SettingsCard>
 
-      {user && (
-        <>
-          {/* Section 1: Application Preferences */}
-          <section className="neo-list-group">
-            <div
-              className="px-5 sm:px-6 py-4"
-              style={{ borderBottom: "1px solid var(--border-subtle)" }}
-            >
-              <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">
-                {isId ? "Preferensi Aplikasi" : "Application Preferences"}
-              </h2>
-            </div>
+          <SettingsCard id="settings-money" title="Money">
+            <ul>
+              <SettingsLinkRow href="/categories" title="Categories" />
+              <SettingsRow
+                title="Emergency fund"
+                detail={emergencyFundSummary(user)}
+                onClick={() => setSheet("emergency")}
+              />
+            </ul>
+          </SettingsCard>
+        </div>
 
-            <div className="soft-divide">
-              {/* Manage Cashflow Categories */}
-              <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold leading-[1.5]">
-                    {isId ? "Kelola Kategori Cashflow" : "Manage Cashflow Categories"}
-                  </p>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {isId
-                      ? "Atur grup, sub-kategori, favorit ★, ikon, dan kategori custom"
-                      : "Organize groups, subcategories, favorites ★, icons, and custom categories"}
-                  </p>
-                </div>
-                <Link
-                  href="/categories"
-                  className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm shrink-0"
-                >
-                  {isId ? "Kelola" : "Manage"}
-                </Link>
-              </div>
-
-              {/* Language and currency, each as soon as there is more than one to choose */}
-              {(languageOptions.length > 1 || currencyOptions.length > 1) && (
-                <div className="px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {languageOptions.length > 1 && (
-                    <div>
-                      <label htmlFor="st-language" className="field-label">
-                        {isId ? "Bahasa" : "Language"}
-                      </label>
-                      <FintechSelect
-                        id="st-language"
-                        ariaLabel="App language"
-                        value={language}
-                        onChange={(v) => {
-                          const next = v as SupportedLanguage;
-                          setLanguage(next);
-                          notify(
-                            next === "id"
-                              ? "Bahasa diubah ke Bahasa Indonesia."
-                              : "Language switched to English (US)."
-                          );
-                        }}
-                        searchable={false}
-                        options={languageOptions.map((lang) => ({
-                          value: lang.code,
-                          label: lang.nativeLabel,
-                          badge: lang.code.toUpperCase(),
-                        }))}
-                      />
-                    </div>
-                  )}
-                  {currencyOptions.length > 1 && (
-                    <div>
-                      <label htmlFor="st-currency" className="field-label">
-                        {isId ? "Mata Uang" : "Currency"}
-                      </label>
-                      <FintechSelect
-                        id="st-currency"
-                        ariaLabel="Display currency"
-                        value={currency}
-                        onChange={(v) => {
-                          const next = v as SupportedCurrency;
-                          setCurrency(next);
-                          notify(
-                            isId
-                              ? `Format mata uang diubah ke ${next}.`
-                              : `Display currency updated to ${next}.`
-                          );
-                        }}
-                        searchable={false}
-                        options={currencyOptions.map((cur) => ({
-                          value: cur.code,
-                          label: `${cur.code} (${cur.symbol})`,
-                          description: cur.name,
-                        }))}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Privacy Mode Default */}
-              <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
-                <label htmlFor="st-privacy-switch" className="cursor-pointer">
-                  <p className="text-sm font-bold leading-[1.5]">
-                    {isId ? "Mulai dengan Mode Privasi aktif" : "Start with Privacy Mode on"}
-                  </p>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {isId
-                      ? "Sembunyikan nominal saldo secara otomatis saat membuka Finrest"
-                      : "Hide account balances automatically whenever you open Finrest"}
-                  </p>
-                </label>
-                <FintechSwitch
-                  id="st-privacy-switch"
-                  checked={privacyModeDefault}
-                  onChange={(next) => void handleToggleDefaultPrivacy(next)}
-                  ariaLabel="Enable Privacy Mode by default"
-                />
-              </div>
-
-              {/* Dark Mode */}
-              <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
-                <label htmlFor="st-theme-switch" className="cursor-pointer">
-                  <p className="text-sm font-bold leading-[1.5]">
-                    {isId ? "Mode Gelap" : "Dark Mode"}
-                  </p>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {isId
-                      ? "Palet ocean blue gelap untuk kenyamanan di pencahayaan redup"
-                      : "Deep ocean blue palette for low-light viewing"}
-                  </p>
-                </label>
-                <FintechSwitch
-                  id="st-theme-switch"
-                  checked={theme === "dark"}
-                  onChange={() => toggleTheme()}
-                  ariaLabel="Toggle dark mode"
-                />
-              </div>
-
-              {/* PWA Install */}
-              <div className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold leading-[1.5]">
-                    {isId ? "Pasang Aplikasi Finrest" : "Install Finrest App"}
-                  </p>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {isStandalone
-                      ? isId
-                        ? "Finrest sudah terpasang di perangkat ini"
-                        : "Finrest is installed on this device"
-                      : canPromptInstall
-                        ? isId
-                          ? "Tambahkan Finrest ke layar utama atau desktop untuk akses cepat"
-                          : "Add Finrest to your home screen or desktop for instant access"
-                        : isIos
-                          ? "Tap Share in Safari, then choose Add to Home Screen"
-                          : isId
-                            ? "Gunakan menu browser untuk Install App atau Add to Home Screen"
-                            : "Use your browser menu to Install App or Add to Home Screen"}
-                  </p>
-                </div>
-                {isStandalone ? (
-                  <span
-                    className="shrink-0 rounded-full px-3 py-1 text-sm font-bold leading-[1.5]"
-                    style={{
-                      backgroundColor: "var(--brand-tint)",
-                      color: "var(--brand-text-on-tint)",
-                    }}
-                  >
-                    {isId ? "Terpasang" : "Installed"}
-                  </span>
-                ) : canPromptInstall ? (
-                  <button
-                    type="button"
-                    disabled={installingPwa}
-                    onClick={() => void handleInstallApp()}
-                    className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm shrink-0"
-                  >
-                    {installingPwa
-                      ? isId
-                        ? "Membuka..."
-                        : "Opening..."
-                      : isId
-                        ? "Pasang App"
-                        : "Install App"}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          </section>
-
-          {/* Section 2: Profile Settings */}
-          <form onSubmit={handleSaveProfile} className="neo-list-group">
-            <div
-              className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              style={{ borderBottom: "1px solid var(--border-subtle)" }}
-            >
-              <div className="flex items-center gap-4 min-w-0">
-                <UserAvatar
-                  displayName={displayName || user.displayName}
-                  avatarUrl={avatarUrl}
-                  size="xl"
-                />
-                <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">
-                    {isId ? "Pengaturan Profil" : "Profile Settings"}
-                  </h2>
-                  <p className="text-sm font-normal leading-[1.5] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {isId
-                      ? "PNG, JPG, atau WebP. Otomatis dipotong presisi menjadi kotak."
-                      : "PNG, JPG, or WebP. Automatically center-cropped to a sharp square."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <input
-                  ref={avatarInputRef}
-                  id="st-avatar-file"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleAvatarFileChange}
-                  className="sr-only"
-                />
+        <SettingsCard id="settings-account" title="Account">
+          <ul>
+            <SettingsRow
+              title={user.displayName}
+              detail={user.email}
+              lead={
+                <UserAvatar displayName={user.displayName} avatarUrl={user.avatarUrl} size="lg" />
+              }
+              onClick={() => setSheet("profile")}
+            />
+            <SettingsRow title="Change password" onClick={() => setSheet("password")} />
+            {!isStandalone && canPromptInstall && (
+              <SettingsActionRow title="Install Finrest">
                 <button
                   type="button"
-                  disabled={uploadingAvatar}
-                  onClick={() => avatarInputRef.current?.click()}
-                  className="btn-secondary min-h-[44px] lg:min-h-[38px] px-3.5 text-sm"
+                  disabled={busy === "install"}
+                  onClick={() => void install()}
+                  className="btn-secondary shrink-0 px-3.5!"
                 >
-                  {uploadingAvatar
-                    ? isId
-                      ? "Mengunggah..."
-                      : "Uploading..."
-                    : avatarUrl
-                      ? isId
-                        ? "Ganti Foto"
-                        : "Change Photo"
-                      : isId
-                        ? "Unggah Foto"
-                        : "Upload Photo"}
+                  Install
                 </button>
-                {avatarUrl && (
-                  <button
-                    type="button"
-                    disabled={uploadingAvatar}
-                    onClick={() => void saveAvatarToServer(null)}
-                    className="btn-ghost min-h-[44px] lg:min-h-[38px] px-3 text-sm"
-                    style={{ color: "var(--status-danger)" }}
-                  >
-                    {isId ? "Hapus" : "Remove"}
-                  </button>
-                )}
-              </div>
-            </div>
+              </SettingsActionRow>
+            )}
+            {!isStandalone && !canPromptInstall && isIos && (
+              <SettingsActionRow
+                title="Install Finrest"
+                detail="In Safari, tap Share, then Add to Home Screen."
+              />
+            )}
+            <SettingsRow
+              title="Sign out everywhere"
+              danger
+              disabled={busy === "signout"}
+              onClick={() => void signOutEverywhere()}
+            />
+            <SettingsRow title="Reset all data" danger onClick={() => setSheet("reset")} />
+          </ul>
+        </SettingsCard>
+      </div>
 
-            <div className="p-5 sm:p-6 space-y-4">
-              <div>
-                <label htmlFor="st-email" className="field-label">
-                  {isId ? "Email akun" : "Account email"}
-                </label>
-                <input
-                  id="st-email"
-                  type="email"
-                  value={user.email}
-                  disabled
-                  className="control-input"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="st-name" className="field-label">
-                    {isId ? "Nama tampilan" : "Display name"}
-                  </label>
-                  <input
-                    id="st-name"
-                    required
-                    minLength={2}
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    className="control-input"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="st-payday" className="field-label">
-                    {isId ? "Tanggal gajian default (1–31)" : "Default payday (1 to 31)"}
-                  </label>
-                  <input
-                    id="st-payday"
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={paydayDate}
-                    onChange={(e) => setPaydayDate(e.target.value)}
-                    className="control-input tabular-nums-idr"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="st-dep" className="field-label">
-                    {isId ? "Profil rumah tangga (Dana Darurat)" : "Household profile (Emergency Fund)"}
-                  </label>
-                  <FintechSelect
-                    id="st-dep"
-                    ariaLabel="Household profile"
-                    value={dependentStatus}
-                    onChange={(v) => {
-                      const next = v as DependentStatus;
-                      setDependentStatus(next);
-                      setEmergencyMonthsTarget(String(EMERGENCY_FUND_PROFILES[next].recommendedMonths));
-                    }}
-                    searchable={false}
-                    options={Object.values(EMERGENCY_FUND_PROFILES).map((p) => ({
-                      value: p.status,
-                      label: p.label,
-                      badge: `${p.recommendedMonths} mo`,
-                    }))}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="st-ef-m" className="field-label">
-                    {isId ? "Target dana darurat (bulan)" : "Emergency fund target (months)"}
-                  </label>
-                  <input
-                    id="st-ef-m"
-                    type="number"
-                    min={1}
-                    max={24}
-                    value={emergencyMonthsTarget}
-                    onChange={(e) => setEmergencyMonthsTarget(e.target.value)}
-                    className="control-input tabular-nums-idr"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="px-5 sm:px-6 py-4 flex justify-end"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                borderTop: "1px solid var(--border-subtle)",
-              }}
-            >
-              <button type="submit" disabled={savingProfile} className="btn-primary px-5">
-                {savingProfile
-                  ? isId
-                    ? "Menyimpan..."
-                    : "Saving..."
-                  : isId
-                    ? "Simpan Profil"
-                    : "Save Profile"}
-              </button>
-            </div>
-          </form>
-
-          {/* Section 3: Security & Password */}
-          <GsapRevealSection>
-            <form onSubmit={handleChangePassword} className="neo-list-group">
-              <div className="p-5 sm:p-6 space-y-4">
-                <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.015em]">
-                  {isId ? "Keamanan & Kata Sandi" : "Security & Password"}
-                </h2>
-                <div>
-                  <label htmlFor="pw-cur" className="field-label">
-                    {isId ? "Kata sandi saat ini" : "Current password"}
-                  </label>
-                  <PasswordInput
-                    id="pw-cur"
-                    autoComplete="current-password"
-                    required
-                    value={currentPassword}
-                    onChange={setCurrentPassword}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="pw-new" className="field-label">
-                    {isId ? "Kata sandi baru (minimal 8 karakter)" : "New password (at least 8 characters)"}
-                  </label>
-                  <PasswordInput
-                    id="pw-new"
-                    autoComplete="new-password"
-                    required
-                    minLength={8}
-                    placeholder={isId ? "Minimal 8 karakter" : "At least 8 characters"}
-                    value={newPassword}
-                    onChange={setNewPassword}
-                  />
-                </div>
-              </div>
-
-              <div
-                className="px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2.5"
-                style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  borderTop: "1px solid var(--border-subtle)",
-                }}
-              >
-                <HoldButton
-                  size="md"
-                  holdTime={1000}
-                  backgroundColor="var(--status-danger-bg)"
-                  fillColor="var(--expense-solid)"
-                  textColor="var(--status-danger)"
-                  fillTextColor="#ffffff"
-                  doneLabel={isId ? "Keluar..." : "Signing out..."}
-                  onHold={() => void handleLogoutAll()}
-                  onTap={() =>
-                    notify(
-                      isId
-                        ? "Tahan tombol selama 1 detik untuk keluar dari semua perangkat."
-                        : "Hold the button for 1 second to sign out on all devices.",
-                      "info"
-                    )
-                  }
-                  ariaLabel="Hold to sign out of all devices"
-                >
-                  {isId ? "Tahan: Keluar Semua Perangkat" : "Hold: Sign Out Everywhere"}
-                </HoldButton>
-                <button type="submit" disabled={savingPw} className="btn-primary px-5">
-                  {savingPw
-                    ? isId
-                      ? "Memperbarui..."
-                      : "Updating..."
-                    : isId
-                      ? "Perbarui Kata Sandi"
-                      : "Update Password"}
-                </button>
-              </div>
-            </form>
-          </GsapRevealSection>
-        </>
-      )}
+      <ProfileSheet user={user} open={sheet === "profile"} onClose={closeSheet} />
+      <PasswordSheet open={sheet === "password"} onClose={closeSheet} />
+      <EmergencyFundSheet user={user} open={sheet === "emergency"} onClose={closeSheet} />
+      <ResetSheet
+        open={sheet === "reset"}
+        busy={busy === "backup" || busy === "reset" ? busy : null}
+        onBackUp={() => void downloadBackup()}
+        onReset={() => void reset()}
+        onClose={closeSheet}
+      />
     </div>
   );
 }

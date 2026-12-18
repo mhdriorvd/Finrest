@@ -13,8 +13,11 @@ import {
 import {
   AVAILABLE_CURRENCIES,
   AVAILABLE_LANGUAGES,
+  DEFAULT_AMOUNT_DISPLAY,
   setActiveCurrency,
   setActiveLanguage,
+  setAmountDisplay as applyAmountDisplay,
+  type AmountDisplay,
   type SupportedCurrency,
   type SupportedLanguage,
 } from "@/src/lib/format/currency";
@@ -34,7 +37,13 @@ interface AppPreferencesContextValue {
   setLanguage: (lang: SupportedLanguage) => void;
   currency: SupportedCurrency;
   setCurrency: (code: SupportedCurrency) => void;
+  /** Show Rp and Shorten thousands to K, kept on this device. */
+  amountDisplay: AmountDisplay;
+  setAmountDisplay: (next: AmountDisplay) => void;
 }
+
+const SHOW_RP_KEY = "finrest_show_rp";
+const THOUSANDS_K_KEY = "finrest_thousands_k";
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(null);
 
@@ -43,6 +52,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [privacyMode, setPrivacyModeState] = useState(false);
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
   const [currency, setCurrencyState] = useState<SupportedCurrency>("IDR");
+  const [amountDisplay, setAmountDisplayState] = useState<AmountDisplay>(DEFAULT_AMOUNT_DISPLAY);
 
   useEffect(() => {
     try {
@@ -73,6 +83,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
         setActiveCurrency(savedCur);
         setCurrencyState(savedCur);
       }
+
+      const savedDisplay: AmountDisplay = {
+        showRp: localStorage.getItem(SHOW_RP_KEY) !== "0",
+        thousandsK: localStorage.getItem(THOUSANDS_K_KEY) === "1",
+      };
+      applyAmountDisplay(savedDisplay);
+      setAmountDisplayState(savedDisplay);
     } catch {
       // Ignore storage access restrictions.
     }
@@ -136,6 +153,16 @@ export function AppProviders({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
+  const setAmountDisplay = useCallback((next: AmountDisplay) => {
+    // The formatters read it while the pages render again, so it goes in first.
+    applyAmountDisplay(next);
+    setAmountDisplayState(next);
+    try {
+      localStorage.setItem(SHOW_RP_KEY, next.showRp ? "1" : "0");
+      localStorage.setItem(THOUSANDS_K_KEY, next.thousandsK ? "1" : "0");
+    } catch {}
+  }, []);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.shiftKey && e.key.toLowerCase() === "p" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -162,6 +189,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
       setLanguage,
       currency,
       setCurrency,
+      amountDisplay,
+      setAmountDisplay,
     }),
     [
       theme,
@@ -173,6 +202,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
       setLanguage,
       currency,
       setCurrency,
+      amountDisplay,
+      setAmountDisplay,
     ]
   );
 
