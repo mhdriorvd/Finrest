@@ -1,0 +1,112 @@
+# App Settings: tidy page, Rp and K display choices
+
+Date: 2026-12-18. Status: waiting for the owner's approval.
+
+## Intent
+
+App Settings is the last PWA page to be tidied. The owner wants two new display choices,
+hiding `Rp` and shortening thousands to `K`, and a page with only what is still used.
+Finrest is for Indonesian users who keep their money in rupiah. Rupiah stays the only
+currency and English the only language.
+
+## Goals
+
+- Two switches, each on or off by choice:
+  - **Show Rp**, on by default. Off removes `Rp` wherever it appears today, which is
+    totals and balances. Rows already go without it.
+  - **Shorten thousands to K**, off by default. On writes every amount from 1.000 up in
+    thousands, exactly, with no rounding: 1.500.000 becomes `1.500 K`, 64.500 becomes
+    `64,5 K`, 1.500.250 becomes `1.500,25 K`. Below 1.000 an amount stays as it is
+    (`750`). Negative amounts keep their sign (`-64,5 K`). Both choices together give
+    `Rp 1.500 K`.
+- The page shrinks from about two phone screens (1.787 px at 390 px wide) to about one,
+  with no filled button on its face. Forms move into sheets, as on the other pages.
+
+## Non-goals and anti-goals
+
+- No other currency and no language choice (the plan for a main currency was dropped
+  on 2026-12-18).
+- No pay periods. Reports stay per calendar month; a pay period from 25 to 24 can still
+  be chosen in Cashflow.
+- No database change.
+- Anti-goal: an amount that reads differently from what was recorded. `K` never rounds,
+  so rows always add up to their total.
+
+## Where the choices apply
+
+- They apply on every page, in every amount written by `formatIDR`, `formatSignedIDR`
+  and `formatAmount`.
+- They do not apply in:
+  - amount fields, which keep showing and taking full rupiah;
+  - the PDF, Excel and CSV files, which keep full numbers so they can be added up;
+  - chart axes, which already use short units (`500K`, `1,5M`).
+- Privacy mode shows `••••••`, with `Rp` in front only while Show Rp is on.
+- Both choices are stored per device in `localStorage`, like the theme:
+  `finrest_show_rp` and `finrest_thousands_k`.
+
+## The page
+
+```
+App Settings
+┌ Display ─────────────────────────────┐
+│ Show Rp                          (●) │
+│ Rp 1.500.000                         │
+│ Shorten thousands to K           ( ) │
+│ 64.500                               │
+└──────────────────────────────────────┘
+┌ Money ───────────────────────────────┐
+│ Categories                         › │
+│ Emergency fund                     › │
+│ Single, no dependents · 6 months     │
+└──────────────────────────────────────┘
+┌ Account ─────────────────────────────┐
+│ (photo) Name                       › │
+│         email                        │
+│ Change password                    › │
+│ Install Finrest            [Install] │
+│ Sign out everywhere (red)            │
+└──────────────────────────────────────┘
+```
+
+- The small line under each switch is a live example in the current format, so the effect
+  is seen before leaving the page.
+- **Emergency fund** opens a sheet with the household profile and the months target.
+  This is what Savings Goals uses for the emergency fund.
+- **Profile row** (photo, name, email as plain text) opens a sheet with the photo (change,
+  remove) and the name.
+- **Change password** opens a sheet with the current and new password. A small line in it
+  says that an account signed in with Google needs no password. Such accounts cannot be
+  told apart without a database change, so the row stays for everyone.
+- **Install Finrest** only shows while Finrest is not installed. The button shows where
+  the browser offers it; on an iPhone a small line says how to add it.
+- **Sign out everywhere** asks with the app's own confirm dialog instead of a hold button.
+- From `lg` the three cards stand in two columns, Display and Money beside Account. On
+  phones and tablets they stand under each other.
+- The page uses the signed-in user it already has, so there is no loading panel.
+
+## Removed
+
+- `Default payday`: no feature reads it, and Payday Split uses the salary recorded in the
+  month. The value stays in the database.
+- `Dark Mode` and `Start with Privacy Mode on`: the theme button and the eye icon are
+  already in the app, and the eye icon is remembered per device. The stored defaults stay
+  in the database and keep working on a new device.
+- The long descriptions, the photo format text and the email shown as a locked field.
+- The hidden Indonesian texts and the language and currency selects.
+- The hold button. Nothing else uses `HoldButton` after this, so the builder may delete it.
+
+## Approaches
+
+- **Chosen: the formatting functions read the two choices**, the same way they already
+  read the active currency, and `AppProviders` sets them from `localStorage`. Every page
+  changes at once without being touched.
+- Rejected: an option passed into each call. That is 119 calls to change, and a missed
+  one would show the old format.
+
+## Left to the builder
+
+- The exact wording of the confirm dialog and the messages, in the app's usual voice.
+- Whether the profile sheet saves with one button for photo and name together.
+- Tests:
+  - unit tests for the K format: 1.000, 999, 64.500, 1.500.250, negative, zero, privacy;
+  - checks at 320, 390, 834 and 1440 px in light and dark mode.
