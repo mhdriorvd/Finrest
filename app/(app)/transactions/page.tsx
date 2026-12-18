@@ -732,27 +732,24 @@ function TransactionsContent() {
               const dayNet = day ? dailyNet(items) : null;
               return (
                 <div key={day ?? sortValue} className="py-2">
-                  <div
-                    className="flex items-baseline justify-between gap-3 px-3.5 sm:px-5 text-base font-bold leading-[1.5]"
-                  >
-                    <h2>
+                  {/* The day's result sits with its date, so the right column holds only entries. */}
+                  <div className="flex flex-wrap items-baseline gap-x-2 px-3.5 sm:px-5 leading-[1.5]">
+                    <h2 className="text-base font-bold">
                       {day ? ledgerDayHeading(day) : sortLabel}
-                      {day && sort && (
-                        <span
-                          className="ml-2 text-sm font-normal"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          {items.length === 1 ? "1 entry" : `${items.length} entries`}
-                        </span>
-                      )}
                     </h2>
                     {dayNet !== null && (
                       <span
-                        className="tabular-nums-idr shrink-0"
+                        className="tabular-nums-idr text-sm font-medium"
                         style={{ color: netColor(dayNet) }}
                       >
                         <span className="sr-only">{dayNet < 0 ? "Overspent " : "Surplus "}</span>
+                        {privacyMode ? "" : dayNet < 0 ? "-" : dayNet > 0 ? "+" : ""}
                         {formatAmount(Math.abs(dayNet), privacyMode)}
+                      </span>
+                    )}
+                    {day && sort && (
+                      <span className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                        {items.length === 1 ? "1 entry" : `${items.length} entries`}
                       </span>
                     )}
                   </div>
