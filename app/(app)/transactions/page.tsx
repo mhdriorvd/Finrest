@@ -739,7 +739,7 @@ function TransactionsContent() {
                     </h2>
                     {dayNet !== null && (
                       <span
-                        className="tabular-nums-idr text-sm font-medium"
+                        className="tabular-nums-idr text-sm font-bold"
                         style={{ color: netColor(dayNet) }}
                       >
                         <span className="sr-only">{dayNet < 0 ? "Overspent " : "Surplus "}</span>
