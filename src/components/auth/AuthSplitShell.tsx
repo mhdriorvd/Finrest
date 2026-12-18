@@ -114,7 +114,7 @@ export function AuthUnderlineInput({
         className={`pointer-events-none absolute left-0 origin-left transition-all duration-150 ease-out select-none ${
           isFloating
             ? "top-0 text-xs font-medium tracking-[0.01em]"
-            : "bottom-2.5 text-[15px] font-normal"
+            : "bottom-2.5 text-base font-normal"
         }`}
         style={{
           color: focused

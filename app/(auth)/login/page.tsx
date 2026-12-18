@@ -60,13 +60,13 @@ function LoginFormContent() {
       <div>
         <div>
           <h1
-            className="text-[30px] font-bold leading-[1.15] tracking-[-0.03em]"
+            className="text-[length:var(--type-title)] font-bold leading-[1.15] tracking-[-0.03em]"
             style={{ color: "var(--text-primary)" }}
           >
             Welcome!
           </h1>
           <p
-            className="mt-2.5 text-[15px] font-normal leading-[1.5]"
+            className="mt-2.5 text-base font-normal leading-[1.5]"
             style={{ color: "var(--text-secondary)" }}
           >
             Great to see you.

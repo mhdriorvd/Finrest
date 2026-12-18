@@ -83,7 +83,9 @@ Finrest v3 combines two complementary fintech surface modes on a single **Ocean 
 - **Line Height:** Text (`14px`, `16px`) = **`1.5`** (`--leading-text`), Title (`20px`, `28px`) = **`1.2`** (`--leading-title`)
 - **Grey Details Contrast:** **`>= 6.7 : 1`** across Light & Dark surfaces (`--text-secondary`, `--text-tertiary`, `--text-placeholder`)
 
-On phones (below `640px`) the steps shrink to `24px` / `17px` / `15px` / `13px`. Form inputs stay at `16px`, so iOS does not zoom. In lists, a name takes at most `55%` of the card width and ends in `…`.
+- **Sizes:** only the steps `--type-display` (`36px`), `--type-title` (`28px`), `--type-subtitle` (`20px`, `text-xl`), `--type-body` (`16px`, `text-base`) and `--type-caption` (`14px`, `text-sm`), the sign-in pages and the bank card included. One extra, `12px` (`text-xs`), is kept for the bottom bar labels, badges and the small lines on the bank card. The amount in `TransactionSheet` shrinks on its own as it grows longer, to stay on one line.
+
+On phones (below `640px`) the steps shrink to `32px` / `24px` / `17px` / `15px` / `13px`. Form inputs stay at `16px`, so iOS does not zoom. In lists, a name takes at most `55%` of the card width and ends in `…`.
 
 | Role | Size | Weight | Line Height | Notes |
 |---|---|---|---|---|

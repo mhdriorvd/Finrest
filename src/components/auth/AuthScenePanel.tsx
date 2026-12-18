@@ -109,7 +109,7 @@ export function AuthScenePanel({
           {/* Crisp Editorial Greeting in Open Sky */}
           <div>
             <h1
-              className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
+              className="text-[length:var(--type-title)] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
               style={{ color: isDark ? "#FFFFFF" : "#041B36" }}
             >
               {title}
@@ -195,7 +195,7 @@ export function AuthScenePanel({
         {/* Open-Sky Greeting + Live Date */}
         <div className="max-w-md">
           <h2
-            className="text-[28px] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
+            className="text-[length:var(--type-title)] font-bold tracking-[-0.025em] leading-[1.2] transition-colors duration-300"
             style={{ color: isDark ? "#FFFFFF" : "#041B36" }}
           >
             {title}

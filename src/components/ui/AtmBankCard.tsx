@@ -370,11 +370,7 @@ export function AtmBankCard({
             </p>
             <div
               className={`mt-1 whitespace-nowrap font-bold tabular-nums-idr tracking-tight leading-[1.2] text-white ${
-                isHero
-                  ? isLongBalance
-                    ? "text-[1.375rem] sm:text-[length:var(--type-title)]"
-                    : "text-[length:var(--type-title)]"
-                  : "text-xl"
+                isHero ? "text-[length:var(--type-title)]" : "text-xl"
               }`}
             >
               <AnimatedIDR value={balance} privacyMode={privacyMode} />
