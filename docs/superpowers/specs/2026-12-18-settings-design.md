@@ -1,13 +1,13 @@
 # App Settings: tidy page, Rp and K display choices
 
-Date: 2026-12-18. Status: waiting for the owner's approval.
+Date: 2026-12-18. Status: approved by the owner on 2026-12-18.
 
 ## Intent
 
 App Settings is the last PWA page to be tidied. The owner wants two new display choices,
 hiding `Rp` and shortening thousands to `K`, and a page with only what is still used.
 Finrest is for Indonesian users who keep their money in rupiah. Rupiah stays the only
-currency and English the only language.
+currency.
 
 ## Goals
 
@@ -28,8 +28,10 @@ currency and English the only language.
 
 ## Non-goals and anti-goals
 
-- No other currency and no language choice (the plan for a main currency was dropped
-  on 2026-12-18).
+- No other currency (the plan for a main currency was dropped on 2026-12-18).
+- No language choice in this round. English and Bahasa Indonesia, following the device
+  language by default, is the next project: today only this page has Indonesian text, so
+  a choice would need the whole app translated first. Its row will join the Display card.
 - No pay periods. Reports stay per calendar month; a pay period from 25 to 24 can still
   be chosen in Cashflow.
 - No database change.
