@@ -11,7 +11,7 @@ html:not(.lenis) {
   --type-body: 1rem;
   --type-subtitle: 1.25rem;
   --type-title: 1.75rem;
-  --type-display: 2.125rem;
+  --type-display: 1.875rem;
   --leading-text: 1.5;
   --leading-title: 1.2;
   --radius-card: 20px;
@@ -200,7 +200,7 @@ html:not(.lenis) {
     --type-body: 0.9375rem;
     --type-subtitle: 1.0625rem;
     --type-title: 1.5rem;
-    --type-display: 1.875rem;
+    --type-display: 1.625rem;
     --text-sm: var(--type-caption);
     --text-base: var(--type-body);
     --text-xl: var(--type-subtitle);

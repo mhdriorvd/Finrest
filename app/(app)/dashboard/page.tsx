@@ -387,7 +387,7 @@ export default function DashboardPage() {
                 {monthlySurplus < 0 ? "Overspent this month" : "Left this month"}
               </h2>
               <p
-                className="text-[length:min(calc(var(--type-display)_-_0.25rem),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
+                className="text-[length:min(var(--type-display),11cqw)] font-bold tracking-[-0.03em] leading-[1.2] tabular-nums-idr"
                 style={{ color: netColor(monthlySurplus) }}
               >
                 <AnimatedIDR value={Math.abs(monthlySurplus)} privacyMode={privacyMode} />
