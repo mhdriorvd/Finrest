@@ -19,6 +19,10 @@ currency and English the only language.
     `64,5 K`, 1.500.250 becomes `1.500,25 K`. Below 1.000 an amount stays as it is
     (`750`). Negative amounts keep their sign (`-64,5 K`). Both choices together give
     `Rp 1.500 K`.
+- **Reset all data**: empties every money record so the owner can start again, while
+  the sign-in stays. It removes accounts, transactions, budgets, debts, savings goals,
+  recurring bills and payday checklists, and puts the categories back to the starter list
+  a new sign-up gets. The sign-in, name, photo and emergency fund settings stay.
 - The page shrinks from about two phone screens (1.787 px at 390 px wide) to about one,
   with no filled button on its face. Forms move into sheets, as on the other pages.
 
@@ -65,6 +69,7 @@ App Settings
 │ Change password                    › │
 │ Install Finrest            [Install] │
 │ Sign out everywhere (red)            │
+│ Reset all data (red)                 │
 └──────────────────────────────────────┘
 ```
 
@@ -80,6 +85,11 @@ App Settings
 - **Install Finrest** only shows while Finrest is not installed. The button shows where
   the browser offers it; on an iPhone a small line says how to add it.
 - **Sign out everywhere** asks with the app's own confirm dialog instead of a hold button.
+- **Reset all data** asks with the app's confirm dialog, which also offers
+  **Download backup first** (the same file as in Exports & Backup). After the reset a
+  message at the top shows **Undo**, which puts everything back the way Undo after a restore
+  already does: the page takes a backup just before the reset and restores it on Undo.
+  Undo lasts while the message and the page are open; the dialog says so in one line.
 - From `lg` the three cards stand in two columns, Display and Money beside Account. On
   phones and tablets they stand under each other.
 - The page uses the signed-in user it already has, so there is no loading panel.
@@ -100,6 +110,13 @@ App Settings
 - **Chosen: the formatting functions read the two choices**, the same way they already
   read the active currency, and `AppProviders` sets them from `localStorage`. Every page
   changes at once without being touched.
+- **Reset reuses the restore's delete list.** The restore in
+  `src/modules/portability/service.ts` already deletes the same tables in a safe order.
+  That list moves into one shared function used by both, and the reset then adds the
+  starter categories with the function sign-up uses (`seedDefaultCategories` in
+  `src/modules/auth/service.ts`). A new route, `POST /api/portability/reset`, runs it for
+  the signed-in user only. A plain `DELETE` of the user row was rejected: it would also end
+  the sign-in.
 - Rejected: an option passed into each call. That is 119 calls to change, and a missed
   one would show the old format.
 
@@ -109,4 +126,7 @@ App Settings
 - Whether the profile sheet saves with one button for photo and name together.
 - Tests:
   - unit tests for the K format: 1.000, 999, 64.500, 1.500.250, negative, zero, privacy;
+  - an integration test that a reset leaves no records, gives the starter categories,
+    keeps the profile, touches no other user, and that Undo (restore of the earlier
+    backup) brings every record back;
   - checks at 320, 390, 834 and 1440 px in light and dark mode.
